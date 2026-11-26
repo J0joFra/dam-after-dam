@@ -6,16 +6,31 @@ l'acqua al livello giusto per la tana prima dell'alba, tenendo d'occhio il lupo.
 
 ## Livelli
 
-| # | Nome | Novità |
-|---|------|--------|
-| 1 | La prima diga | La diga alza l'acqua |
-| 2 | Sigillare col fango | Il fango porta la diga da +1 a +2 |
-| 3 | Il legno galleggia | In acqua un tronco costa 1 ora a passo, sulla terra 2 |
-| 4 | Due famiglie | Abbassare l'acqua togliendo il fango |
-| 5 | Il lupo | Pattuglia la riva; il colpo di coda lo fa scappare |
-| 6 | Fango e zanne | Tutto insieme |
-| 7 | Il canale | Scavare canali per far galleggiare il legno |
-| 8 | Inverno | Ghiaccio: sopra si cammina, sotto si nuota |
+Venti livelli in quattro stagioni. La stagione cambia i colori della mappa e l'atmosfera
+(lucciole, foglie, neve).
+
+| # | Stagione | Nome | Novità |
+|---|----------|------|--------|
+| 1 | Primavera | La prima diga | La diga alza l'acqua |
+| 2 | Primavera | Sigillare col fango | Il fango porta la diga da +1 a +2 |
+| 3 | Primavera | Il legno galleggia | In acqua un tronco costa 1 ora a passo, sulla terra 2 |
+| 4 | Primavera | Due famiglie | Abbassare l'acqua togliendo il fango |
+| 5 | Primavera | Gradini | Una diga per ogni gradino del torrente |
+| 6 | Estate | Il lupo | Pattuglia la riva; il colpo di coda lo fa scappare |
+| 7 | Estate | Fango e zanne | Tutto insieme |
+| 8 | Estate | Sassi nel fiume | Massi che non si possono attraversare |
+| 9 | Estate | Due lupi | Un lupo per riva |
+| 10 | Estate | Notte corta | Poche ore: conta l'ordine delle mosse |
+| 11 | Autunno | Il canale | Scavare canali per far galleggiare il legno |
+| 12 | Autunno | La pozza | Scavare per abbassare un lago |
+| 13 | Autunno | Canale e lupo | Il canale come via di fuga |
+| 14 | Autunno | Legno di recupero | Niente alberi: il legno viene dalle vecchie dighe |
+| 15 | Autunno | Tre famiglie | Tre tane su tre gradini |
+| 16 | Inverno | Inverno | Ghiaccio: sopra si cammina, sotto si nuota |
+| 17 | Inverno | Lupi sul ghiaccio | Due lupi sul lago gelato |
+| 18 | Inverno | La dispensa lontana | Lunghe nuotate sotto il ghiaccio |
+| 19 | Inverno | Notte artica | Aspettare il momento giusto |
+| 20 | Inverno | Il disgelo | Gran finale |
 
 ## Comandi
 
@@ -44,5 +59,27 @@ bloccata in orizzontale (vedi `manifest.webmanifest`).
 
 ## File
 
-- `index.html`: tutto il gioco (HTML, CSS e JavaScript).
+- `index.html`, `style.css`: pagina e stile.
+- `js/levels.js`: i livelli (mappe, obiettivi, testi, una soluzione per ciascuno).
+- `js/engine.js`: le regole del gioco, senza grafica.
+- `js/game.js`: disegno, animazioni e comandi.
+- `js/intro.js`: le animazioni delle schede tutorial.
+- `tools/solve.js`: controlla i livelli (vedi sotto).
 - `manifest.webmanifest`, `icon.svg`: installazione come app.
+
+## Aggiungere o modificare livelli
+
+Ogni livello in `js/levels.js` ha una mappa delle quote (`h`), una mappa degli oggetti (`o`),
+le ore disponibili, la soglia per le 3 stelle (`par`) e una soluzione scritta. Poi:
+
+```bash
+node tools/solve.js
+```
+
+Per ogni livello lo strumento rigioca la soluzione scritta e cerca la soluzione più breve
+possibile. Segnala livelli irrisolvibili, ore insufficienti o troppo abbondanti, e soglie da
+3 stelle sbagliate. Con `--path` stampa la soluzione ottima; con dei numeri controlla solo quei
+livelli (`node tools/solve.js --path 12 13`).
+
+Nei livelli con molti scavi o più lupi le combinazioni sono troppe e la ricerca si ferma:
+lì fa fede la soluzione scritta.

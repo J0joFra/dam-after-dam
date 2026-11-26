@@ -1,0 +1,147 @@
+/* Diga dopo Diga — animazioni delle schede tutorial (vista di lato). */
+"use strict";
+var clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+var ramp=(p,a,b)=>clamp((p-a)/(b-a),0,1);
+function label(g,text,x,y,ok){
+  g.font="700 12px system-ui, sans-serif"; const w=g.measureText(text).width+14;
+  g.fillStyle=ok===true?"#2b8a4a":ok===false?"#b8372a":"#33402f"; g.beginPath(); g.roundRect(x,y,w,20,10); g.fill();
+  g.fillStyle="#fff"; g.textBaseline="middle"; g.textAlign="left"; g.fillText(text,x+7,y+10.5);
+}
+function sideLodge(g,cx,base,wl){
+  g.fillStyle="#6b4a2b"; g.beginPath(); g.moveTo(cx-55,base); g.quadraticCurveTo(cx,base-120,cx+55,base); g.fill();
+  g.strokeStyle="#8b6238"; g.lineWidth=2;
+  for (let k=0;k<7;k++){ g.beginPath(); g.moveTo(cx-40+k*12,base-4); g.lineTo(cx-30+k*10,base-44-((k*37)%14)); g.stroke(); }
+  const chY=base-38;
+  g.fillStyle="#2e1f13"; g.beginPath(); g.ellipse(cx-6,chY,22,11,0,0,7); g.fill();
+  g.strokeStyle="#2e1f13"; g.lineWidth=9; g.lineCap="round"; g.beginPath(); g.moveTo(cx+8,chY+4); g.lineTo(cx+40,base-6); g.stroke();
+  if (wl<chY+11){ g.save(); g.beginPath(); g.ellipse(cx-6,chY,22,11,0,0,7); g.clip(); g.fillStyle="#3a8cc0"; g.fillRect(cx-30,wl,50,40); g.restore(); }
+  return { chY, entY:base-8 };
+}
+function sideDam(g,x,base,h,mud){
+  if (h<=0) return;
+  if (mud){ g.fillStyle="#4a3524"; g.beginPath(); g.moveTo(x-16,base); g.lineTo(x-8,base-h); g.lineTo(x+8,base-h); g.lineTo(x+16,base); g.fill(); }
+  g.fillStyle="#7a5230";
+  for (let y=base-8; y>base-Math.min(h,mud?h-14:h)-1; y-=9){ g.beginPath(); g.roundRect(x-14,y,28,8,4); g.fill(); g.fillStyle=g.fillStyle==="#7a5230"?"#8a5d33":"#7a5230"; }
+}
+function sideBeaver(g,x,y,s,dir,carry){
+  g.save(); g.translate(x,y); g.scale(dir,1);
+  g.fillStyle="#352519"; g.beginPath(); g.ellipse(-s*1.25,s*0.25,s*0.65,s*0.18,0.2,0,7); g.fill();
+  g.fillStyle="#8a5530"; g.beginPath(); g.ellipse(0,0,s,s*0.62,0,0,7); g.fill();
+  g.fillStyle="#7a4a28"; g.beginPath(); g.arc(s*0.85,-s*0.25,s*0.45,0,7); g.fill();
+  g.fillStyle="#f08a1e"; g.fillRect(s*1.15,-s*0.05,s*0.14,s*0.22);
+  g.fillStyle="#111"; g.beginPath(); g.arc(s*0.95,-s*0.4,s*0.07,0,7); g.fill();
+  if (carry){ g.fillStyle="#7d4f27"; g.beginPath(); g.roundRect(s*0.6,-s*0.75,s*1.6,s*0.32,s*0.15); g.fill(); }
+  g.restore();
+}
+function sideWolf(g,x,y,s,dir,t){
+  g.save(); g.translate(x,y); g.scale(dir,1);
+  const step=Math.sin(t/90)*s*0.25;
+  g.strokeStyle="#5d6168"; g.lineWidth=s*0.18; g.lineCap="round";
+  [[-0.7,step],[-0.45,-step],[0.55,-step],[0.8,step]].forEach(([lx,o])=>{ g.beginPath(); g.moveTo(lx*s,s*0.2); g.lineTo(lx*s+o,s*0.95); g.stroke(); });
+  g.fillStyle="#666a71"; g.beginPath(); g.ellipse(-s*1.3,-s*0.1,s*0.55,s*0.18,-0.4,0,7); g.fill();
+  g.fillStyle="#7d8188"; g.beginPath(); g.ellipse(0,0,s*1.05,s*0.45,0,0,7); g.fill();
+  g.fillStyle="#8c9097"; g.beginPath(); g.arc(s*1.05,-s*0.4,s*0.4,0,7); g.fill();
+  g.beginPath(); g.moveTo(s*1.3,-s*0.55); g.lineTo(s*1.85,-s*0.3); g.lineTo(s*1.3,-s*0.18); g.fill();
+  g.fillStyle="#5d6168"; g.beginPath(); g.moveTo(s*0.85,-s*0.7); g.lineTo(s*0.95,-s*1.1); g.lineTo(s*1.15,-s*0.72); g.fill();
+  g.fillStyle="#ffd84a"; g.beginPath(); g.arc(s*1.2,-s*0.5,s*0.07,0,7); g.fill();
+  g.restore();
+}
+function drawIntro(g,kind,ms){
+  const W=320, H=160; g.clearRect(0,0,W,H);
+  const sky=g.createLinearGradient(0,0,0,H); sky.addColorStop(0,"#1f3350"); sky.addColorStop(1,"#3c5a6b"); g.fillStyle=sky; g.fillRect(0,0,W,H);
+  g.fillStyle="#f3eccb"; g.beginPath(); g.arc(286,22,9,0,7); g.fill();
+  const base=146;
+  if (kind==="dam" || kind==="mud" || kind==="level"){
+    const p=(ms%6000)/6000, damX=232;
+    let damH, wl, mud=false, step=0, lodgeBase=base;
+    if (kind==="dam"){ damH=ramp(p,0.15,0.35)*42; wl=base-6-ramp(p,0.35,0.6)*30; }
+    else if (kind==="mud"){ lodgeBase=base-26; damH=26+ramp(p,0.35,0.5)*26; mud=p>0.35; wl=base-28-ramp(p,0.5,0.7)*26; step=26; }
+    else { damH=70-ramp(p,0.3,0.5)*28; mud=true; wl=base-74+ramp(p,0.5,0.7)*36; }
+    g.fillStyle="#3a8cc0"; g.fillRect(0,wl,damX,base-wl); g.fillRect(damX,base-6,W-damX,6);
+    g.fillStyle="rgba(255,255,255,0.35)"; g.fillRect(0,wl,damX,2);
+    if (step){ g.fillStyle="#6d8b3d"; g.fillRect(20,lodgeBase,140,base-lodgeBase); }
+    const lo=sideLodge(g,90,lodgeBase,wl);
+    sideDam(g,damX,base,damH,mud);
+    if (kind==="mud" && p>0.22 && p<0.36){ const fy=20+(p-0.22)/0.14*(base-damH-24); g.fillStyle="#4a3524"; g.beginPath(); g.arc(damX,fy,8,0,7); g.fill(); }
+    g.fillStyle="#6d8b3d"; g.fillRect(0,base,W,H-base);
+    sideBeaver(g, damX+26, Math.min(base-10, wl-4) , 9, -1, false);
+    const entCovered = wl < lo.entY-6, chamberWet = wl < lo.chY+11;
+    if (kind==="level"){ label(g, chamberWet?"Camera allagata":"Camera asciutta", 8, 8, !chamberWet); label(g, entCovered?"Ingresso sommerso":"Ingresso scoperto", 8, 32, entCovered); }
+    else label(g, entCovered?"Ingresso sommerso":"Ingresso scoperto", 8, 8, entCovered);
+    const dl = kind==="dam" ? (damH>20?"Diga +1":"") : kind==="mud" ? (mud?"Fango: +2":"Tronchi: +1") : (damH>60?"Diga +2":"Fango tolto: +1");
+    if (dl) label(g, dl, damX-40, 8);
+    return;
+  }
+  if (kind==="float"){
+    const p=(ms%7000)/7000, tick=Math.floor(ramp(p,0.05,0.85)*12);
+    g.fillStyle="#6d8b3d"; g.fillRect(0,48,W,34);
+    g.fillStyle="#3a8cc0"; g.fillRect(0,110,W,40); g.fillStyle="rgba(255,255,255,0.35)"; g.fillRect(0,110,W,2);
+    const landStep=Math.min(6,Math.floor(tick/2)), waterStep=Math.min(6,tick);
+    for (let k=0;k<=6;k++){ g.fillStyle="rgba(255,255,255,0.25)"; g.fillRect(30+k*40,82,2,6); g.fillRect(30+k*40,150,2,6); }
+    sideBeaver(g, 30+landStep*40, 40, 10, 1, true);
+    sideBeaver(g, 30+waterStep*40, 108, 10, 1, true);
+    label(g, `Terra: ${landStep*2} ore`, 8, 6, false);
+    label(g, `Acqua: ${waterStep} ore`, 8, 128-40, true);
+    return;
+  }
+  if (kind==="canal"){
+    const p=(ms%7000)/7000, cs=36, y0=62, dug=Math.floor(ramp(p,0.05,0.55)*5.99);
+    g.fillStyle="#86a248"; g.fillRect(0,y0-cs,W,cs*3);
+    for (let k=0;k<8;k++){
+      const x=8+k*cs, water = k<2 || k-2<dug;
+      g.fillStyle = water ? "#3a8cc0" : "#86a248"; g.fillRect(x,y0,cs,cs);
+      g.strokeStyle="rgba(40,28,14,0.25)"; g.strokeRect(x+0.5,y0+0.5,cs-1,cs-1);
+      g.fillStyle = water ? "rgba(255,255,255,0.8)" : "rgba(25,35,15,0.6)"; g.font="700 10px ui-monospace, monospace"; g.textAlign="left"; g.textBaseline="top";
+      g.fillText(k<2 ? "0" : (k-2<dug ? "0" : "1"), x+3, y0+2);
+    }
+    // alberi alla fine del canale
+    g.fillStyle="#2c5a28"; [[8+7*cs+18,y0-14],[8+7*cs+18,y0+cs+14]].forEach(([x,y])=>{ g.beginPath(); g.arc(x,y,12,0,7); g.fill(); });
+    let bx, carry=false;
+    if (p<0.6) bx = 8 + (2+dug)*cs - 6;
+    else { carry=true; bx = 8 + 7*cs - ramp(p,0.62,0.95)*(5*cs); }
+    sideBeaver(g, bx, y0+cs/2+2, 8, p<0.6?1:-1, carry);
+    if (p<0.6 && dug<6 && Math.floor(ms/200)%2){ g.fillStyle="#6b4a2b"; g.beginPath(); g.arc(8+(2+dug)*cs+cs/2, y0+cs/2, 4, 0, 7); g.fill(); }
+    label(g, p<0.6 ? "Scava: 1 ora per casella" : "Il tronco galleggia: 1 ora a passo", 8, 8, true);
+    label(g, "Quota 1 → 0: l'acqua entra", 8, 132);
+    return;
+  }
+  if (kind==="ice"){
+    const p=(ms%7000)/7000, holeX=238;
+    g.fillStyle="#eef5fa"; g.fillRect(0,64,W,14);
+    g.fillStyle="#22679a"; g.fillRect(0,78,W,70);
+    g.fillStyle="#d6ecf7"; g.fillRect(0,70,holeX-22,14); g.fillRect(holeX+22,70,W-holeX-22,14);
+    g.strokeStyle="rgba(120,165,195,0.8)"; g.lineWidth=1; for (let k=0;k<6;k++){ g.beginPath(); g.moveTo(20+k*34,72); g.lineTo(30+k*34,82); g.stroke(); }
+    g.fillStyle="#eef5fa"; g.fillRect(0,148,W,12);
+    const wx = 40 + ((ms/30)%260);
+    g.fillStyle="rgba(225,45,35,0.25)"; g.beginPath(); g.ellipse(wx,62,40,16,0,0,7); g.fill();
+    sideWolf(g, wx, 54, 9, 1, ms);
+    let bx, by;
+    if (p<0.6){ bx=30+ramp(p,0,0.6)*(holeX-30); by=112; }
+    else { bx=holeX; by=112-ramp(p,0.6,0.75)*30; }
+    g.save(); if (p<0.6) g.globalAlpha=0.75; sideBeaver(g,bx,by,10,1,false); g.restore();
+    if (p<0.6){ g.fillStyle="rgba(255,255,255,0.8)"; for (let k=0;k<3;k++){ const yy=104-((ms/12+k*14)%22); g.beginPath(); g.arc(bx+8+k*3,yy,2,0,7); g.fill(); } }
+    label(g, p<0.6 ? "Sotto il ghiaccio: al sicuro" : "Esci solo dai buchi", 8, 8, true);
+    label(g, "Sul ghiaccio: il lupo ti raggiunge", 8, 134, false);
+    return;
+  }
+  if (kind==="wolf"){
+    const p=(ms%6500)/6500;
+    g.fillStyle="#6d8b3d"; g.fillRect(0,60,W,40);
+    g.fillStyle="#3a8cc0"; g.fillRect(0,100,W,60); g.fillStyle="rgba(255,255,255,0.35)"; g.fillRect(0,100,W,2);
+    let wx, dir=-1;
+    if (p<0.45) wx=320-ramp(p,0,0.45)*130;
+    else if (p<0.55) wx=190;
+    else { wx=190+ramp(p,0.55,0.8)*200; dir=1; }
+    if (p<0.55){ g.fillStyle="rgba(225,45,35,0.3)"; g.beginPath(); g.ellipse(wx,80,46,22,0,0,7); g.fill(); }
+    sideWolf(g, wx, 72, 11, dir, ms);
+    sideBeaver(g, 140, 108, 10, 1, false);
+    if (p>0.42 && p<0.7){
+      const q=ramp(p,0.42,0.7);
+      g.strokeStyle=`rgba(255,255,255,${1-q})`; g.lineWidth=2.5;
+      for (let k=0;k<3;k++){ const r=4+q*60-k*14; if (r>0){ g.beginPath(); g.ellipse(124,112,r,r*0.35,0,0,7); g.stroke(); } }
+      g.font="800 18px system-ui, sans-serif"; g.fillStyle="#fff"; g.textAlign="center"; g.fillText("SPLASH!",124,140);
+    }
+    label(g, p<0.45 ? "Il lupo: un passo per ogni ora" : p<0.55 ? "Batti la coda dall'acqua" : "Il lupo scappa per 3 ore", 8, 8, p<0.45 ? false : true);
+  }
+}
+
