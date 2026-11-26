@@ -1,0 +1,15 @@
+{
+  "name": "Diga dopo Diga",
+  "short_name": "Diga dopo Diga",
+  "description": "Puzzle di ingegneria fluviale: un castoro costruisce dighe, scava canali e sfugge al lupo.",
+  "lang": "it",
+  "start_url": ".",
+  "scope": ".",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#10201a",
+  "theme_color": "#10201a",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

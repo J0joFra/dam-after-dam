@@ -1,0 +1,1162 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#10201a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;-webkit-text-size-adjust:100%}img{max-width:100%}</style>
+<!-- GAME -->
+<title>Diga dopo Diga</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout: app a schermo intero, orizzontale. Gioco = [croce direzionale] [plancia] [taccuino]. Home = titolo a sinistra, livelli a destra, mappa viva sullo sfondo. */
+:root{
+  --bg:#e9eee6; --surface:#f8faf5; --fg:#1c2a21; --muted:#56685b; --line:#cdd8cc;
+  --accent:#d8701a; --accent-fg:#ffffff; --water:#2f7fae; --ok:#2b8a4a; --bad:#c0392b;
+  --font-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body:"Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#101814; --surface:#18231d; --fg:#e4ede6; --muted:#98ab9e; --line:#2a3a31;
+  --accent:#f08a33; --accent-fg:#1a0f05; --water:#62b2de; --ok:#5cc27a; --bad:#ef6b5b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101814; --surface:#18231d; --fg:#e4ede6; --muted:#98ab9e; --line:#2a3a31;
+  --accent:#f08a33; --accent-fg:#1a0f05; --water:#62b2de; --ok:#5cc27a; --bad:#ef6b5b; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{touch-action:manipulation;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.45;overflow:hidden;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--font-display);margin:0;text-wrap:balance}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button:disabled{cursor:default;opacity:.55}
+kbd{font-family:ui-monospace,Menlo,monospace;font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--bg);color:var(--fg)}
+.touch kbd{display:none}
+.screen{height:100%}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 11px;font-size:14px;white-space:nowrap}
+.btn[aria-pressed="true"]{border-color:var(--water);color:var(--water)}
+.action{background:var(--accent);color:var(--accent-fg);border:0;border-radius:10px;padding:10px 14px;font-weight:700;text-align:left;font-size:15px}
+.action:disabled{background:var(--line);color:var(--muted);opacity:1}
+.action small{display:block;font-weight:400;opacity:.85;font-size:12px}
+
+/* ---------- Home ---------- */
+.home{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:28px;align-items:center;padding-block:20px;color:#f3f7f1}
+.home-bg{position:fixed;inset:0;overflow:hidden;background:#33452c;z-index:0}
+.home-bg canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.home-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(9,20,15,.86) 0%,rgba(9,20,15,.62) 48%,rgba(9,20,15,.5) 100%)}
+.home > *:not(.home-bg){position:relative;z-index:1;min-width:0}
+.hero .kicker{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:#f2b36c;font-weight:700}
+.hero h1{font-size:clamp(44px,9vw,104px);font-weight:800;line-height:.88;letter-spacing:-.035em;margin:10px 0 14px}
+.hero h1 span{color:#f08a33}
+.hero p{max-width:34ch;color:#d5e2d7;font-size:16px}
+.hero .row{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.hero .action{font-size:18px;padding:12px 26px;background:#f08a33;color:#1a0f05}
+.lv-panel h2{font-size:14px;text-transform:uppercase;letter-spacing:.1em;color:#c3d3c6;font-family:var(--font-body);font-weight:700;margin-bottom:10px}
+.lv-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.lv-card{text-align:left;border:1px solid rgba(255,255,255,.18);background:rgba(16,30,23,.72);color:#f3f7f1;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px;backdrop-filter:blur(4px)}
+.lv-card:hover{border-color:#f08a33}
+.lv-card .n{font-family:var(--font-display);font-weight:800;font-size:26px;line-height:1;color:#f08a33}
+.lv-card .nm{font-weight:700;font-size:14px;line-height:1.2}
+.lv-card .tag{font-size:12px;color:#b9cbbd}
+.lv-card .st{color:#f2b36c;letter-spacing:2px;font-size:13px}
+@media (max-width:760px){.home{grid-template-columns:minmax(0,1fr);align-content:center;overflow-y:auto}}
+@media (max-height:520px){
+  .home{gap:18px;padding-block:10px}
+  .hero h1{font-size:clamp(36px,8vh,64px);margin:6px 0 8px}
+  .hero p{font-size:14px}
+  .hero .row{margin-top:10px}
+  .hero .action{font-size:16px;padding:9px 20px}
+  .lv-grid{gap:6px}
+  .lv-card{padding:7px 9px;gap:1px}
+  .lv-card .n{font-size:18px}
+  .lv-card .nm{font-size:12px}
+  .lv-card .tag{display:none}
+}
+
+/* ---------- Gioco ---------- */
+.game{display:grid;gap:8px 12px;padding-block:8px;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"top top" "board side"}
+.touch .game{grid-template-columns:auto minmax(0,1fr) 240px;grid-template-areas:"top top top" "pad board side"}
+.topbar{grid-area:top;display:flex;align-items:center;gap:6px;min-width:0}
+.topbar .ttl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .ttl small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.topbar .ttl b{font-family:var(--font-display);font-size:19px;font-weight:800}
+.topbar .ico{display:none;font-weight:700}
+.padcol{grid-area:pad;display:none;--k:clamp(36px,10.5vh,56px)}
+.touch .padcol{display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:4px}
+.pad{--k:clamp(36px,10.5vh,56px);display:grid;grid-template-columns:repeat(3,var(--k));grid-template-rows:repeat(3,var(--k));gap:5px}
+.pad button{border:1px solid var(--line);background:var(--surface);border-radius:12px;font-size:20px;line-height:1;touch-action:manipulation}
+.pad .up{grid-column:2;grid-row:1}.pad .left{grid-column:1;grid-row:2}.pad .right{grid-column:3;grid-row:2}.pad .down{grid-column:2;grid-row:3}
+.pad .mid{grid-column:2;grid-row:2;background:var(--accent);color:var(--accent-fg);border:0;font-size:10px;font-weight:700;letter-spacing:-.02em;padding:0}
+.boardbox{grid-area:board;position:relative;min-height:0;min-width:0;display:grid;place-items:center}
+.boardbox canvas{display:block;border-radius:8px;touch-action:manipulation}
+.coach{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:min(94%,470px);background:var(--surface);color:var(--fg);border:2px solid var(--accent);border-radius:10px;padding:8px 10px 8px 12px;font-size:14px;line-height:1.35;box-shadow:0 6px 20px rgba(0,0,0,.25);display:flex;gap:10px;align-items:flex-start;z-index:2}
+.coach.top{top:6px}.coach.bottom{bottom:6px}
+.coach .step{font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.06em;display:block}
+.coach button{border:0;background:none;color:var(--muted);font-size:18px;line-height:1;padding:0 2px}
+.side{grid-area:side;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;padding-bottom:4px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.card h3{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;margin-bottom:4px;font-family:var(--font-body)}
+.hours{display:flex;align-items:baseline;gap:6px;font-variant-numeric:tabular-nums}
+.hours b{font-family:var(--font-display);font-size:24px;line-height:1}
+.bar{height:8px;border-radius:4px;background:linear-gradient(90deg,#1d2b4a,#3b4f7d);overflow:hidden;margin-top:6px;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#f2c46d,#f08a33);border-radius:4px;transition:width .25s}
+.small{font-size:13px;color:var(--muted)}
+.status-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
+.status-list li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px;align-items:center;font-size:13px;line-height:1.3}
+.pill{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;color:#fff;background:var(--bad);grid-row:span 2}
+.pill.ok{background:var(--ok)}
+.pill.wolf{background:#6c737d}
+.status-list .sub{color:var(--muted);font-size:12px}
+.acts{display:flex;flex-direction:column;gap:6px}
+.acts .row{display:flex;gap:6px;flex-wrap:wrap}
+.acts .row .btn{flex:1 1 auto}
+.status{font-size:13px;color:var(--muted);min-height:1.3em}
+.status.warn{color:var(--bad)}
+@media (max-width:760px){
+  body:not(.touch) .game{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top" "board" "side"}
+  body:not(.touch) .side{max-height:42vh}
+}
+/* Telefono in orizzontale: la mappa prende tutta l'altezza, i comandi stanno ai lati */
+@media (max-height:520px){
+  .desk-only{display:none!important}
+  .game{gap:6px 8px;padding-block:6px}
+  .touch .game{grid-template-columns:auto minmax(0,1fr) clamp(150px,22vw,210px);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"pad board top" "pad board side"}
+  .touch .topbar{flex-wrap:wrap;gap:4px}
+  .touch .topbar .ttl{flex:1 1 100%;order:-1;line-height:1.15}
+  .touch .topbar .ttl small{font-size:10px}
+  .touch .topbar .ttl b{font-size:15px}
+  .touch .topbar .btn{flex:1 1 0;padding:5px 0;text-align:center;font-size:15px;line-height:1}
+  .touch .topbar .lbl{display:none}
+  .touch .topbar .ico{display:inline}
+  .touch .padcol{justify-content:flex-end;gap:8px;min-height:0;overflow:hidden}
+  .padcol .coach{position:static;transform:none;width:calc(var(--k,40px)*3 + 10px);max-width:none;flex:0 1 auto;min-height:0;overflow-y:auto;margin-bottom:auto;font-size:12px;box-shadow:none}
+  .status-list .sub{display:none}
+  .side{gap:5px}
+  .card{padding:6px 8px}
+  .card h3{display:none}
+  .hours b{font-size:18px}
+  .bar{margin-top:4px;height:6px}
+  .status-list{gap:4px}
+  .status-list li{font-size:12px}
+  .status-list .sub{font-size:11px}
+  .btn{padding:4px 8px;font-size:13px}
+  .action{padding:7px 9px;font-size:13px}
+  .action small{font-size:11px}
+  .status{font-size:12px;min-height:0}
+  .coach{font-size:12px;padding:5px 8px;max-width:96%}
+}
+/* ---------- Finestre ---------- */
+.modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(10,18,14,.62);
+  padding:12px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))}
+.dialog{background:var(--surface);color:var(--fg);border-radius:14px;padding:18px 20px;max-width:360px;width:100%;max-height:100%;overflow-y:auto;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.dialog h2{font-size:24px;font-weight:800}
+.dialog .stars{font-size:32px;color:var(--accent);letter-spacing:4px;margin:4px 0}
+.dialog .stars .off{color:var(--line)}
+.dialog p{margin:6px 0 12px;color:var(--muted)}
+.dialog .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.dialog .action{text-align:center}
+.dialog.intro{max-width:700px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;text-align:left;align-items:center}
+.dialog.intro.noanim{grid-template-columns:minmax(0,1fr);max-width:420px}
+.dialog.intro .eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:700}
+.dialog.intro .new{display:inline-block;background:var(--accent);color:var(--accent-fg);font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;margin:6px 0 2px}
+.dialog.intro p{margin:6px 0}
+.dialog.intro .goal{color:var(--fg)}
+.dialog.intro .row{justify-content:flex-start;margin-top:10px}
+.intro-cv{width:100%;aspect-ratio:2/1;border-radius:10px;display:block;background:#cfe3d8}
+@media (max-width:560px){.dialog.intro{grid-template-columns:minmax(0,1fr)}}
+@media (max-height:520px){.dialog{padding:12px 14px}.dialog h2{font-size:20px}.dialog.intro p{font-size:13px;margin:4px 0}}
+
+.rotate{display:none}
+@media (orientation:portrait) and (pointer:coarse) and (max-width:820px){
+  .rotate{display:grid;position:fixed;inset:0;z-index:50;background:#10201a;color:#f3f7f1;place-items:center;text-align:center;padding:24px}
+  .rotate .phone{width:46px;height:80px;border:4px solid #f08a33;border-radius:10px;margin:0 auto 18px;animation:turn 2.2s ease-in-out infinite}
+  .rotate h2{font-size:24px;margin-bottom:6px}
+  .rotate p{color:#c3d3c6;max-width:26ch;margin:0 auto}
+}
+@keyframes turn{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+@media (prefers-reduced-motion: reduce){.bar i{transition:none}.rotate .phone{animation:none;transform:rotate(-90deg)}}
+</style>
+
+<div class="rotate" role="alert"><div><div class="phone"></div><h2>Gira il telefono</h2><p>Diga dopo Diga si gioca in orizzontale.</p></div></div>
+
+<!-- HOME -->
+<section class="screen home" id="home">
+  <div class="home-bg" aria-hidden="true"><canvas id="homeCv"></canvas></div>
+  <div class="hero">
+    <div class="kicker">Puzzle di ingegneria fluviale</div>
+    <h1>Diga<br><span>dopo</span><br>Diga</h1>
+    <p>Rosicchia, trasporta, costruisci. Porta l'acqua al livello giusto per la tana prima dell'alba, e tieni d'occhio il lupo.</p>
+    <div class="row"><button class="action" id="btnPlay">Gioca</button></div>
+  </div>
+  <div class="lv-panel">
+    <h2>Livelli</h2>
+    <div class="lv-grid" id="lvGrid"></div>
+  </div>
+</section>
+
+<!-- GIOCO -->
+<section class="screen game" id="game" hidden>
+  <div class="topbar">
+    <button class="btn" id="btnHome" aria-label="Menu"><span class="ico">‹</span><span class="lbl">Menu</span></button>
+    <div class="ttl"><small id="lvNum">Livello 1</small><b id="lvName">La prima diga</b></div>
+    <button class="btn" id="btnHelp" aria-label="Aiuto"><span class="ico">?</span><span class="lbl">Aiuto</span></button>
+    <button class="btn desk-only" id="btnQuote" aria-pressed="true">Quote</button>
+    <button class="btn" id="btnUndo" aria-label="Annulla"><span class="ico">↶</span><span class="lbl">Annulla</span> <kbd>Z</kbd></button>
+    <button class="btn" id="btnReset" aria-label="Da capo"><span class="ico">⟲</span><span class="lbl">Da capo</span> <kbd>R</kbd></button>
+  </div>
+    <div class="padcol">
+      <div class="pad" aria-label="Movimento">
+        <button class="up" data-dir="up" aria-label="Su">▲</button>
+        <button class="left" data-dir="left" aria-label="Sinistra">◀</button>
+        <button class="mid" id="padAct" aria-label="Azione">AZIONE</button>
+        <button class="right" data-dir="right" aria-label="Destra">▶</button>
+        <button class="down" data-dir="down" aria-label="Giù">▼</button>
+      </div>
+    </div>
+    <div class="boardbox" id="box">
+      <canvas id="cv" aria-label="Mappa del livello"></canvas>
+      <div class="coach" id="coach" hidden><div><span class="step" id="coachStep"></span><span id="coachText"></span></div><button id="coachX" aria-label="Nascondi aiuto">×</button></div>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <h3>Ore di notte</h3>
+        <div class="hours"><b id="hoursLeft">0</b><span class="small" id="hoursOf"></span></div>
+        <div class="bar"><i id="hoursBar"></i></div>
+        <p class="small desk-only" id="par" style="margin-top:4px"></p>
+      </div>
+      <div class="card"><ul class="status-list" id="statusList"></ul></div>
+      <div class="acts">
+        <button class="action" id="btnAction"></button>
+        <div class="row">
+          <button class="btn" id="btnTail" hidden>Batti la coda <kbd>C</kbd></button>
+          <button class="btn" id="btnWait" hidden>Aspetta <kbd>X</kbd></button>
+          <button class="btn" id="btnDrop">Posa <kbd>Q</kbd></button>
+        </div>
+        <p class="status" id="status" aria-live="polite"></p>
+      </div>
+      <div class="card desk-only"><h3>Obiettivo</h3><p class="small" id="goal" style="color:var(--fg)"></p></div>
+      <div class="card desk-only"><h3>Casella</h3><p class="small" id="cellInfo">Passa sopra una casella per vedere quota e acqua.</p></div>
+      <div class="card desk-only"><h3>Lo sapevi?</h3><p class="small" id="fact" style="color:var(--fg)"></p></div>
+    </aside>
+</section>
+
+<div class="modal" id="modal" hidden><div class="dialog" id="dialog"></div></div>
+
+<script>
+(() => {
+"use strict";
+
+// =================== LIVELLI ===================
+// h: quote. o: T albero, L tana, B castoro, S sorgente, M fango, D diga, E diga sigillata, l tronco
+const X = (s,x,y) => y*s.W+x;
+const findItem = s => s.item.findIndex(v => v==="log");
+const damCount = s => s.dam.filter(d=>d>0).length;
+const damMax = s => Math.max(...s.dam);
+const firstDam = s => s.dam.findIndex(d=>d>0);
+
+const LEVELS = [
+  {
+    name:"La prima diga", tag:"La diga", hours:14, par:7, face:"right",
+    intro:{ kind:"dam", title:"Novità: la diga", text:"Una diga blocca il ruscello e l'acqua sale dietro di lei. L'ingresso della tana deve finire sott'acqua, così i predatori non entrano." },
+    goal:"La tana vuole l'acqua a livello 1 o 2. Rosicchia l'albero, porta il tronco nel ruscello più a valle della tana e costruisci una diga.",
+    fact:"I castori costruiscono dighe per alzare l'acqua: l'ingresso della tana resta sott'acqua e i predatori non riescono a entrare. I loro incisivi sono arancioni perché contengono ferro, che li rende più duri.",
+    h:["3333333333","3222222223","3222022223","0000000000","3222222223","3222222223","3333333333"],
+    o:["..........",".....B.T..","....L.....","S.........","..........","..........",".........."],
+    ranges:[[1,2]],
+    coach:[
+      { t:"Muoviti con le frecce o toccando una casella vicina. La prima pressione gira il castoro, la seconda lo sposta. Raggiungi l'albero.", at:s=>X(s,6,1), done:s=>(s.bx===6&&s.by===1)||s.obj[X(s,7,1)]!=="tree" },
+      { t:"Guarda verso l'albero e premi Azione per rosicchiarlo. Il tronco resta dove c'era l'albero.", at:s=>X(s,7,1), done:s=>s.obj[X(s,7,1)]!=="tree" },
+      { t:"Raccogli il tronco.", at:findItem, done:s=>s.carry==="log"||damCount(s)>0 },
+      { t:"Portalo sulla riva e costruisci la diga nel ruscello, più a valle della tana (a destra).", at:s=>X(s,6,3), done:s=>damCount(s)>0 },
+      { t:"Guarda l'acqua salire dietro la diga fino a coprire l'ingresso della tana.", at:s=>s.lodges[0].i, done:()=>false }
+    ]
+  },
+  {
+    name:"Sigillare col fango", tag:"Il fango", hours:21, par:15, face:"right",
+    intro:{ kind:"mud", title:"Novità: il fango", text:"Una diga di soli tronchi alza l'acqua di 1. Se la sigilli col fango la alza di 2. Il fango si prende dal banco sull'altra riva." },
+    goal:"Questa tana è più in alto: serve acqua a livello 2 o 3. Costruisci una diga di tronchi, attraversa il ruscello, prendi il fango e sigillala.",
+    fact:"Per sigillare le dighe i castori usano fango e sassi, che trasportano stretti tra le zampe anteriori e il petto. Di notte riparano ogni falla appena sentono il rumore dell'acqua che scorre.",
+    h:["44444444444","43333333334","43331333334","00000000000","43333333334","43333333334","44444444444"],
+    o:["...........","..B.....T..","....L......","S..........","...........",".......M...","..........."],
+    ranges:[[2,3]],
+    coach:[
+      { t:"Prima costruisci una diga di tronchi, come nel livello 1.", at:s=>s.obj[X(s,8,1)]==="tree"?X(s,8,1):findItem(s)>=0?findItem(s):X(s,7,3), done:s=>damCount(s)>0 },
+      { t:"Una diga di tronchi alza l'acqua di 1: non basta. Cammina sulla diga per attraversare e prendi il fango.", at:s=>X(s,7,5), done:s=>s.carry==="mud"||damMax(s)>=2 },
+      { t:"Girati verso la diga e sigillala col fango: +2.", at:firstDam, done:s=>damMax(s)>=2 }
+    ]
+  },
+  {
+    name:"Il legno galleggia", tag:"Galleggiare", hours:34, par:28, face:"down",
+    intro:{ kind:"float", title:"Novità: il legno galleggia", text:"Sulla terra trascinare un tronco costa 2 ore per passo. In acqua il tronco galleggia e costa 1 ora. Porta i tronchi in acqua il prima possibile e trasportali a nuoto." },
+    goal:"Il ruscello è largo due caselle, quindi servono due dighe. Entra in acqua con i tronchi e trasportali nuotando.",
+    fact:"Sulla terraferma il castoro è lento e goffo, in acqua è agilissimo. Per questo trasporta il legno a nuoto, e a volte scava canali apposta per farlo galleggiare fino al cantiere.",
+    h:["4444444444444","4333333333334","4333333303334","0000000000000","4000000000000","4333333333334","4333333333334","4444444444444"],
+    o:[".............","..B..........","..TT....L....","S............",".............",".............",".............","............."],
+    ranges:[[1,2]],
+    coach:[
+      { t:"Rosicchia l'albero e raccogli il tronco.", at:s=>X(s,2,2), done:s=>s.carry==="log"||damCount(s)>0 },
+      { t:"Entra subito in acqua: nuotando il tronco costa 1 ora per casella invece di 2.", at:s=>X(s,2,3), done:s=>(s.carry==="log"&&game.water.wet[X(s,s.bx,s.by)])||damCount(s)>0 },
+      { t:"Servono due dighe, una sopra l'altra, a valle della tana. Il secondo albero si può rosicchiare direttamente dall'acqua.", at:()=>-1, done:s=>damCount(s)>=2 }
+    ]
+  },
+  {
+    name:"Due famiglie", tag:"Il livello giusto", hours:26, par:19, face:"down",
+    intro:{ kind:"level", title:"Novità: il livello giusto", text:"Troppa acqua allaga la camera dove dormono i castori. Senza trasportare niente puoi togliere il fango da una diga, o smontarla per riprenderti il tronco." },
+    goal:"La tana a monte vuole acqua a livello 2 o 3. Quella a valle vuole esattamente livello 1. La vecchia diga sigillata tiene l'acqua troppo alta.",
+    fact:"La tana ha una camera asciutta sopra il pelo dell'acqua. I castori regolano il livello di continuo: alzano la diga quando l'acqua cala e aprono varchi quando sale troppo.",
+    h:["4444444444444","4333333333334","4331333330334","1111110000000","4333333333334","4333333333334","4333333333334","4444444444444"],
+    o:[".............",".......B.....","...L.....L...","S..........E.",".............","....T........",".............","............."],
+    ranges:[[2,3],[1,1]],
+    coach:[
+      { t:"La camera della tana a valle è allagata. Senza trasportare niente, girati verso la vecchia diga e togli il fango.", at:s=>X(s,11,3), done:s=>s.dam[X(s,11,3)]<2 },
+      { t:"Ora l'acqua della tana a monte è troppo bassa. Costruisci una diga tra le due tane.", at:s=>s.obj[X(s,4,5)]==="tree"?X(s,4,5):findItem(s), done:()=>false }
+    ]
+  },
+  {
+    name:"Il lupo", tag:"Il lupo", hours:15, par:10, face:"up",
+    intro:{ kind:"wolf", title:"Novità: il lupo e il colpo di coda", text:"Il lupo pattuglia la riva e fa un passo per ogni ora che passa. Non entra in acqua. Se ti è accanto mentre sei a terra, sei preso. Dall'acqua batti la coda: il lupo scappa nella tana per 3 ore." },
+    goal:"La tana vuole acqua a livello 1 o 2. L'unico albero è oltre il sentiero del lupo. Spaventalo, rosicchia l'albero, porta il tronco in acqua e costruisci la diga.",
+    fact:"Quando un castoro avverte un pericolo, batte la coda piatta sull'acqua. Il colpo rimbomba e avvisa tutta la famiglia, che si tuffa. I suoi nemici principali sono lupi, linci, coyote e orsi.",
+    h:["444444444444","433333333334","433333333334","433333333334","433033333334","000000000000","433333333334","444444444444"],
+    o:["............","............","......T.....","............","...L........","S.....B.....","............","............"],
+    ranges:[[1,2]],
+    wolf:{ path:[[10,1],[10,2],[10,3],[9,3],[8,3],[7,3],[6,3],[5,3],[4,3],[3,3],[2,3],[1,3]], start:6, dir:1 },
+    coach:[
+      { t:"Il lupo fa un passo per ogni ora. Le caselle rosse sono pericolose, ma in acqua sei al sicuro. Batti la coda per spaventarlo.", at:s=>X(s,s.bx,s.by), done:s=>s.flags.slapped||s.obj[X(s,6,2)]!=="tree" },
+      { t:"Hai 3 ore prima che esca dalla tana. Sali sulla riva, rosicchia l'albero e prendi il tronco.", at:s=>X(s,6,2), done:s=>s.carry==="log"||damCount(s)>0 },
+      { t:"Torna in acqua e costruisci la diga a valle della tana.", at:s=>X(s,7,5), done:()=>false }
+    ]
+  },
+  {
+    name:"Fango e zanne", tag:"Tutto insieme", hours:30, par:24, face:"right",
+    intro:{ kind:null, title:"Tutto insieme", text:"Nessuna regola nuova: diga, fango e lupo nello stesso livello. Se ti serve far passare il tempo senza muoverti, usa Aspetta." },
+    goal:"La tana vuole acqua a livello 2 o 3. Costruisci la diga, poi prendi il fango sulla riva del lupo. Scegli bene da dove battere la coda.",
+    fact:"Un castoro può restare sott'acqua fino a 15 minuti. Orecchie e narici si chiudono con delle valvole e una membrana trasparente gli protegge gli occhi.",
+    h:["444444444444","433333333334","433313333334","000000000000","433333333334","433333333334","433333333334","444444444444"],
+    o:["............","..B.....T...","....L.......","S...........","............","............","....M.......","............"],
+    ranges:[[2,3]],
+    wolf:{ path:[[1,6],[1,5],[2,5],[3,5],[4,5],[5,5],[6,5],[7,5],[8,5],[9,5],[10,5]], start:9, dir:-1 },
+    coach:[
+      { t:"Il colpo di coda tiene il lupo nella tana per 3 ore. Battila vicino al punto dove devi lavorare, non lontano.", at:s=>X(s,4,6), done:s=>s.flags.slapped }
+    ]
+  },
+  {
+    name:"Il canale", tag:"I canali", hours:64, par:59, face:"right", dig:true, stock:3,
+    intro:{ kind:"canal", title:"Novità: i canali", text:"Senza trasportare niente, girati verso una casella di terra e scava: la quota scende di 1. Se finisce più in basso dell'acqua vicina, il canale si riempie e i tronchi ci galleggiano. Scavare costa 1 ora." },
+    goal:"È autunno: porta 3 tronchi nella dispensa della tana. Gli alberi sono lontani dallo stagno. Scava un canale fino a loro e trasporta il legno a nuoto.",
+    fact:"I castori scavano canali lunghi anche centinaia di metri per far galleggiare il legno fino allo stagno. Così passano meno tempo sulla terraferma, dove sono più esposti ai predatori.",
+    h:["44444444444444","41111111111114","40000111111114","00000111111114","10000111111114","41111111111114","44444444444444"],
+    o:["..............","..............","..........T...","S.L.B......T..","..........T...","..............",".............."],
+    ranges:[[0,9]],
+    coach:[
+      { t:"Davanti a te c'è terra. Premi Azione per scavare: la quota scende a 0 e l'acqua dello stagno entra nel canale.", at:s=>X(s,5,3), done:s=>s.h[X(s,5,3)]===0||s.stock>0 },
+      { t:"Entra nel canale e continua a scavare fino agli alberi.", at:s=>X(s,10,3), done:s=>s.h[X(s,10,3)]===0||s.stock>0 },
+      { t:"Rosicchia gli alberi dal canale e porta i tronchi a nuoto alla tana. Si consegnano girandosi verso di lei.", at:s=>s.lodges[0].i, done:s=>s.stock>=3 }
+    ]
+  },
+  {
+    name:"Inverno", tag:"Il ghiaccio", hours:38, par:31, face:"up", winter:true, stock:2,
+    intro:{ kind:"ice", title:"Novità: il ghiaccio", text:"Il lago è gelato. Sopra il ghiaccio cammini come sulla terra, e ci cammina anche il lupo. Sotto il ghiaccio nuoti al sicuro, ma entri ed esci solo dai buchi. Le dighe non si costruiscono: il terreno è gelato." },
+    goal:"Fai le scorte per l'inverno: porta 2 tronchi nella tana. Si consegnano dall'acqua, girandoti verso la tana.",
+    fact:"D'inverno i castori non vanno in letargo. Restano nella tana e nuotano sotto il ghiaccio fino alla dispensa, una catasta di rami infilati nel fondo vicino all'ingresso. Dal buco in cima alla tana esce il vapore del loro respiro.",
+    h:["4444444444444","4333333333334","4330000000334","4330000000334","1110000000111","4330000000334","4333333333334","4444444444444"],
+    o:[".............",".............",".T.......O.T.","...O..L......","S............",".....O.......",".....B.......","............."],
+    ranges:[[0,9]],
+    wolf:{ path:[[11,6],[10,6],[10,5],[10,4],[10,3],[10,2],[10,1]], start:3, dir:1 },
+    coach:[
+      { t:"Entra nel buco nel ghiaccio. Da lì nuoti sotto il ghiaccio, dove il lupo non può prenderti.", at:s=>X(s,5,5), done:s=>s.bx!==5||s.by!==6 },
+      { t:"Sotto il ghiaccio risali solo dai buchi. Vai al buco vicino all'albero a ovest.", at:s=>X(s,3,3), done:s=>s.obj[X(s,1,2)]!=="tree"||s.stock>0 },
+      { t:"Torna sotto il ghiaccio con il tronco, girati verso la tana e consegnalo.", at:s=>s.lodges[0].i, done:s=>s.stock>0 },
+      { t:"Il secondo albero è sul sentiero del lupo. Batti la coda dal buco prima di uscire.", at:s=>X(s,9,2), done:s=>s.stock>1 }
+    ]
+  }
+];
+
+const DEMO = {
+  h:["4444444444444444","4333333333333334","4333333333333334","4330333333333334","0000000000000000","4333333333333334","4333333333333334","4333333333333334","4444444444444444"],
+  o:["................",".T..T.......T.T.","......T..T......","...L............","S.....B..E......","..........l.....","................","..T.......M..T..","................"],
+  ranges:[[1,3]],
+  wolf:{ path:[[14,7],[14,6],[13,6],[12,6],[11,6],[10,6],[9,6],[8,6],[7,6],[6,6],[5,6],[4,6],[3,6],[2,6]], start:5, dir:1 }
+};
+
+const DIRS = { up:[0,-1], down:[0,1], left:[-1,0], right:[1,0] };
+const ANG = { right:0, down:Math.PI/2, left:Math.PI, up:-Math.PI/2 };
+const KEY = "diga-dopo-diga-v1";
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const isTouch = matchMedia("(pointer: coarse)").matches;
+if (isTouch) document.body.classList.add("touch");
+
+let progress = {};
+try { progress = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { progress = {}; }
+// v2: il livello "Il canale" è entrato prima dell'inverno, che passa dal 7° all'8° posto.
+if (!progress._v){ if (progress[6]){ progress[7]=progress[6]; delete progress[6]; } progress._v=2; saveProgress(); }
+function saveProgress(){ try { localStorage.setItem(KEY, JSON.stringify(progress)); } catch (e) {} }
+
+// =================== STATO E REGOLE ===================
+function parse(Lv){
+  const H = Lv.h.length, W = Lv.h[0].length, N = W*H;
+  const s = { W, H, h:new Array(N), dam:new Array(N).fill(0), obj:new Array(N).fill(null), item:new Array(N).fill(null),
+    lodges:[], src:-1, bx:0, by:0, face:Lv.face||"right", carry:null, hours:Lv.hours||0, wolf:null, flags:{ slapped:false },
+    winter:!!Lv.winter, dig:!!Lv.dig, h0:null, hole:new Uint8Array(N), frozen:null, under:false, stock:0, need:Lv.stock||0 };
+  let li = 0;
+  for (let y=0;y<H;y++) for (let x=0;x<W;x++){
+    const i=y*W+x, ch=Lv.o[y][x]; s.h[i]=+Lv.h[y][x];
+    if (ch==="T") s.obj[i]="tree";
+    else if (ch==="L"){ s.obj[i]="lodge"; const r=Lv.ranges[li++]; s.lodges.push({ i, min:r[0], max:r[1] }); }
+    else if (ch==="B"){ s.bx=x; s.by=y; }
+    else if (ch==="S") s.src=i;
+    else if (ch==="M") s.obj[i]="mud";
+    else if (ch==="D") s.dam[i]=1;
+    else if (ch==="E") s.dam[i]=2;
+    else if (ch==="l") s.item[i]="log";
+    else if (ch==="O") s.hole[i]=1;
+  }
+  s.h0 = s.h.slice();
+  if (Lv.wolf) s.wolf = { path:Lv.wolf.path.map(([x,y])=>y*W+x), pos:Lv.wolf.start, dir:Lv.wolf.dir, rest:0 };
+  return s;
+}
+function snap(s){ return JSON.parse(JSON.stringify({ h:s.h, dam:s.dam, obj:s.obj, item:s.item, bx:s.bx, by:s.by, face:s.face, carry:s.carry, hours:s.hours, wolf:s.wolf, flags:s.flags, under:s.under, stock:s.stock })); }
+// In inverno ogni casella d'acqua è gelata, tranne i buchi.
+function calcWater(s){ const w=computeWater(s); if (s.winter) s.frozen=Uint8Array.from(w.wet,(v,i)=>v&&!s.hole[i]?1:0); return w; }
+const frozenAt = (s,i) => !!(s.frozen && s.frozen[i]);
+// Il castoro è "in acqua" se è in acqua libera, oppure sotto il ghiaccio.
+const inWater = (s,w) => { const b=s.by*s.W+s.bx; return !!w.wet[b] && (!frozenAt(s,b) || s.under); };
+function nbrs(s,i){ const x=i%s.W, y=(i/s.W)|0, o=[]; if(x>0)o.push(i-1); if(x<s.W-1)o.push(i+1); if(y>0)o.push(i-s.W); if(y<s.H-1)o.push(i+s.W); return o; }
+const dist = (s,a,b) => Math.abs(a%s.W-b%s.W) + Math.abs(((a/s.W)|0)-((b/s.W)|0));
+
+// Livello di sfioro di ogni casella (priority flood dai bordi). L'acqua parte dalla sorgente, scende verso valle e riempie le conche.
+function computeWater(s){
+  const N=s.W*s.H, S=new Array(N).fill(Infinity), par=new Array(N).fill(-1), vis=new Uint8Array(N), eff=i=>s.h[i]+s.dam[i];
+  const open=[]; let q=0;
+  for (let i=0;i<N;i++){ const x=i%s.W, y=(i/s.W)|0; if ((x===0||y===0||x===s.W-1||y===s.H-1) && i!==s.src){ S[i]=eff(i); vis[i]=1; open.push({i,s:S[i],q:q++}); } }
+  while (open.length){
+    let b=0; for (let k=1;k<open.length;k++){ const o=open[k], m=open[b]; if (o.s<m.s || (o.s===m.s && o.q<m.q)) b=k; }
+    const cur=open.splice(b,1)[0];
+    for (const n of nbrs(s,cur.i)) if (!vis[n]){ vis[n]=1; S[n]=Math.max(eff(n),cur.s); par[n]=cur.i; open.push({i:n,s:S[n],q:q++}); }
+  }
+  const depth=S.map((v,i)=>v-eff(i)), wet=new Uint8Array(N);
+  if (s.src>=0){ const st=[s.src]; wet[s.src]=1;
+    while (st.length){ const c=st.pop(), p=par[c]; if (p>=0&&!wet[p]){ wet[p]=1; st.push(p); }
+      for (const n of nbrs(s,c)) if (!wet[n] && S[n]===S[c] && depth[n]>0){ wet[n]=1; st.push(n); } } }
+  return { S, par, wet, depth };
+}
+function lodgeStatus(s,w,lg){
+  const ok = w.wet[lg.i] && w.depth[lg.i]>0, lvl=w.S[lg.i], need = lg.min===lg.max ? `${lg.min}` : `${lg.min}–${lg.max}`;
+  if (!ok) return { ok:false, lvl:null, need, text:"Ingresso scoperto: serve più acqua" };
+  if (lvl<lg.min) return { ok:false, lvl, need, text:"Acqua troppo bassa" };
+  if (lvl>lg.max) return { ok:false, lvl, need, text:"Camera allagata: troppa acqua" };
+  return { ok:true, lvl, need, text:"Ingresso sommerso, camera asciutta" };
+}
+function wolfCell(s){ return s.wolf ? s.wolf.path[s.wolf.pos] : -1; }
+function wolfNext(s,w){
+  const f=s.wolf; if (!f || f.rest>0) return null;
+  let d=f.dir, n=f.pos+d; if (n<0||n>=f.path.length){ d=-d; n=f.pos+d; }
+  if (w.wet[f.path[n]] && !frozenAt(s,f.path[n])) return { pos:f.pos, dir:-d };
+  return { pos:n, dir:d };
+}
+function wolfStep(s,w){ const f=s.wolf; if (!f) return; if (f.rest>0){ f.rest--; return; } const n=wolfNext(s,w); f.pos=n.pos; f.dir=n.dir; }
+function caught(s,w){ const f=s.wolf; if (!f || f.rest>0) return false; const b=s.by*s.W+s.bx; return !inWater(s,w) && dist(s,f.path[f.pos],b)<=1; }
+
+// =================== PARTITA ===================
+const game = { lv:0, L:null, st:null, water:null, undo:[], ended:null, disp:null, coachOff:false, hover:-1, quote:true, modal:null };
+const $ = id => document.getElementById(id);
+const inb = (s,x,y) => x>=0&&y>=0&&x<s.W&&y<s.H;
+function facing(){ const s=game.st, [dx,dy]=DIRS[s.face], x=s.bx+dx, y=s.by+dy; return inb(s,x,y) ? y*s.W+x : -1; }
+const blocked = i => { const o=game.st.obj[i]; return o==="tree"||o==="lodge"||o==="mud"; };
+const canBuild = i => { const s=game.st; return i>=0 && !s.winter && !blocked(i) && i!==s.src && s.dam[i]===0 && !s.item[i]; };
+const here = () => game.st.by*game.st.W+game.st.bx;
+// Si scava solo terra asciutta e libera, non sul bordo della mappa.
+const canDig = i => { const s=game.st; if (!s.dig || i<0) return false; const x=i%s.W, y=(i/s.W)|0;
+  return x>0 && y>0 && x<s.W-1 && y<s.H-1 && s.h[i]>0 && !game.water.wet[i] && !s.obj[i] && !s.item[i] && !s.dam[i] && i!==s.src; };
+
+function getAction(){
+  const s=game.st, f=facing(), h=here();
+  if (s.need>0 && s.carry==="log" && f>=0 && s.obj[f]==="lodge" && inWater(s,game.water)) return { kind:"deliver", cost:1, label:"Porta il tronco in tana", target:f };
+  if (s.under) return null;
+  if (f>=0 && s.obj[f]==="tree") return { kind:"gnaw", cost:2, label:"Rosicchia l'albero", target:f };
+  if (s.carry==="mud" && f>=0 && s.dam[f]===1) return { kind:"seal", cost:1, label:"Sigilla la diga", target:f };
+  if (s.carry==="log" && canBuild(f)) return { kind:"build", cost:1, label:"Costruisci la diga", target:f };
+  if (!s.carry && s.item[h]==="log") return { kind:"pick", cost:1, label:"Raccogli il tronco", target:h };
+  if (!s.carry && f>=0 && s.item[f]==="log") return { kind:"pick", cost:1, label:"Raccogli il tronco", target:f };
+  if (!s.carry && f>=0 && s.obj[f]==="mud") return { kind:"mud", cost:1, label:"Prendi il fango", target:f };
+  if (!s.carry && f>=0 && s.dam[f]>0) return { kind:"dismantle", cost:2, label: s.dam[f]===2 ? "Togli il fango" : "Smonta la diga", target:f };
+  if (!s.carry && canDig(f)) return { kind:"dig", cost:1, label:"Scava un canale", target:f };
+  return null;
+}
+function hintFor(){
+  const s=game.st, f=facing();
+  if (s.need>0 && s.carry==="log") return s.under ? "Girati verso la tana per consegnare." : "Torna in acqua e girati verso la tana.";
+  if (s.under) return "Sotto il ghiaccio puoi solo nuotare. Risali da un buco.";
+  if (s.carry==="log" && f>=0 && s.dam[f]>0) return "Una diga di tronchi si alza solo col fango.";
+  if (s.carry==="mud" && f>=0 && s.dam[f]===2) return "Questa diga è già sigillata.";
+  if (s.carry==="mud") return "Girati verso una diga di tronchi.";
+  if (s.carry==="log") return "Girati verso una casella libera.";
+  return s.dig ? "Girati verso un albero o verso terra da scavare." : "Girati verso albero, tronco, fango o diga.";
+}
+function spend(cost){
+  const s=game.st;
+  if (s.hours<cost){ say(`Servono ${cost} ore, ne resta${s.hours===1?"":"no"} ${s.hours}.`, true); return false; }
+  game.undo.push(snap(s)); s.hours-=cost; return true;
+}
+function doAction(){
+  if (game.ended || game.modal) return;
+  const s=game.st, a=getAction();
+  if (!a){ say(hintFor(), true); return; }
+  if (!spend(a.cost)) return;
+  const [dx,dy]=DIRS[s.face];
+  if (a.kind==="gnaw"){
+    s.obj[a.target]="stump"; s.item[a.target]="log";
+    say("Albero abbattuto: il tronco è sul ceppo.");
+  } else if (a.kind==="dig"){ s.h[a.target]--; say(`Hai scavato: la quota scende a ${s.h[a.target]}.`); }
+  else if (a.kind==="deliver"){ s.carry=null; s.stock++; say(`Tronco nella dispensa: ${s.stock} di ${s.need}.`); }
+  else if (a.kind==="pick"){ s.item[a.target]=null; s.carry="log"; say("Hai il tronco tra i denti."); }
+  else if (a.kind==="build"){ s.dam[a.target]=1; s.carry=null; say("Diga costruita: +1."); }
+  else if (a.kind==="mud"){ s.carry="mud"; say("Hai una palla di fango."); }
+  else if (a.kind==="seal"){ s.dam[a.target]=2; s.carry=null; say("Diga sigillata: ora tiene +2."); }
+  else if (a.kind==="dismantle"){
+    if (s.dam[a.target]===2){ s.dam[a.target]=1; say("Fango tolto: la diga scende a +1."); }
+    else { s.dam[a.target]=0; s.carry="log"; say("Diga smontata: hai ripreso il tronco."); }
+  }
+  after(a.cost);
+}
+function move(dir){
+  if (game.ended || game.modal) return;
+  const s=game.st;
+  if (s.face!==dir){ s.face=dir; updateUI(); return; }
+  const [dx,dy]=DIRS[dir], x=s.bx+dx, y=s.by+dy;
+  if (!inb(s,x,y)){ say("Bordo della mappa.", true); return; }
+  const t=y*s.W+x;
+  if (blocked(t)){ say(s.obj[t]==="tree" ? "C'è un albero: rosicchialo." : s.obj[t]==="lodge" ? "Nella tana si entra solo da sott'acqua." : "Banco di fango: prendine un po' con Azione.", true); return; }
+  const w=game.water, fromWater=inWater(s,w);
+  let toUnder=false, toWater=!!w.wet[t];
+  if (frozenAt(s,t)){ toUnder=fromWater; toWater=toUnder; }
+  else if (!w.wet[t] && s.under){ say("Sei sotto il ghiaccio: risali da un buco.", true); return; }
+  const cost=(s.carry==="log" && !toWater) ? 2 : 1;
+  if (!spend(cost)) return;
+  s.bx=x; s.by=y; s.under=toUnder;
+  say(toUnder ? "Nuoti sotto il ghiaccio." : s.carry==="log" ? (toWater ? "Il tronco galleggia: 1 ora." : "Trascinarlo all'asciutto: 2 ore.") : (frozenAt(s,t) ? "Cammini sul ghiaccio: il lupo può raggiungerti." : ""));
+  after(cost);
+}
+function tail(){
+  if (game.ended || game.modal) return;
+  const s=game.st;
+  if (!s.wolf) return;
+  if (s.under){ say("Sotto il ghiaccio la coda non fa rumore: vai in un buco.", true); return; }
+  if (!inWater(s,game.water)){ say("Per battere la coda devi essere in acqua.", true); return; }
+  if (!spend(1)) return;
+  Object.assign(s.wolf, { pos:0, dir:1, rest:4 }); s.flags.slapped=true;
+  game.splash = performance.now();
+  say("SPLASH! Il lupo scappa nella sua tana.");
+  after(1);
+}
+function wait(){ if (game.ended || game.modal) return; if (!spend(1)) return; say("Aspetti un'ora."); after(1); }
+function drop(){
+  if (game.ended || game.modal) return;
+  const s=game.st;
+  if (!s.carry){ say("Non stai trasportando niente.", true); return; }
+  if (s.carry==="log"){ if (s.item[here()]){ say("Qui c'è già un tronco.", true); return; } game.undo.push(snap(s)); s.item[here()]="log"; say("Tronco posato."); }
+  else { game.undo.push(snap(s)); say("Il fango si sbriciola."); }
+  s.carry=null; after(0);
+}
+function doUndo(){
+  if (game.modal==="intro") return;
+  if (!game.undo.length){ say("Niente da annullare.", true); return; }
+  Object.assign(game.st, game.undo.pop()); game.ended=null; closeModal(); game.water=calcWater(game.st); say("Mossa annullata."); updateUI();
+}
+function after(cost){
+  const s=game.st;
+  game.water=calcWater(s);
+  if (s.need>0 ? s.stock>=s.need : s.lodges.every(l=>lodgeStatus(s,game.water,l).ok)){ win(); updateUI(); return; }
+  if (caught(s,game.water)){ lose("caught"); updateUI(); return; }
+  for (let k=0;k<cost;k++){ wolfStep(s,game.water); if (caught(s,game.water)){ lose("caught"); updateUI(); return; } }
+  if (s.hours<=0) lose("dawn");
+  updateUI();
+}
+function stars(){ const used=game.L.hours-game.st.hours, p=game.L.par; return used<=p?3:used<=p+4?2:1; }
+function win(){
+  game.ended="win";
+  const s=stars(), used=game.L.hours-game.st.hours, next=game.lv<LEVELS.length-1;
+  if ((progress[game.lv]||0)<s){ progress[game.lv]=s; saveProgress(); }
+  openModal("end", `<h2>Tana al sicuro!</h2>
+    <div class="stars" aria-label="${s} stelle su 3">${"★".repeat(s)}<span class="off">${"★".repeat(3-s)}</span></div>
+    <p>Hai usato ${used} ore di notte. Per 3 stelle ne bastano ${game.L.par}.</p>
+    <div class="row"><button class="btn" data-do="reset">Rigioca</button><button class="btn" data-do="home">Menu</button>
+    ${next ? `<button class="action" data-do="next">Prossimo livello</button>` : `<button class="action" data-do="home">Hai finito il prototipo!</button>`}</div>`);
+}
+function lose(why){
+  game.ended=why;
+  const t = why==="caught"
+    ? `<h2>Preso!</h2><p>Il lupo ti ha raggiunto sulla terraferma. In acqua saresti stato al sicuro.</p>`
+    : `<h2>È l'alba</h2><p>Il sole sorge e i castori tornano nella tana. La diga non è pronta.</p>`;
+  openModal("end", t + `<div class="row"><button class="btn" data-do="undo">Annulla l'ultima mossa</button><button class="action" data-do="reset">Da capo</button></div>`);
+}
+
+// =================== INTERFACCIA ===================
+function say(t,warn){ const el=$("status"); el.textContent=t||""; el.classList.toggle("warn",!!warn); }
+function openModal(kind, html, cls){
+  game.modal=kind; const d=$("dialog"); d.className="dialog"+(cls?" "+cls:""); d.innerHTML=html; $("modal").hidden=false;
+  const b=d.querySelector(".action"); if (b) b.focus();
+}
+function closeModal(){ game.modal=null; $("modal").hidden=true; introStop(); }
+
+function showIntro(){
+  const L=game.L, I=L.intro, n=game.lv;
+  const controls = isTouch
+    ? "Usa la croce a sinistra o tocca una casella vicina. Tocca il castoro per l'azione."
+    : "Frecce o WASD per muoverti, Spazio per l'azione.";
+  openModal("intro", `${I.kind?`<canvas class="intro-cv" id="introCv" width="320" height="160" aria-hidden="true"></canvas>`:""}
+    <div>
+      <div class="eyebrow">Livello ${n+1} · ${L.name}</div>
+      <span class="new">${I.title}</span>
+      <p>${I.text}</p>
+      <p class="goal"><b>Obiettivo:</b> ${L.goal}</p>
+      ${n===0?`<p class="small">${controls}</p>`:""}
+      <div class="row"><button class="action" data-do="start">Inizia</button></div>
+    </div>`, "intro"+(I.kind?"":" noanim"));
+  if (I.kind) introStart(I.kind);
+}
+
+function load(n){
+  game.lv=n; game.L=LEVELS[n]; game.st=parse(game.L); game.undo=[]; game.ended=null; game.coachOff=false;
+  game.water=calcWater(game.st); game.disp=makeDisp(game.st, game.water);
+  closeModal(); say("");
+  $("lvNum").textContent=`Livello ${n+1} di ${LEVELS.length}`;
+  $("lvName").textContent=game.L.name;
+  $("goal").textContent=game.L.goal; $("fact").textContent=game.L.fact;
+  $("hoursOf").textContent=`su ${game.L.hours}`;
+  $("par").textContent=`3 stelle se usi al massimo ${game.L.par} ore.`;
+  $("btnTail").hidden=$("btnWait").hidden=!game.st.wolf;
+  showScreen("game"); resize(); updateUI(); showIntro();
+}
+function coachStep(){
+  const c=game.L.coach; if (!c || game.coachOff || game.ended) return null;
+  const k=c.findIndex(step=>!step.done(game.st)); return k<0 ? null : { k, n:c.length, step:c[k] };
+}
+function updateUI(){
+  const s=game.st, w=game.water;
+  $("hoursLeft").textContent=s.hours;
+  $("hoursBar").style.width=(100*s.hours/game.L.hours)+"%";
+  const a=getAction(), btn=$("btnAction");
+  if (a){ btn.disabled=false; btn.innerHTML=`${a.label} <small>${a.cost} or${a.cost===1?"a":"e"}${isTouch?"":" · Spazio"}</small>`; }
+  else { btn.disabled=true; btn.innerHTML=`Nessuna azione <small>${hintFor()}</small>`; }
+  $("padAct").disabled=!a;
+  $("btnDrop").disabled=!s.carry;
+  $("btnTail").disabled=!(s.wolf && inWater(s,w) && !s.under);
+  let html = s.need>0
+    ? `<li><span class="pill ${s.stock>=s.need?"ok":""}">${s.stock}/${s.need}</span><span><b>Scorte nella tana</b>: ${s.stock} di ${s.need} tronchi</span><span class="sub">${s.carry==="log"?"Consegna dall'acqua, girato verso la tana":"Rosicchia un albero e porta il tronco"}</span></li>`
+    : s.lodges.map((lg,k)=>{
+    const st=lodgeStatus(s,w,lg), name=s.lodges.length>1?(k===0?"Tana a monte":"Tana a valle"):"Tana";
+    return `<li><span class="pill ${st.ok?"ok":""}">${st.ok?"OK":"NO"}</span><span><b>${name}</b>: ${st.lvl===null?"asciutta":"livello "+st.lvl} · serve ${st.need}</span><span class="sub">${st.text}</span></li>`;
+  }).join("");
+  if (s.wolf){
+    const safe=inWater(s,w);
+    html+=`<li><span class="pill wolf">LUPO</span><span><b>${s.wolf.rest>0?`Nella tana: esce tra ${s.wolf.rest} or${s.wolf.rest===1?"a":"e"}`:"Di pattuglia"}</b></span><span class="sub">${s.under?"Sei sotto il ghiaccio: al sicuro":safe?"Sei in acqua: al sicuro":"Sei all'asciutto: stai lontano dalle caselle rosse"}</span></li>`;
+  }
+  $("statusList").innerHTML=html;
+  const cs=coachStep(), co=$("coach");
+  if (cs){
+    co.hidden=false; $("coachStep").textContent=`Aiuto ${cs.k+1} di ${cs.n}`; $("coachText").textContent=cs.step.t;
+    const at=cs.step.at(s), top = at>=0 && ((at/s.W)|0) >= s.H/2;
+    co.className="coach "+(top?"top":"bottom"); game.coachAt=at;
+  } else { co.hidden=true; game.coachAt=-1; }
+  if (game.hover>=0) showCell(game.hover);
+}
+function showCell(i){
+  const s=game.st, w=game.water; if (i<0) return;
+  const p=[`Quota ${s.h[i]}`];
+  if (s.dam[i]) p.push(`diga +${s.dam[i]}`);
+  if (frozenAt(s,i)) p.push("ghiaccio: sopra si cammina, sotto si nuota");
+  else if (s.winter && w.wet[i]) p.push("buco nel ghiaccio");
+  else p.push(w.wet[i] ? (w.depth[i]>0 ? `acqua a livello ${w.S[i]}, profonda ${w.depth[i]}` : "ruscello che scorre") : "asciutta");
+  const o=s.obj[i]; if (o==="tree") p.push("albero"); if (o==="stump") p.push("ceppo"); if (o==="lodge") p.push("tana"); if (o==="mud") p.push("banco di fango");
+  if (s.item[i]) p.push("tronco"); if (i===s.src) p.push("sorgente");
+  if (s.wolf && s.wolf.path.includes(i)) p.push(i===s.wolf.path[0] ? "tana del lupo" : "sentiero del lupo");
+  $("cellInfo").textContent=p.join(" · ");
+}
+function showScreen(name){ $("home").hidden = name!=="home"; $("game").hidden = name!=="game"; if (name==="home") homeEnter(); }
+
+// =================== DISEGNO ===================
+function makeDisp(s,w){
+  const f=wolfCell(s);
+  return { vis:Array.from(w.wet,v=>v?1:0), dd:w.depth.slice(), rx:s.bx, ry:s.by, wx:f>=0?f%s.W:0, wy:f>=0?(f/s.W)|0:0, wa:0 };
+}
+const LAND=["#5c7738","#6d8b3d","#84a248","#99b456","#7c8b52"];
+function rgb(h){ const n=parseInt(h.slice(1),16); return [n>>16,(n>>8)&255,n&255]; }
+function mix(a,b,t){ const A=rgb(a),B=rgb(b); return `rgb(${A.map((v,k)=>Math.round(v+(B[k]-v)*t)).join(",")})`; }
+function waterColor(d){ if (d<=0) return "#78bcd9"; if (d<=1) return mix("#78bcd9","#3a8cc0",d); if (d<=2) return mix("#3a8cc0","#22679a",d-1); return mix("#22679a","#174d78",Math.min(1,d-2)); }
+function hash(x,y,k){ let h=(x*374761393+y*668265263+k*2147483647)|0; h=(h^(h>>>13))*1274126177; return ((h^(h>>>16))>>>0)/4294967295; }
+
+function drawScene(g, c, s, w, d, t, o){
+  const W=s.W, H=s.H, k=reduce?1:0.12;
+  for (let i=0;i<W*H;i++){ d.vis[i]+=((w.wet[i]?1:0)-d.vis[i])*k; d.dd[i]+=((w.wet[i]?w.depth[i]:0)-d.dd[i])*k; }
+  const mk=reduce?1:0.3; d.rx+=(s.bx-d.rx)*mk; d.ry+=(s.by-d.ry)*mk;
+  g.clearRect(0,0,W*c,H*c);
+  // terreno
+  for (let y=0;y<H;y++) for (let x=0;x<W;x++){
+    const i=y*W+x, h=s.h[i];
+    g.fillStyle=LAND[Math.min(h,4)]; g.fillRect(x*c,y*c,c,c);
+    g.fillStyle="rgba(255,255,230,0.08)"; for (let q=0;q<4;q++) g.fillRect(x*c+hash(x,y,q)*c, y*c+hash(x,y,q+9)*c, 2, 2);
+    if (h>=4){ g.fillStyle="rgba(30,50,20,0.35)"; for (let q=0;q<3;q++){ g.beginPath(); g.arc(x*c+(0.2+0.6*hash(x,y,q+20))*c, y*c+(0.2+0.6*hash(x,y,q+30))*c, c*0.14,0,7); g.fill(); } }
+  }
+  for (let y=0;y<H;y++) for (let x=0;x<W;x++){
+    const i=y*W+x;
+    if (x<W-1){ const dh=Math.abs(s.h[i]-s.h[i+1]); if (dh){ g.strokeStyle=`rgba(40,28,14,${0.18+0.1*dh})`; g.lineWidth=1+dh; g.beginPath(); g.moveTo((x+1)*c,y*c); g.lineTo((x+1)*c,(y+1)*c); g.stroke(); } }
+    if (y<H-1){ const dh=Math.abs(s.h[i]-s.h[i+W]); if (dh){ g.strokeStyle=`rgba(40,28,14,${0.18+0.1*dh})`; g.lineWidth=1+dh; g.beginPath(); g.moveTo(x*c,(y+1)*c); g.lineTo((x+1)*c,(y+1)*c); g.stroke(); } }
+  }
+  // terra scavata ancora asciutta
+  if (s.h0) for (let i=0;i<W*H;i++) if (s.h[i]<s.h0[i] && !w.wet[i]){
+    const x=i%W, y=(i/W)|0; g.fillStyle="rgba(92,62,36,0.6)"; g.fillRect(x*c+2,y*c+2,c-4,c-4);
+  }
+  // neve
+  if (s.winter) for (let y=0;y<H;y++) for (let x=0;x<W;x++){
+    const i=y*W+x; if (w.wet[i]) continue;
+    g.fillStyle="rgba(240,246,250,0.8)"; g.fillRect(x*c,y*c,c,c);
+    g.fillStyle="rgba(170,195,215,0.5)"; for (let q=0;q<3;q++) g.fillRect(x*c+hash(x,y,q+40)*c, y*c+hash(x,y,q+50)*c, 2, 2);
+  }
+  // acqua
+  for (let y=0;y<H;y++) for (let x=0;x<W;x++){
+    const i=y*W+x, v=d.vis[i]; if (v<0.02) continue;
+    g.globalAlpha=Math.min(1,v)*0.92; g.fillStyle=waterColor(d.dd[i]); g.fillRect(x*c,y*c,c,c);
+    if (frozenAt(s,i)){
+      g.globalAlpha=1; g.fillStyle="rgba(214,236,247,0.9)"; g.fillRect(x*c,y*c,c,c);
+      g.strokeStyle="rgba(120,165,195,0.7)"; g.lineWidth=1;
+      g.beginPath(); g.moveTo(x*c+hash(x,y,1)*c, y*c); g.lineTo(x*c+c*0.5, y*c+hash(x,y,2)*c); g.lineTo(x*c+c, y*c+hash(x,y,3)*c); g.stroke();
+      continue;
+    }
+    if (s.winter){ g.globalAlpha=1; g.fillStyle="#174d78"; g.fillRect(x*c,y*c,c,c); g.strokeStyle="rgba(240,248,255,0.9)"; g.lineWidth=3; g.beginPath(); g.ellipse(x*c+c/2,y*c+c/2,c*0.42,c*0.38,0,0,7); g.stroke(); continue; }
+    g.globalAlpha=Math.min(1,v)*0.5; g.strokeStyle="#e6f6ff"; g.lineWidth=1.5;
+    if (w.wet[i] && w.depth[i]<=0 && w.par[i]>=0){
+      const p=w.par[i], dx=(p%W)-x, dy=((p/W)|0)-y;
+      for (let q=0;q<2;q++){
+        const ph=reduce?0.3+q*0.4:((t/1400+q*0.5+hash(x,y,q))%1), cx=x*c+c/2+dx*(ph-0.5)*c, cy=y*c+c/2+dy*(ph-0.5)*c, off=(q?0.22:-0.22)*c;
+        g.beginPath(); g.moveTo(cx-dx*c*0.12+dy*off, cy-dy*c*0.12+dx*off); g.lineTo(cx+dx*c*0.12+dy*off, cy+dy*c*0.12+dx*off); g.stroke();
+      }
+    } else if (w.depth[i]>0){
+      const ph=reduce?0:Math.sin(t/900+hash(x,y,3)*6.28); g.globalAlpha=Math.min(1,v)*(0.18+0.12*ph);
+      g.beginPath(); g.arc(x*c+c*(0.3+0.4*hash(x,y,4)), y*c+c*(0.3+0.4*hash(x,y,5)), c*0.12, Math.PI*1.1, Math.PI*1.9); g.stroke();
+    }
+    g.globalAlpha=1;
+  }
+  if (s.src>=0){
+    const sx=s.src%W, sy=(s.src/W)|0, ph=reduce?0:(t/600)%1;
+    g.strokeStyle="rgba(255,255,255,0.8)"; g.lineWidth=2;
+    g.save(); g.translate(sx*c+c/2, sy*c+c/2); g.rotate(sx===0?0:sx===W-1?Math.PI:sy===0?Math.PI/2:-Math.PI/2);
+    for (let q=0;q<2;q++){ const ox=(-0.25+q*0.25+ph*0.25)*c; g.beginPath(); g.moveTo(ox-c*0.08,-c*0.14); g.lineTo(ox+c*0.06,0); g.lineTo(ox-c*0.08,c*0.14); g.stroke(); }
+    g.restore();
+  }
+  // sentiero e pericolo del lupo
+  if (s.wolf){
+    const f=s.wolf, P=f.path;
+    g.save(); g.strokeStyle="rgba(60,40,30,0.45)"; g.lineWidth=Math.max(2,c*0.06); g.setLineDash([2,c*0.16]); g.lineCap="round";
+    g.beginPath(); P.forEach((p,k)=>{ const px=(p%W)*c+c/2, py=((p/W)|0)*c+c/2; k?g.lineTo(px,py):g.moveTo(px,py); }); g.stroke(); g.restore();
+    const den=P[0], dx=(den%W)*c+c/2, dy=((den/W)|0)*c+c/2;
+    g.fillStyle="#5b5650"; for (let q=0;q<5;q++){ g.beginPath(); g.arc(dx+Math.cos(q*1.26)*c*0.3, dy+Math.sin(q*1.26)*c*0.3, c*0.12,0,7); g.fill(); }
+    g.fillStyle="#1d1712"; g.beginPath(); g.ellipse(dx,dy,c*0.22,c*0.17,0,0,7); g.fill();
+    if (f.rest===0 && !o.noDanger){
+      const wc=P[f.pos];
+      for (const n of [wc, ...nbrs(s,wc)]){ if (w.wet[n] && !frozenAt(s,n)) continue; const nx=n%W, ny=(n/W)|0; g.fillStyle="rgba(225,45,35,0.30)"; g.fillRect(nx*c,ny*c,c,c); }
+      const nx=wolfNext(s,w);
+      if (nx && nx.pos!==f.pos){ const p=P[nx.pos]; g.save(); g.strokeStyle="rgba(255,90,70,0.9)"; g.lineWidth=2; g.setLineDash([4,3]); g.strokeRect((p%W)*c+4,((p/W)|0)*c+4,c-8,c-8); g.restore(); }
+    }
+  }
+  // oggetti
+  for (let y=0;y<H;y++) for (let x=0;x<W;x++){
+    const i=y*W+x, cx=x*c+c/2, cy=y*c+c/2, ob=s.obj[i];
+    if (s.dam[i]) drawDam(g,cx,cy,c,s.dam[i],x,y);
+    if (ob==="stump"){ g.fillStyle="#b38c5a"; g.beginPath(); g.arc(cx,cy,c*0.17,0,7); g.fill(); g.strokeStyle="#7d5f38"; g.lineWidth=1.2; g.beginPath(); g.arc(cx,cy,c*0.1,0,7); g.stroke(); }
+    if (ob==="mud"){ g.fillStyle="#4b3726"; g.beginPath(); g.ellipse(cx,cy+c*0.04,c*0.4,c*0.3,0,0,7); g.fill(); g.fillStyle="#6b5038"; for (let q=0;q<4;q++){ g.beginPath(); g.arc(cx+(hash(x,y,q)-0.5)*c*0.5, cy+(hash(x,y,q+7)-0.5)*c*0.3, c*0.06,0,7); g.fill(); } }
+    if (s.item[i]==="log"){ const bob=w.wet[i]&&!reduce?Math.sin(t/500+x)*c*0.03:0; drawLog(g,cx,cy+bob,c,w.wet[i]); }
+    if (ob==="tree"){ drawTree(g,cx,cy,c,x,y); if (s.winter){ g.fillStyle="rgba(248,252,255,0.9)"; g.beginPath(); g.arc(cx-c*0.06,cy-c*0.08,c*0.17,0,7); g.arc(cx+c*0.1,cy+c*0.04,c*0.1,0,7); g.fill(); } }
+    if (ob==="lodge"){
+      let info;
+      if (s.need>0) info={ ok:s.stock>=s.need, label:`Scorte ${s.stock}/${s.need}` };
+      else { const ls=lodgeStatus(s,w,s.lodges.find(l=>l.i===i)); info={ ok:ls.ok, label:ls.ok?`✓ ${ls.lvl}`:`${ls.lvl===null?"–":ls.lvl} → ${ls.need}` }; }
+      drawLodge(g,cx,cy,c,info,o.noLabels,s.winter);
+    }
+  }
+  // aiuto e bersaglio
+  if (o.coachAt>=0){
+    const tx=o.coachAt%W, ty=(o.coachAt/W)|0, pulse=reduce?0.5:(Math.sin(t/260)+1)/2;
+    g.save(); g.strokeStyle="#ffd28a"; g.lineWidth=3; g.globalAlpha=0.5+0.5*pulse;
+    g.beginPath(); g.arc(tx*c+c/2,ty*c+c/2,c*(0.55+0.12*pulse),0,7); g.stroke(); g.restore();
+  }
+  if (o.action){ const tx=o.action%W, ty=(o.action/W)|0; g.save(); g.strokeStyle="#ffb35c"; g.lineWidth=2.5; g.setLineDash([6,4]); g.lineDashOffset=reduce?0:-t/60; g.strokeRect(tx*c+3,ty*c+3,c-6,c-6); g.restore(); }
+  drawBeaver(g, d.rx*c+c/2, d.ry*c+c/2, c, t, s.face, inWater(s,w), s.carry, s.under);
+  if (o.splash && t-o.splash<1200){
+    const p=(t-o.splash)/1200; g.strokeStyle=`rgba(255,255,255,${1-p})`; g.lineWidth=3;
+    for (let q=0;q<3;q++){ g.beginPath(); g.arc(d.rx*c+c/2, d.ry*c+c/2, c*(0.4+p*2.2-q*0.4>0?0.4+p*2.2-q*0.4:0.01),0,7); g.stroke(); }
+  }
+  if (s.wolf){
+    const f=s.wolf, wc=f.path[f.pos], tx=wc%W, ty=(wc/W)|0;
+    const ddx=tx-d.wx, ddy=ty-d.wy; if (Math.abs(ddx)+Math.abs(ddy)>0.05) d.wa=Math.atan2(ddy,ddx);
+    d.wx+=ddx*(reduce?1:0.25); d.wy+=ddy*(reduce?1:0.25);
+    drawWolf(g, d.wx*c+c/2, d.wy*c+c/2, c, d.wa, f.rest, t);
+  }
+  if (o.quote){
+    g.font=`700 ${Math.max(9,Math.round(c*0.2))}px ui-monospace, Menlo, monospace`; g.textBaseline="top"; g.textAlign="left";
+    for (let y=0;y<H;y++) for (let x=0;x<W;x++){ const i=y*W+x; g.fillStyle=w.wet[i]?"rgba(255,255,255,0.75)":"rgba(25,35,15,0.55)"; g.fillText(String(s.h[i]), x*c+3, y*c+2); }
+  }
+  if (o.hover>=0){ const hx=o.hover%W, hy=(o.hover/W)|0; g.strokeStyle="rgba(255,255,255,0.55)"; g.lineWidth=1; g.strokeRect(hx*c+0.5,hy*c+0.5,c-1,c-1); }
+}
+function drawDam(g,cx,cy,c,lvl,x,y){
+  if (lvl===2){ g.fillStyle="#4a3524"; g.beginPath(); g.ellipse(cx,cy,c*0.46,c*0.4,0,0,7); g.fill(); }
+  for (let q=0;q<(lvl===2?5:4);q++){
+    const a=(hash(x,y,q+40)-0.5)*1.4+(q%2?0.6:-0.6), len=c*(0.7+0.2*hash(x,y,q+50)), ox=(hash(x,y,q+60)-0.5)*c*0.3, oy=(hash(x,y,q+70)-0.5)*c*0.3;
+    g.save(); g.translate(cx+ox,cy+oy); g.rotate(a); g.fillStyle=q%2?"#8a5d33":"#734b28"; g.fillRect(-len/2,-c*0.06,len,c*0.12);
+    g.fillStyle="#c9a06a"; g.beginPath(); g.arc(len/2,0,c*0.06,0,7); g.fill(); g.restore();
+  }
+  if (lvl===2){ g.fillStyle="rgba(74,53,36,0.55)"; g.beginPath(); g.ellipse(cx,cy,c*0.3,c*0.22,0.3,0,7); g.fill(); }
+}
+function drawLog(g,cx,cy,c,wet){
+  if (wet){ g.strokeStyle="rgba(230,246,255,0.5)"; g.lineWidth=1.5; g.beginPath(); g.ellipse(cx,cy,c*0.42,c*0.2,0,0,7); g.stroke(); }
+  g.fillStyle="#7d4f27"; g.beginPath(); g.roundRect(cx-c*0.34,cy-c*0.11,c*0.68,c*0.22,c*0.1); g.fill();
+  g.fillStyle="#d0a66e"; g.beginPath(); g.ellipse(cx+c*0.33,cy,c*0.05,c*0.11,0,0,7); g.fill();
+}
+function drawTree(g,cx,cy,c,x,y){
+  g.fillStyle="rgba(10,25,5,0.3)"; g.beginPath(); g.ellipse(cx+c*0.08,cy+c*0.1,c*0.4,c*0.34,0,0,7); g.fill();
+  const cols=["#2c5a28","#356b30","#3f7c38"];
+  for (let q=0;q<3;q++){ g.fillStyle=cols[q]; g.beginPath(); g.arc(cx+(hash(x,y,q+80)-0.5)*c*0.25, cy+(hash(x,y,q+90)-0.5)*c*0.25-q*c*0.03, c*(0.32-q*0.06),0,7); g.fill(); }
+}
+function drawLodge(g,cx,cy,c,st,noLabel,snow){
+  g.fillStyle="#5e4128"; g.beginPath(); g.arc(cx,cy,c*0.4,0,7); g.fill();
+  g.strokeStyle="#8b6238"; g.lineWidth=2;
+  for (let k=0;k<9;k++){ const a=k*0.7+0.3; g.beginPath(); g.moveTo(cx+Math.cos(a)*c*0.08,cy+Math.sin(a)*c*0.08); g.lineTo(cx+Math.cos(a+0.5)*c*0.38,cy+Math.sin(a+0.5)*c*0.38); g.stroke(); }
+  if (snow){ g.fillStyle="rgba(248,252,255,0.88)"; g.beginPath(); g.arc(cx-c*0.05,cy-c*0.06,c*0.22,0,7); g.fill(); g.fillStyle="#2e1f13"; g.beginPath(); g.arc(cx,cy,c*0.05,0,7); g.fill(); }
+  if (noLabel) return;
+  g.strokeStyle=st.ok?"#4fd17a":"#ff6b57"; g.lineWidth=3; g.setLineDash(st.ok?[]:[5,4]); g.beginPath(); g.arc(cx,cy,c*0.46,0,7); g.stroke(); g.setLineDash([]);
+  const label=st.label;
+  g.font=`700 ${Math.max(10,Math.round(c*0.22))}px system-ui, sans-serif`; g.textAlign="center"; g.textBaseline="middle";
+  const tw=g.measureText(label).width+10, ty=cy-c*0.62;
+  g.fillStyle=st.ok?"#2b8a4a":"#b8372a"; g.beginPath(); g.roundRect(cx-tw/2,ty-c*0.15,tw,c*0.3,c*0.15); g.fill();
+  g.fillStyle="#fff"; g.fillText(label,cx,ty+1);
+}
+function drawBeaver(g,cx,cy,c,t,face,swim,carry,under){
+  g.save(); g.translate(cx,cy);
+  if (under){
+    g.globalAlpha=0.45;
+    const b=reduce?0:(t/700)%1; g.fillStyle="rgba(255,255,255,0.9)";
+    g.beginPath(); g.arc(c*0.1,-c*(0.1+b*0.3),c*0.04,0,7); g.arc(-c*0.08,-c*(0.2+((b+0.5)%1)*0.3),c*0.03,0,7); g.fill();
+    swim=false;
+  }
+  if (swim){ const r=reduce?0:(t/900)%1; g.strokeStyle=`rgba(230,246,255,${0.6-0.5*r})`; g.lineWidth=1.5; g.beginPath(); g.ellipse(0,0,c*(0.38+0.1*r),c*(0.3+0.08*r),0,0,7); g.stroke(); }
+  g.rotate(ANG[face]);
+  if (!swim){ g.fillStyle="rgba(0,0,0,0.25)"; g.beginPath(); g.ellipse(c*0.03,c*0.05,c*0.42,c*0.22,0,0,7); g.fill(); }
+  g.fillStyle="#352519"; g.beginPath(); g.ellipse(-c*0.34,0,c*0.15,c*0.1,0,0,7); g.fill();
+  g.fillStyle=swim?"rgba(138,85,48,0.92)":"#8a5530"; g.beginPath(); g.ellipse(0,0,c*0.27,c*0.2,0,0,7); g.fill();
+  g.fillStyle="#7a4a28"; g.beginPath(); g.arc(c*0.24,0,c*0.13,0,7); g.fill();
+  g.beginPath(); g.arc(c*0.2,-c*0.11,c*0.04,0,7); g.arc(c*0.2,c*0.11,c*0.04,0,7); g.fill();
+  g.fillStyle="#f08a1e"; g.fillRect(c*0.35,-c*0.035,c*0.05,c*0.07);
+  g.fillStyle="#1d130b"; g.beginPath(); g.arc(c*0.36,0,c*0.035,0,7); g.fill();
+  g.fillStyle="#fff"; g.beginPath(); g.arc(c*0.27,-c*0.06,c*0.025,0,7); g.arc(c*0.27,c*0.06,c*0.025,0,7); g.fill();
+  if (carry==="log"){ g.fillStyle="#7d4f27"; g.fillRect(c*0.38,-c*0.3,c*0.1,c*0.6); }
+  if (carry==="mud"){ g.fillStyle="#4b3726"; g.beginPath(); g.arc(c*0.42,0,c*0.1,0,7); g.fill(); }
+  g.restore();
+}
+function drawWolf(g,cx,cy,c,ang,rest,t){
+  g.save(); g.translate(cx,cy);
+  if (rest>0){
+    g.fillStyle="#7d8188"; g.beginPath(); g.arc(0,0,c*0.24,0,7); g.fill();
+    g.fillStyle="#a7abb1"; g.beginPath(); g.arc(c*0.08,-c*0.05,c*0.1,0,7); g.fill();
+    g.font=`700 ${Math.max(10,Math.round(c*0.24))}px system-ui, sans-serif`; g.textAlign="center"; g.textBaseline="middle";
+    g.fillStyle="#fff"; g.fillText(`zZ ${rest}h`, 0, -c*0.52);
+    g.restore(); return;
+  }
+  g.rotate(ang);
+  g.fillStyle="rgba(0,0,0,0.25)"; g.beginPath(); g.ellipse(c*0.03,c*0.05,c*0.44,c*0.2,0,0,7); g.fill();
+  const wag=reduce?0:Math.sin(t/150)*0.25;
+  g.save(); g.translate(-c*0.3,0); g.rotate(wag); g.fillStyle="#666a71"; g.beginPath(); g.ellipse(-c*0.14,0,c*0.17,c*0.08,0,0,7); g.fill(); g.restore();
+  g.fillStyle="#7d8188"; g.beginPath(); g.ellipse(0,0,c*0.3,c*0.17,0,0,7); g.fill();
+  g.fillStyle="#5d6168"; g.beginPath(); g.ellipse(-c*0.02,0,c*0.22,c*0.07,0,0,7); g.fill();
+  g.fillStyle="#8c9097"; g.beginPath(); g.arc(c*0.28,0,c*0.13,0,7); g.fill();
+  g.beginPath(); g.moveTo(c*0.36,-c*0.07); g.lineTo(c*0.52,0); g.lineTo(c*0.36,c*0.07); g.fill();
+  g.fillStyle="#1a1a1a"; g.beginPath(); g.arc(c*0.51,0,c*0.03,0,7); g.fill();
+  g.fillStyle="#5d6168"; g.beginPath(); g.moveTo(c*0.22,-c*0.1); g.lineTo(c*0.2,-c*0.2); g.lineTo(c*0.3,-c*0.11); g.fill();
+  g.beginPath(); g.moveTo(c*0.22,c*0.1); g.lineTo(c*0.2,c*0.2); g.lineTo(c*0.3,c*0.11); g.fill();
+  g.fillStyle="#ffd84a"; g.beginPath(); g.arc(c*0.34,-c*0.05,c*0.022,0,7); g.arc(c*0.34,c*0.05,c*0.022,0,7); g.fill();
+  g.restore();
+}
+
+// =================== PLANCIA ===================
+const cv=$("cv"), ctx=cv.getContext("2d"), box=$("box");
+let cell=40, dpr=1;
+function resize(){
+  if ($("game").hidden || !game.st) return;
+  const s=game.st, bw=box.clientWidth, bh=box.clientHeight;
+  if (!bw || !bh) return;
+  const nc=Math.max(12, Math.min(80, Math.floor(Math.min(bw/s.W, bh/s.H)))), nd=window.devicePixelRatio||1;
+  if (nc===cell && nd===dpr && cv.width===Math.round(s.W*nc*nd) && cv.height===Math.round(s.H*nc*nd)) return;
+  cell=nc; dpr=nd;
+  cv.style.width=s.W*cell+"px"; cv.style.height=s.H*cell+"px";
+  cv.width=Math.round(s.W*cell*dpr); cv.height=Math.round(s.H*cell*dpr);
+}
+// La plancia si ridimensiona da sola quando cambia lo spazio (rotazione, barre del browser, schermo intero).
+if (window.ResizeObserver) new ResizeObserver(()=>resize()).observe(box);
+// Su telefono in orizzontale il fumetto d'aiuto va nella colonna a sinistra, sopra la croce, per non coprire la mappa.
+const shortMQ=matchMedia("(max-height: 520px)");
+function placeCoach(){ const co=$("coach"), tgt=(isTouch && shortMQ.matches) ? document.querySelector(".padcol") : box; if (co.parentNode!==tgt) tgt.prepend(co); }
+placeCoach(); if (shortMQ.addEventListener) shortMQ.addEventListener("change",placeCoach);
+addEventListener("orientationchange",()=>setTimeout(()=>{ resize(); homeResize(); },250));
+
+// =================== HOME ===================
+const hcv=$("homeCv"), hctx=hcv.getContext("2d");
+const home={ s:parse(DEMO), w:null, d:null, cell:40, last:0 };
+home.w=computeWater(home.s); home.d=makeDisp(home.s,home.w);
+function homeResize(){
+  const W=innerWidth, H=innerHeight, s=home.s;
+  home.cell=Math.ceil(Math.max(W/s.W, H/s.H)); const r=window.devicePixelRatio||1; home.dpr=r;
+  hcv.style.width=s.W*home.cell+"px"; hcv.style.height=s.H*home.cell+"px";
+  hcv.width=Math.round(s.W*home.cell*r); hcv.height=Math.round(s.H*home.cell*r);
+}
+function renderGrid(){
+  const first = LEVELS.findIndex((_,i)=>!progress[i]);
+  $("btnPlay").textContent = first<0 ? "Rigioca" : first>0 ? `Continua · livello ${first+1}` : "Gioca";
+  $("lvGrid").innerHTML = LEVELS.map((l,i)=>{ const s=progress[i]||0;
+    return `<button class="lv-card" data-lv="${i}"><span class="n">${i+1}</span><span class="nm">${l.name}</span><span class="tag">${l.tag}</span><span class="st" aria-label="${s} stelle su 3">${"★".repeat(s)}${"☆".repeat(3-s)}</span></button>`; }).join("");
+}
+function homeEnter(){ renderGrid(); homeResize(); }
+function goFullscreenLandscape(){
+  if (!isTouch) return;
+  try {
+    const el=document.documentElement, p=el.requestFullscreen && el.requestFullscreen();
+    if (p && p.then) p.then(()=>{ try { const q=screen.orientation&&screen.orientation.lock&&screen.orientation.lock("landscape"); if (q&&q.catch) q.catch(()=>{}); } catch(e){} }).catch(()=>{});
+  } catch(e){}
+}
+
+// =================== ANIMAZIONI DEI TUTORIAL ===================
+let introRaf=0;
+function introStart(kind){
+  const c=$("introCv"); if (!c) return;
+  const r=window.devicePixelRatio||1; c.width=320*r; c.height=160*r;
+  const g=c.getContext("2d"); g.setTransform(r,0,0,r,0,0);
+  const t0=performance.now();
+  const frame=now=>{ drawIntro(g, kind, reduce ? 0.85*6000 : now-t0); if (!reduce) introRaf=requestAnimationFrame(frame); };
+  introRaf=requestAnimationFrame(frame);
+}
+function introStop(){ cancelAnimationFrame(introRaf); introRaf=0; }
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const ramp=(p,a,b)=>clamp((p-a)/(b-a),0,1);
+function label(g,text,x,y,ok){
+  g.font="700 12px system-ui, sans-serif"; const w=g.measureText(text).width+14;
+  g.fillStyle=ok===true?"#2b8a4a":ok===false?"#b8372a":"#33402f"; g.beginPath(); g.roundRect(x,y,w,20,10); g.fill();
+  g.fillStyle="#fff"; g.textBaseline="middle"; g.textAlign="left"; g.fillText(text,x+7,y+10.5);
+}
+function sideLodge(g,cx,base,wl){
+  g.fillStyle="#6b4a2b"; g.beginPath(); g.moveTo(cx-55,base); g.quadraticCurveTo(cx,base-120,cx+55,base); g.fill();
+  g.strokeStyle="#8b6238"; g.lineWidth=2;
+  for (let k=0;k<7;k++){ g.beginPath(); g.moveTo(cx-40+k*12,base-4); g.lineTo(cx-30+k*10,base-44-((k*37)%14)); g.stroke(); }
+  const chY=base-38;
+  g.fillStyle="#2e1f13"; g.beginPath(); g.ellipse(cx-6,chY,22,11,0,0,7); g.fill();
+  g.strokeStyle="#2e1f13"; g.lineWidth=9; g.lineCap="round"; g.beginPath(); g.moveTo(cx+8,chY+4); g.lineTo(cx+40,base-6); g.stroke();
+  if (wl<chY+11){ g.save(); g.beginPath(); g.ellipse(cx-6,chY,22,11,0,0,7); g.clip(); g.fillStyle="#3a8cc0"; g.fillRect(cx-30,wl,50,40); g.restore(); }
+  return { chY, entY:base-8 };
+}
+function sideDam(g,x,base,h,mud){
+  if (h<=0) return;
+  if (mud){ g.fillStyle="#4a3524"; g.beginPath(); g.moveTo(x-16,base); g.lineTo(x-8,base-h); g.lineTo(x+8,base-h); g.lineTo(x+16,base); g.fill(); }
+  g.fillStyle="#7a5230";
+  for (let y=base-8; y>base-Math.min(h,mud?h-14:h)-1; y-=9){ g.beginPath(); g.roundRect(x-14,y,28,8,4); g.fill(); g.fillStyle=g.fillStyle==="#7a5230"?"#8a5d33":"#7a5230"; }
+}
+function sideBeaver(g,x,y,s,dir,carry){
+  g.save(); g.translate(x,y); g.scale(dir,1);
+  g.fillStyle="#352519"; g.beginPath(); g.ellipse(-s*1.25,s*0.25,s*0.65,s*0.18,0.2,0,7); g.fill();
+  g.fillStyle="#8a5530"; g.beginPath(); g.ellipse(0,0,s,s*0.62,0,0,7); g.fill();
+  g.fillStyle="#7a4a28"; g.beginPath(); g.arc(s*0.85,-s*0.25,s*0.45,0,7); g.fill();
+  g.fillStyle="#f08a1e"; g.fillRect(s*1.15,-s*0.05,s*0.14,s*0.22);
+  g.fillStyle="#111"; g.beginPath(); g.arc(s*0.95,-s*0.4,s*0.07,0,7); g.fill();
+  if (carry){ g.fillStyle="#7d4f27"; g.beginPath(); g.roundRect(s*0.6,-s*0.75,s*1.6,s*0.32,s*0.15); g.fill(); }
+  g.restore();
+}
+function sideWolf(g,x,y,s,dir,t){
+  g.save(); g.translate(x,y); g.scale(dir,1);
+  const step=Math.sin(t/90)*s*0.25;
+  g.strokeStyle="#5d6168"; g.lineWidth=s*0.18; g.lineCap="round";
+  [[-0.7,step],[-0.45,-step],[0.55,-step],[0.8,step]].forEach(([lx,o])=>{ g.beginPath(); g.moveTo(lx*s,s*0.2); g.lineTo(lx*s+o,s*0.95); g.stroke(); });
+  g.fillStyle="#666a71"; g.beginPath(); g.ellipse(-s*1.3,-s*0.1,s*0.55,s*0.18,-0.4,0,7); g.fill();
+  g.fillStyle="#7d8188"; g.beginPath(); g.ellipse(0,0,s*1.05,s*0.45,0,0,7); g.fill();
+  g.fillStyle="#8c9097"; g.beginPath(); g.arc(s*1.05,-s*0.4,s*0.4,0,7); g.fill();
+  g.beginPath(); g.moveTo(s*1.3,-s*0.55); g.lineTo(s*1.85,-s*0.3); g.lineTo(s*1.3,-s*0.18); g.fill();
+  g.fillStyle="#5d6168"; g.beginPath(); g.moveTo(s*0.85,-s*0.7); g.lineTo(s*0.95,-s*1.1); g.lineTo(s*1.15,-s*0.72); g.fill();
+  g.fillStyle="#ffd84a"; g.beginPath(); g.arc(s*1.2,-s*0.5,s*0.07,0,7); g.fill();
+  g.restore();
+}
+function drawIntro(g,kind,ms){
+  const W=320, H=160; g.clearRect(0,0,W,H);
+  const sky=g.createLinearGradient(0,0,0,H); sky.addColorStop(0,"#1f3350"); sky.addColorStop(1,"#3c5a6b"); g.fillStyle=sky; g.fillRect(0,0,W,H);
+  g.fillStyle="#f3eccb"; g.beginPath(); g.arc(286,22,9,0,7); g.fill();
+  const base=146;
+  if (kind==="dam" || kind==="mud" || kind==="level"){
+    const p=(ms%6000)/6000, damX=232;
+    let damH, wl, mud=false, step=0, lodgeBase=base;
+    if (kind==="dam"){ damH=ramp(p,0.15,0.35)*42; wl=base-6-ramp(p,0.35,0.6)*30; }
+    else if (kind==="mud"){ lodgeBase=base-26; damH=26+ramp(p,0.35,0.5)*26; mud=p>0.35; wl=base-28-ramp(p,0.5,0.7)*26; step=26; }
+    else { damH=70-ramp(p,0.3,0.5)*28; mud=true; wl=base-74+ramp(p,0.5,0.7)*36; }
+    g.fillStyle="#3a8cc0"; g.fillRect(0,wl,damX,base-wl); g.fillRect(damX,base-6,W-damX,6);
+    g.fillStyle="rgba(255,255,255,0.35)"; g.fillRect(0,wl,damX,2);
+    if (step){ g.fillStyle="#6d8b3d"; g.fillRect(20,lodgeBase,140,base-lodgeBase); }
+    const lo=sideLodge(g,90,lodgeBase,wl);
+    sideDam(g,damX,base,damH,mud);
+    if (kind==="mud" && p>0.22 && p<0.36){ const fy=20+(p-0.22)/0.14*(base-damH-24); g.fillStyle="#4a3524"; g.beginPath(); g.arc(damX,fy,8,0,7); g.fill(); }
+    g.fillStyle="#6d8b3d"; g.fillRect(0,base,W,H-base);
+    sideBeaver(g, damX+26, Math.min(base-10, wl-4) , 9, -1, false);
+    const entCovered = wl < lo.entY-6, chamberWet = wl < lo.chY+11;
+    if (kind==="level"){ label(g, chamberWet?"Camera allagata":"Camera asciutta", 8, 8, !chamberWet); label(g, entCovered?"Ingresso sommerso":"Ingresso scoperto", 8, 32, entCovered); }
+    else label(g, entCovered?"Ingresso sommerso":"Ingresso scoperto", 8, 8, entCovered);
+    const dl = kind==="dam" ? (damH>20?"Diga +1":"") : kind==="mud" ? (mud?"Fango: +2":"Tronchi: +1") : (damH>60?"Diga +2":"Fango tolto: +1");
+    if (dl) label(g, dl, damX-40, 8);
+    return;
+  }
+  if (kind==="float"){
+    const p=(ms%7000)/7000, tick=Math.floor(ramp(p,0.05,0.85)*12);
+    g.fillStyle="#6d8b3d"; g.fillRect(0,48,W,34);
+    g.fillStyle="#3a8cc0"; g.fillRect(0,110,W,40); g.fillStyle="rgba(255,255,255,0.35)"; g.fillRect(0,110,W,2);
+    const landStep=Math.min(6,Math.floor(tick/2)), waterStep=Math.min(6,tick);
+    for (let k=0;k<=6;k++){ g.fillStyle="rgba(255,255,255,0.25)"; g.fillRect(30+k*40,82,2,6); g.fillRect(30+k*40,150,2,6); }
+    sideBeaver(g, 30+landStep*40, 40, 10, 1, true);
+    sideBeaver(g, 30+waterStep*40, 108, 10, 1, true);
+    label(g, `Terra: ${landStep*2} ore`, 8, 6, false);
+    label(g, `Acqua: ${waterStep} ore`, 8, 128-40, true);
+    return;
+  }
+  if (kind==="canal"){
+    const p=(ms%7000)/7000, cs=36, y0=62, dug=Math.floor(ramp(p,0.05,0.55)*5.99);
+    g.fillStyle="#86a248"; g.fillRect(0,y0-cs,W,cs*3);
+    for (let k=0;k<8;k++){
+      const x=8+k*cs, water = k<2 || k-2<dug;
+      g.fillStyle = water ? "#3a8cc0" : "#86a248"; g.fillRect(x,y0,cs,cs);
+      g.strokeStyle="rgba(40,28,14,0.25)"; g.strokeRect(x+0.5,y0+0.5,cs-1,cs-1);
+      g.fillStyle = water ? "rgba(255,255,255,0.8)" : "rgba(25,35,15,0.6)"; g.font="700 10px ui-monospace, monospace"; g.textAlign="left"; g.textBaseline="top";
+      g.fillText(k<2 ? "0" : (k-2<dug ? "0" : "1"), x+3, y0+2);
+    }
+    // alberi alla fine del canale
+    g.fillStyle="#2c5a28"; [[8+7*cs+18,y0-14],[8+7*cs+18,y0+cs+14]].forEach(([x,y])=>{ g.beginPath(); g.arc(x,y,12,0,7); g.fill(); });
+    let bx, carry=false;
+    if (p<0.6) bx = 8 + (2+dug)*cs - 6;
+    else { carry=true; bx = 8 + 7*cs - ramp(p,0.62,0.95)*(5*cs); }
+    sideBeaver(g, bx, y0+cs/2+2, 8, p<0.6?1:-1, carry);
+    if (p<0.6 && dug<6 && Math.floor(ms/200)%2){ g.fillStyle="#6b4a2b"; g.beginPath(); g.arc(8+(2+dug)*cs+cs/2, y0+cs/2, 4, 0, 7); g.fill(); }
+    label(g, p<0.6 ? "Scava: 1 ora per casella" : "Il tronco galleggia: 1 ora a passo", 8, 8, true);
+    label(g, "Quota 1 → 0: l'acqua entra", 8, 132);
+    return;
+  }
+  if (kind==="ice"){
+    const p=(ms%7000)/7000, holeX=238;
+    g.fillStyle="#eef5fa"; g.fillRect(0,64,W,14);
+    g.fillStyle="#22679a"; g.fillRect(0,78,W,70);
+    g.fillStyle="#d6ecf7"; g.fillRect(0,70,holeX-22,14); g.fillRect(holeX+22,70,W-holeX-22,14);
+    g.strokeStyle="rgba(120,165,195,0.8)"; g.lineWidth=1; for (let k=0;k<6;k++){ g.beginPath(); g.moveTo(20+k*34,72); g.lineTo(30+k*34,82); g.stroke(); }
+    g.fillStyle="#eef5fa"; g.fillRect(0,148,W,12);
+    const wx = 40 + ((ms/30)%260);
+    g.fillStyle="rgba(225,45,35,0.25)"; g.beginPath(); g.ellipse(wx,62,40,16,0,0,7); g.fill();
+    sideWolf(g, wx, 54, 9, 1, ms);
+    let bx, by;
+    if (p<0.6){ bx=30+ramp(p,0,0.6)*(holeX-30); by=112; }
+    else { bx=holeX; by=112-ramp(p,0.6,0.75)*30; }
+    g.save(); if (p<0.6) g.globalAlpha=0.75; sideBeaver(g,bx,by,10,1,false); g.restore();
+    if (p<0.6){ g.fillStyle="rgba(255,255,255,0.8)"; for (let k=0;k<3;k++){ const yy=104-((ms/12+k*14)%22); g.beginPath(); g.arc(bx+8+k*3,yy,2,0,7); g.fill(); } }
+    label(g, p<0.6 ? "Sotto il ghiaccio: al sicuro" : "Esci solo dai buchi", 8, 8, true);
+    label(g, "Sul ghiaccio: il lupo ti raggiunge", 8, 134, false);
+    return;
+  }
+  if (kind==="wolf"){
+    const p=(ms%6500)/6500;
+    g.fillStyle="#6d8b3d"; g.fillRect(0,60,W,40);
+    g.fillStyle="#3a8cc0"; g.fillRect(0,100,W,60); g.fillStyle="rgba(255,255,255,0.35)"; g.fillRect(0,100,W,2);
+    let wx, dir=-1;
+    if (p<0.45) wx=320-ramp(p,0,0.45)*130;
+    else if (p<0.55) wx=190;
+    else { wx=190+ramp(p,0.55,0.8)*200; dir=1; }
+    if (p<0.55){ g.fillStyle="rgba(225,45,35,0.3)"; g.beginPath(); g.ellipse(wx,80,46,22,0,0,7); g.fill(); }
+    sideWolf(g, wx, 72, 11, dir, ms);
+    sideBeaver(g, 140, 108, 10, 1, false);
+    if (p>0.42 && p<0.7){
+      const q=ramp(p,0.42,0.7);
+      g.strokeStyle=`rgba(255,255,255,${1-q})`; g.lineWidth=2.5;
+      for (let k=0;k<3;k++){ const r=4+q*60-k*14; if (r>0){ g.beginPath(); g.ellipse(124,112,r,r*0.35,0,0,7); g.stroke(); } }
+      g.font="800 18px system-ui, sans-serif"; g.fillStyle="#fff"; g.textAlign="center"; g.fillText("SPLASH!",124,140);
+    }
+    label(g, p<0.45 ? "Il lupo: un passo per ogni ora" : p<0.55 ? "Batti la coda dall'acqua" : "Il lupo scappa per 3 ore", 8, 8, p<0.45 ? false : true);
+  }
+}
+
+// =================== CICLO ===================
+function loop(t){
+  if (!$("game").hidden && game.st){
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    const a = (game.ended||game.modal) ? null : getAction();
+    drawScene(ctx, cell, game.st, game.water, game.disp, t, { quote:game.quote, coachAt:game.modal?-1:game.coachAt, action:a?a.target:null, hover:game.hover, splash:game.splash });
+  } else if (!$("home").hidden){
+    if (t-home.last>1100){ home.last=t; wolfStep(home.s,home.w); }
+    hctx.setTransform(home.dpr||1,0,0,home.dpr||1,0,0);
+    drawScene(hctx, home.cell, home.s, home.w, home.d, t, { quote:false, coachAt:-1, action:null, hover:-1, noLabels:true, noDanger:true });
+  }
+  requestAnimationFrame(loop);
+}
+
+// =================== INPUT ===================
+document.addEventListener("keydown", e=>{
+  if ($("game").hidden) return;
+  const k=e.key.toLowerCase();
+  if (game.modal==="intro"){ if (k===" "||k==="enter"||k==="escape"){ e.preventDefault(); closeModal(); } return; }
+  const map={ arrowup:"up", w:"up", arrowdown:"down", s:"down", arrowleft:"left", a:"left", arrowright:"right", d:"right" };
+  if (map[k]){ e.preventDefault(); move(map[k]); }
+  else if (k===" "||k==="e"||k==="enter"){ if (e.target.tagName==="BUTTON" && k!=="e") return; e.preventDefault(); doAction(); }
+  else if (k==="q") drop();
+  else if (k==="c") tail();
+  else if (k==="x") { if (game.st.wolf) wait(); }
+  else if (k==="z"||k==="backspace"){ e.preventDefault(); doUndo(); }
+  else if (k==="r") load(game.lv);
+  else if (k==="n" && game.ended==="win" && game.lv<LEVELS.length-1) load(game.lv+1);
+});
+document.querySelectorAll(".pad [data-dir]").forEach(b=>b.addEventListener("click",()=>move(b.dataset.dir)));
+$("padAct").addEventListener("click",doAction);
+$("btnAction").addEventListener("click",doAction);
+$("btnDrop").addEventListener("click",drop);
+$("btnTail").addEventListener("click",tail);
+$("btnWait").addEventListener("click",wait);
+$("btnUndo").addEventListener("click",doUndo);
+$("btnReset").addEventListener("click",()=>load(game.lv));
+$("btnHelp").addEventListener("click",()=>{ game.coachOff=false; updateUI(); showIntro(); });
+$("btnHome").addEventListener("click",()=>{ closeModal(); showScreen("home"); });
+$("btnQuote").addEventListener("click",e=>{ game.quote=!game.quote; e.currentTarget.setAttribute("aria-pressed",game.quote); });
+$("coachX").addEventListener("click",()=>{ game.coachOff=true; updateUI(); });
+$("btnPlay").addEventListener("click",()=>{ goFullscreenLandscape(); const f=LEVELS.findIndex((_,i)=>!progress[i]); load(f<0?0:f); });
+$("lvGrid").addEventListener("click",e=>{ const b=e.target.closest("[data-lv]"); if (b){ goFullscreenLandscape(); load(+b.dataset.lv); } });
+$("modal").addEventListener("click",e=>{
+  const b=e.target.closest("[data-do]"); if (!b) return;
+  const d=b.dataset.do;
+  if (d==="start") closeModal();
+  else if (d==="next") load(game.lv+1);
+  else if (d==="reset") load(game.lv);
+  else if (d==="undo") doUndo();
+  else if (d==="home"){ closeModal(); showScreen("home"); }
+});
+function cellAt(e){ const r=cv.getBoundingClientRect(), x=Math.floor((e.clientX-r.left)/cell), y=Math.floor((e.clientY-r.top)/cell); return inb(game.st,x,y)?y*game.st.W+x:-1; }
+cv.addEventListener("pointermove",e=>{ game.hover=cellAt(e); if (game.hover>=0) showCell(game.hover); });
+cv.addEventListener("pointerleave",()=>{ game.hover=-1; });
+cv.addEventListener("click",e=>{
+  const i=cellAt(e); if (i<0) return; const s=game.st;
+  showCell(i);
+  const dx=(i%s.W)-s.bx, dy=((i/s.W)|0)-s.by;
+  if (dx===0&&dy===0) doAction();
+  else if (Math.abs(dx)+Math.abs(dy)===1) move(dx===1?"right":dx===-1?"left":dy===1?"down":"up");
+});
+addEventListener("resize",()=>{ resize(); homeResize(); });
+
+window.game=game;
+window.__api={ load, move, doAction, tail, wait };
+showScreen("home");
+requestAnimationFrame(loop);
+})();
+</script>
