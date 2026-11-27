@@ -1,5 +1,6 @@
 /* Diga dopo Diga — animazioni delle schede tutorial (vista di lato). */
 "use strict";
+var introReduce = typeof matchMedia!=="undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 var clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 var ramp=(p,a,b)=>clamp((p-a)/(b-a),0,1);
 function label(g,text,x,y,ok){
@@ -103,6 +104,19 @@ function drawIntro(g,kind,ms){
     if (p<0.6 && dug<6 && Math.floor(ms/200)%2){ g.fillStyle="#6b4a2b"; g.beginPath(); g.arc(8+(2+dug)*cs+cs/2, y0+cs/2, 4, 0, 7); g.fill(); }
     label(g, p<0.6 ? "Scava: 1 ora per casella" : "Il tronco galleggia: 1 ora a passo", 8, 8, true);
     label(g, "Quota 1 → 0: l'acqua entra", 8, 132);
+    return;
+  }
+  if (kind==="lower"){
+    var pL=(ms%7000)/7000, base2=140, bankH=ramp(pL,0.3,0.4)<1 ? 40 : 40, cut=pL>0.35 ? 18 : 0, over=pL>0.75 && pL<0.95;
+    var rim=base2-40+cut+(over?18:0), wl2=base2-40+cut*ramp(pL,0.35,0.55)+(over?18*ramp(pL,0.78,0.9):0);
+    g.fillStyle="#6d8b3d"; g.beginPath(); g.moveTo(0,base2-70); g.lineTo(30,base2-70); g.lineTo(40,base2); g.lineTo(200,base2); g.lineTo(210,rim); g.lineTo(240,rim); g.lineTo(250,base2-4); g.lineTo(W,base2-4); g.lineTo(W,H); g.lineTo(0,H); g.fill();
+    g.fillStyle="#3a8cc0"; g.fillRect(34,wl2,172,base2-wl2); g.fillStyle="rgba(255,255,255,0.35)"; g.fillRect(34,wl2,172,2);
+    g.fillStyle="#78bcd9"; g.fillRect(206,rim-3,40,3); g.fillRect(246,base2-8,W-246,4);
+    g.strokeStyle="#fff"; g.lineWidth=3; g.lineCap="round"; var ar=introReduce?0:((ms/600)%1)*8; g.beginPath(); g.moveTo(215+ar,rim-12); g.lineTo(225+ar,rim-6); g.lineTo(215+ar,rim); g.stroke();
+    sideBeaver(g, 222, rim-22, 8, -1, false);
+    if (pL>0.3 && pL<0.4 && Math.floor(ms/120)%2){ g.fillStyle="#6b4a2b"; g.beginPath(); g.arc(225,rim-4,5,0,7); g.fill(); }
+    label(g, "Livello del lago: "+(over?"0 (svuotato!)":pL>0.4?"1":"2"), 8, 8, over?false:pL>0.4?true:undefined);
+    label(g, over?"Scavare due volte svuota il lago":"Scava lo sfioro una volta: il lago scende", 8, 32);
     return;
   }
   if (kind==="drift"){

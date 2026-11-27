@@ -222,7 +222,7 @@ function updateUI(){
   var cs=coachStep(), co=$("coach");
   if (cs){
     co.hidden=false; $("coachStep").textContent="Aiuto "+(cs.k+1)+" di "+cs.n; $("coachText").textContent=cs.step.t;
-    var at=cs.step.at(s,w), top = at>=0 && ((at/s.W)|0) >= s.H/2;
+    var at=cs.step.at(s,w), at0=Array.isArray(at)?at[0]:at, top = at0>=0 && ((at0/s.W)|0) >= s.H/2;
     co.classList.toggle("top",top); co.classList.toggle("bottom",!top); game.coachAt=at;
   } else { co.hidden=true; game.coachAt=-1; }
   if (game.hover>=0) showCell(game.hover);
@@ -413,12 +413,30 @@ function drawScene(view, s, w, d, t, dt, o){
     drawTree(g,0,0,c,e.x,e.y,P,season,t); g.restore();
   });
   // aiuto e bersaglio
-  if (o.coachAt>=0){
-    var tx=o.coachAt%W, ty=(o.coachAt/W)|0, pl=reduce?0.5:(Math.sin(t/260)+1)/2;
-    g.save(); g.strokeStyle="#ffd28a"; g.lineWidth=3; g.globalAlpha=0.5+0.5*pl;
+  // da dove esce l'acqua di ogni lago (sfioro): frecce bianche lungo la corrente
+  drawOutlets(g,c,s,w,t);
+  var coachList = Array.isArray(o.coachAt) ? o.coachAt : (o.coachAt>=0 ? [o.coachAt] : []);
+  coachList.forEach(function(ca){
+    if (ca<0) return;
+    var tx=ca%W, ty=(ca/W)|0, pl=reduce?0.5:(Math.sin(t/260)+1)/2;
+    g.save(); g.fillStyle="rgba(255,210,138,"+(0.12+0.12*pl)+")"; g.fillRect(tx*c,ty*c,c,c);
+    g.strokeStyle="#ffd28a"; g.lineWidth=3; g.globalAlpha=0.5+0.5*pl;
     g.beginPath(); g.arc(tx*c+c/2,ty*c+c/2,c*(0.55+0.12*pl),0,7); g.stroke(); g.restore();
+  });
+  if (o.action!=null){ var ax=o.action%W, ay=(o.action/W)|0; g.save(); g.strokeStyle="#ffb35c"; g.lineWidth=2.5; g.setLineDash([6,4]); g.lineDashOffset=reduce?0:-t/60; g.strokeRect(ax*c+3,ay*c+3,c-6,c-6); g.restore();
+    if (o.actionKind==="dig"){ // anteprima: quota prima → dopo, e cosa succede al lago
+      var lb=s.h[o.action]+" → "+(s.h[o.action]-1), pv=digPreview(s,w,o.action);
+      g.font="700 "+Math.max(10,Math.round(c*0.24))+"px system-ui, sans-serif"; g.textAlign="center"; g.textBaseline="middle";
+      var bw=g.measureText(lb).width+12, bx2=ax*c+c/2, by2=ay*c+c*0.5;
+      g.fillStyle="rgba(92,62,36,0.92)"; g.beginPath(); g.roundRect(bx2-bw/2,by2-c*0.17,bw,c*0.34,c*0.17); g.fill();
+      g.fillStyle="#fff"; g.fillText(lb,bx2,by2+1);
+      if (pv){
+        var bw2=g.measureText(pv.text).width+12, by3=by2+c*0.4;
+        g.fillStyle=pv.mood>0?"#2b8a4a":pv.mood<0?"#b8372a":"rgba(30,60,90,0.92)"; g.beginPath(); g.roundRect(bx2-bw2/2,by3-c*0.17,bw2,c*0.34,c*0.17); g.fill();
+        g.fillStyle="#fff"; g.fillText(pv.text,bx2,by3+1);
+      }
+    }
   }
-  if (o.action!=null){ var ax=o.action%W, ay=(o.action/W)|0; g.save(); g.strokeStyle="#ffb35c"; g.lineWidth=2.5; g.setLineDash([6,4]); g.lineDashOffset=reduce?0:-t/60; g.strokeRect(ax*c+3,ay*c+3,c-6,c-6); g.restore(); }
   // castoro
   var moving=Math.hypot(s.bx-d.rx,s.by-d.ry), bx=d.rx, by=d.ry;
   if (d.bump){ var bp=(t-d.bump.t)/220; if (bp<1){ var bo=Math.sin(bp*Math.PI)*0.12; bx+=d.bump.dx*bo; by+=d.bump.dy*bo; } else d.bump=null; }
@@ -465,6 +483,39 @@ function trailPos(an,t,W,c,lost){
   var k=Math.floor(p), f=p-k, a=an.cells[k], b=an.cells[k+1];
   var ax=(a%W)*c+c/2, ay=((a/W)|0)*c+c/2, bx=(b%W)*c+c/2, by=((b/W)|0)*c+c/2;
   return { x:ax+(bx-ax)*f, y:ay+(by-ay)*f, a:Math.atan2(by-ay,bx-ax)*0.25, fade: lost && k===n-1 ? 1-f : 1 };
+}
+// Anteprima di uno scavo: come cambia il lago dove si trova il castoro e se le tane migliorano o peggiorano.
+var previewCache={ key:"", val:null };
+function digPreview(s,w,target){
+  var key=target+"|"+s.h.join("")+"|"+s.dam.join("");
+  if (previewCache.key===key) return previewCache.val;
+  var s2=cloneState(s); s2.h[target]--; var w2=computeWater(s2), val=null;
+  var here=hereIdx(s), before=w.wet[here]&&w.depth[here]>0 ? w.S[here] : null, after=w2.wet[here]&&w2.depth[here]>0 ? w2.S[here] : null;
+  var score=function(ww){ var n=0; s.lodges.forEach(function(lg){ if (lg.range && lodgeStatus(s,ww,lg).ok) n++; }); return n; };
+  var sb=score(w), sa=score(w2), lostLodge=s.lodges.some(function(lg){ return lg.range && w.wet[lg.i] && w.depth[lg.i]>0 && !(w2.wet[lg.i] && w2.depth[lg.i]>0); });
+  if (before!==null && before!==after) val={ text:"lago "+before+" → "+(after===null?"vuoto":after), mood: sa>sb?1:(sa<sb||after===null||lostLodge)?-1:0 };
+  else if (sa!==sb) val={ text: sa>sb ? "la tana si allaga bene" : "la tana peggiora", mood: sa>sb?1:-1 };
+  previewCache={ key:key, val:val };
+  return val;
+}
+// Lo sfioro: dove la corrente lascia un lago (acqua ferma → acqua che scorre) disegna una freccia che pulsa.
+function drawOutlets(g,c,s,w,t){
+  if (s.src<0 || s.winter) return;
+  var W=s.W, a=s.src, n=0;
+  while (a>=0 && n++<W*s.H){
+    var b=w.par[a]; if (b<0) break;
+    if (w.depth[a]>0 && w.depth[b]<=0){
+      var ax=(a%W)*c+c/2, ay=((a/W)|0)*c+c/2, bx=(b%W)*c+c/2, by=((b/W)|0)*c+c/2, ang=Math.atan2(by-ay,bx-ax);
+      var ph=reduce?0.5:((t/900)%1);
+      g.save(); g.translate((ax+bx)/2,(ay+by)/2); g.rotate(ang);
+      g.strokeStyle="rgba(255,255,255,0.95)"; g.lineWidth=Math.max(2.5,c*0.08); g.lineCap="round"; g.lineJoin="round";
+      g.shadowColor="rgba(0,40,80,0.6)"; g.shadowBlur=4;
+      for (var k=0;k<2;k++){ var ox=(-0.18+k*0.22+ph*0.12)*c; g.globalAlpha=0.55+0.45*Math.sin((ph+k*0.5)*Math.PI);
+        g.beginPath(); g.moveTo(ox-c*0.1,-c*0.16); g.lineTo(ox+c*0.06,0); g.lineTo(ox-c*0.1,c*0.16); g.stroke(); }
+      g.restore();
+    }
+    a=b;
+  }
 }
 function drawParticles(g,c,dt,arr){
   for (var k=arr.length-1;k>=0;k--){
@@ -680,7 +731,7 @@ function loop(t){
     if (!$("game").hidden && game.st){
       var a=(game.ended||game.modal)?null:actionFor(game.st,game.w,game.st.face);
       drawScene(view, game.st, game.w, game.disp, t, dt, {
-        season:game.L.season, quote:game.quote, coachAt:game.modal?-1:game.coachAt, action:a?a.target:null, hover:game.hover,
+        season:game.L.season, quote:game.quote, coachAt:game.modal?-1:game.coachAt, action:a?a.target:null, actionKind:a?a.kind:null, hover:game.hover,
         splash:game.splash, fx:game.fx, amb:game.amb, logAnim:game.logAnim, lostLogs:game.lostLogs, night:1-Math.max(0,game.st.hours)/game.L.hours
       });
     } else if (!$("home").hidden){

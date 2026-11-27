@@ -183,13 +183,20 @@ var LEVELS = [
   },
   {
     id:"pozza", season:"autumn", name:"La pozza", tag:"Abbassare il lago", hours:18, par:13, face:"down", dig:true,
-    intro:{ kind:null, title:"Sfida: abbassare il lago", text:"Scavando puoi anche abbassare un lago: se scavi il punto da cui l'acqua esce, il livello scende. Ma attenzione a non scavare troppo." },
+    intro:{ kind:"lower", title:"Sfida: abbassare il lago", text:"Un lago sale fino al punto più basso del suo bordo, da cui l'acqua esce (la freccia bianca). Se scavi quel punto, tutto il lago scende con lui. Ma attenzione a non scavare troppo." },
     goal:"La tana è in una conca asciutta e vuole acqua esattamente a livello 1. Il lago accanto è a livello 2. Collega la conca al lago e abbassalo di uno.",
     fact:"Le zone umide create dai castori trattengono l'acqua come spugne: durante le siccità restano verdi e aiutano a fermare gli incendi.",
     h:["444444444444","433333333334","400002333334","000002200034","400002333334","432333333334","440444444444"],
     o:["............","...B........","............","S.......L...","............","............","............"],
     ranges:[[1,1]],
-    solution:"D D D L d R R U r r R r r"
+    solution:"D D D L d R R U r r R r r",
+    coach:[
+      { t:"Hai scavato troppo: lo sfioro è sceso a 0 e il lago si svuota. Premi Annulla (↶) per tornare indietro di una mossa.", at:function(s){ return X(s,2,5); }, done:function(s){ return s.h[X(s,2,5)]>0; } },
+      { t:"La freccia bianca indica da dove esce l'acqua del lago: è il punto più basso del bordo, a quota 2. Nuota fin lì, sopra quella casella.", at:function(s){ return [X(s,2,4),X(s,2,5)]; }, done:function(s){ return (s.bx===2&&s.by===4)||s.h[X(s,2,5)]<2; } },
+      { t:"Girati verso il basso e scava UNA volta sola: lo sfioro passa da 2 a 1 e tutto il lago scende a livello 1.", at:function(s){ return X(s,2,5); }, done:function(s){ return s.h[X(s,2,5)]<2; } },
+      { t:"Ora il lago è a livello 1. Vai sulla casella a destra del lago e scava due volte la terra davanti a te (quota 2 → 0).", at:function(s){ return [X(s,4,3),X(s,5,3)]; }, done:function(s){ return s.h[X(s,5,3)]===0; } },
+      { t:"Entra nel canale e scava due volte anche la casella successiva: l'acqua arriverà nella conca della tana.", at:function(s){ return X(s,6,3); }, done:function(){ return false; } }
+    ]
   },
   {
     id:"canale-lupo", season:"autumn", name:"Canale e lupo", tag:"Canali e lupo", hours:58, par:45, face:"right", dig:true, stock:2,
