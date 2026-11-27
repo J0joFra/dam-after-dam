@@ -55,7 +55,6 @@ function solve(Lv){
   const best = new Map(), parent = new Map(), heap = new Heap();
   const k0 = E.stateKey(s0); best.set(k0, 0); heap.push([0, s0, w0, k0]);
   let expanded = 0;
-  const M = { up:"U", down:"D", left:"L", right:"R" };
   while (heap.size){
     const [g, s, w, key] = heap.pop();
     if (key === "WIN"){ // ricostruisci il percorso
@@ -81,14 +80,14 @@ function solve(Lv){
     };
     for (const dir of E.DIR_NAMES){
       const m = E.moveFor(s, w, dir);
-      if (m.ok){ const s2 = E.cloneState(s); E.applyMove(s2, m, dir); tryNext(s2, m.cost, M[dir]); }
+      if (m.ok){ const s2 = E.cloneState(s); E.applyMove(s2, m, dir); tryNext(s2, m.cost, dir); }
       const a = E.actionFor(s, w, dir);
-      if (a){ const s2 = E.cloneState(s); E.applyAction(s2, a, dir); tryNext(s2, a.cost, M[dir].toLowerCase()); }
+      if (a){ const s2 = E.cloneState(s); E.applyAction(s2, a, dir); tryNext(s2, a.cost, dir.toUpperCase()); }
     }
     if (E.dropFor(s, w).ok && s.carry==="log"){ const s2 = E.cloneState(s); E.applyDrop(s2, w); tryNext(s2, 0, "q"); }
     if (s.wolves.length){
       if (E.tailFor(s, w).ok){ const s2 = E.cloneState(s); E.applyTail(s2); tryNext(s2, 1, "c"); }
-      const s3 = E.cloneState(s); E.applyWait(s3); tryNext(s3, 1, "w");
+      const s3 = E.cloneState(s); E.applyWait(s3); tryNext(s3, 1, "z");
     }
   }
   return { cost: null, expanded };

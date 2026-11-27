@@ -1,6 +1,7 @@
 # Diga dopo Diga
 
 Puzzle di ingegneria fluviale per browser, pensato per il telefono in orizzontale.
+La mappa è fatta di esagoni e riempie tutto lo schermo: da ogni casella ci si muove in sei direzioni.
 Sei un castoro ingegnere: rosicchi alberi, costruisci dighe, scavi canali e porti
 l'acqua al livello giusto per la tana prima dell'alba, tenendo d'occhio il lupo.
 
@@ -55,20 +56,22 @@ I lupi non si sovrappongono: un lupo non entra nella casella di un altro, e ognu
 
 - **Corrente:** un tronco posato dove l'acqua scorre va a valle di 2 caselle all'ora.
   Si ferma in acqua ferma (stagni, laghetti), contro una diga o un altro tronco.
-  Se esce dalla mappa è perso. Posare (Q) non costa ore.
+  Se esce dalla mappa è perso. Posare (F) non costa ore.
 - **Laghetti** (ninfee): muoversi dentro un laghetto costa 0 ore, anche con un tronco.
   Se non passano ore, anche i lupi restano fermi.
 
 ## Comandi
 
-- **Telefono:** scorri il dito sulla mappa per fare un passo (o tocca una casella vicina).
+- **Telefono:** scorri il dito sulla mappa in una delle sei direzioni per fare un passo
+  (o tocca una casella vicina).
   Le azioni sono i pulsanti tondi in basso a destra: quello grande cambia disegno secondo
   cosa puoi fare (incisivi, tronchi, diga, fango, pala…); attorno ci sono la tromba per
   battere la coda, la clessidra per aspettare e il tronco per posare.
 - **Tane:** sopra ogni tana da 1 a 3 gocce indicano la profondità richiesta; si riempiono
   di blu quando l'acqua ci arriva, diventano rosse se è troppa.
-- **Tastiera:** frecce o WASD (la prima pressione gira, la seconda muove),
-  Spazio/E azione, Q posa, C coda, X aspetta, Z annulla, R ricomincia, M musica, H suggerimento.
+- **Tastiera:** Q (alto-sinistra), E (alto-destra), A (sinistra), D (destra), Z (basso-sinistra),
+  C (basso-destra); le frecce su/giù vanno in diagonale dal lato verso cui guardi.
+  Spazio/Invio azione, F posa, T coda, X aspetta, U annulla, R ricomincia, M musica, H suggerimento.
 
 ## Aiuti
 
@@ -136,6 +139,8 @@ livelli (`node tools/solve.js --path 12 13`).
 Nei livelli grandi, con molti scavi o con i lupi, le combinazioni sono troppe e la ricerca si ferma:
 lì fa fede la soluzione scritta. Due aiuti per scriverla:
 
-- `node tools/viz.js 27 "U c U U L"` mostra la mappa in testo mossa per mossa (castoro, lupi, acqua).
-- `node tools/solve.js --path 13 --prefix "L r R r"` fa partire la ricerca dopo le mosse indicate.
+- `node tools/viz.js 27 "ne c nw e E"` mostra la mappa in testo mossa per mossa (castoro, lupi, acqua).
+- `node tools/solve.js --path 13 --prefix "w e E se"` fa partire la ricerca dopo le mosse indicate.
+- Simboli delle soluzioni: `e ne nw w sw se` passo nella direzione, la stessa in maiuscolo
+  (`E NE …`) azione verso quella casella, `c` coda, `z` aspetta, `q` posa.
 - Nei livelli con lo scavo, `solverDig` (solo per il risolutore) limita le caselle in cui provare a scavare.

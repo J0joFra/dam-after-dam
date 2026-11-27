@@ -2,8 +2,14 @@
    Funzioni pure, senza DOM: le usa il gioco (js/game.js) e il risolutore (tools/solve.js). */
 "use strict";
 
-var DIRS = { up:[0,-1], down:[0,1], left:[-1,0], right:[1,0] };
-var DIR_NAMES = ["up","down","left","right"];
+// Griglia a esagoni con le punte in alto, righe sfalsate: le righe dispari sono spostate di mezza casella a destra.
+// Sei direzioni: est, nord-est, nord-ovest, ovest, sud-ovest, sud-est.
+var DIR_NAMES = ["e","ne","nw","w","sw","se"];
+var HEX_EVEN = { e:[1,0], ne:[0,-1], nw:[-1,-1], w:[-1,0], sw:[-1,1], se:[0,1] };
+var HEX_ODD  = { e:[1,0], ne:[1,-1], nw:[0,-1],  w:[-1,0], sw:[0,1],  se:[1,1] };
+var DIR_ANGLE = { e:0, ne:-Math.PI/3, nw:-2*Math.PI/3, w:Math.PI, sw:2*Math.PI/3, se:Math.PI/3 };
+var LEGACY_FACE = { right:"e", left:"w", up:"ne", down:"se" };
+function dirOffset(y,dir){ return ((y&1) ? HEX_ODD : HEX_EVEN)[dir]; }
 var TAIL_REST = 4; // ore in cui il lupo resta nella tana, compresa quella del colpo di coda
 
 // ---------- Stato ----------
@@ -13,7 +19,7 @@ function newState(Lv){
   var H = Lv.h.length, W = Lv.h[0].length, N = W*H;
   var s = {
     W:W, H:H, h:new Array(N), h0:null, dam:new Array(N).fill(0), obj:new Array(N).fill(null), item:new Array(N).fill(null),
-    lodges:[], src:-1, bx:0, by:0, face:Lv.face||"right", carry:null, hours:Lv.hours||0,
+    lodges:[], src:-1, bx:0, by:0, face:LEGACY_FACE[Lv.face]||Lv.face||"e", carry:null, hours:Lv.hours||0,
     wolves:[], flags:{ slapped:false, lost:0 }, winter:!!Lv.winter, dig:!!Lv.dig, hole:new Uint8Array(N), pond:new Uint8Array(N), frozen:null,
     under:false, stock:0, need:Lv.stock||0
   };
@@ -58,13 +64,21 @@ function stateKey(s){
 // ---------- Geometria ----------
 function idxAt(s,x,y){ return (x>=0 && y>=0 && x<s.W && y<s.H) ? y*s.W+x : -1; }
 function nbrs(s,i){
-  var x=i%s.W, y=(i/s.W)|0, o=[];
-  if (x>0) o.push(i-1); if (x<s.W-1) o.push(i+1); if (y>0) o.push(i-s.W); if (y<s.H-1) o.push(i+s.W);
+  var x=i%s.W, y=(i/s.W)|0, o=[], T=(y&1)?HEX_ODD:HEX_EVEN;
+  for (var k=0;k<6;k++){ var d=T[DIR_NAMES[k]], n=idxAt(s,x+d[0],y+d[1]); if (n>=0) o.push(n); }
   return o;
 }
-function dist(s,a,b){ return Math.abs(a%s.W-b%s.W) + Math.abs(((a/s.W)|0)-((b/s.W)|0)); }
+// Direzione da una casella a una vicina (o null se non sono vicine)
+function dirBetween(s,a,b){
+  var x=a%s.W, y=(a/s.W)|0, T=(y&1)?HEX_ODD:HEX_EVEN;
+  for (var k=0;k<6;k++){ var d=T[DIR_NAMES[k]]; if (idxAt(s,x+d[0],y+d[1])===b) return DIR_NAMES[k]; }
+  return null;
+}
+// Distanza in passi tra due caselle esagonali (coordinate cubiche)
+function hexCube(s,i){ var x=i%s.W, y=(i/s.W)|0, q=x-((y-(y&1))>>1); return [q, y, -q-y]; }
+function dist(s,a,b){ var A=hexCube(s,a), B=hexCube(s,b); return Math.max(Math.abs(A[0]-B[0]),Math.abs(A[1]-B[1]),Math.abs(A[2]-B[2])); }
 function hereIdx(s){ return s.by*s.W+s.bx; }
-function facingIdx(s,face){ var d=DIRS[face||s.face]; return idxAt(s, s.bx+d[0], s.by+d[1]); }
+function facingIdx(s,face){ var d=dirOffset(s.by, face||s.face); return d ? idxAt(s, s.bx+d[0], s.by+d[1]) : -1; }
 
 // ---------- Acqua ----------
 // Livello di sfioro di ogni casella: il punto più alto del percorso più basso verso il bordo
@@ -154,8 +168,8 @@ function wolfAt(s,i,except){ for (var k=0;k<s.wolves.length;k++){ var o=s.wolves
 function wolfNext(s,w,f,dmap){
   if (f.rest>0) return null;
   var d=dmap||wolfDistances(s,w), cur=d[f.pos], best=f.pos, bd=cur<0?1e9:cur;
-  var x=f.pos%s.W, y=(f.pos/s.W)|0, order=[[0,-1],[0,1],[-1,0],[1,0]];
-  for (var k=0;k<4;k++){ var n=idxAt(s,x+order[k][0],y+order[k][1]); if (n>=0 && d[n]>=0 && d[n]<bd && wolfWalkable(s,w,n) && !wolfAt(s,n,f)){ bd=d[n]; best=n; } }
+  var ns=nbrs(s,f.pos);
+  for (var k=0;k<ns.length;k++){ var n=ns[k]; if (d[n]>=0 && d[n]<bd && wolfWalkable(s,w,n) && !wolfAt(s,n,f)){ bd=d[n]; best=n; } }
   return { pos:best };
 }
 function wolfStep(s,w,f,dmap){ if (f.rest>0){ f.rest--; return; } f.pos=wolfNext(s,w,f,dmap).pos; }
@@ -214,7 +228,8 @@ function hintFor(s,w){
   return s.dig ? "Girati verso un albero o verso terra da scavare." : "Girati verso albero, tronco, fango o diga.";
 }
 function moveFor(s,w,dir){
-  var d=DIRS[dir], x=s.bx+d[0], y=s.by+d[1], t=idxAt(s,x,y);
+  var d=dirOffset(s.by,dir); if (!d) return { ok:false, msg:"" };
+  var x=s.bx+d[0], y=s.by+d[1], t=idxAt(s,x,y);
   if (t<0) return { ok:false, msg:"Bordo della mappa." };
   if (isBlocked(s,t)){
     var o=s.obj[t];
@@ -302,36 +317,32 @@ function advance(s,cost){
 }
 
 // Applica un singolo simbolo di soluzione allo stato. Restituisce le ore spese, oppure -1 se non è possibile.
-var TOKEN_DIR = { U:"up", D:"down", L:"left", R:"right", u:"up", d:"down", l:"left", r:"right" };
+// Simboli: e ne nw w sw se = muovi · E NE NW W SW SE = azione guardando in quella direzione · c coda · z aspetta · q posa
+var TOKEN_DIR = { e:"e", ne:"ne", nw:"nw", w:"w", sw:"sw", se:"se", E:"e", NE:"ne", NW:"nw", W:"w", SW:"sw", SE:"se" };
 function applyToken(s,w,t){
   if (t==="c"){ if (!tailFor(s,w).ok || s.hours<1) return -1; applyTail(s); return 1; }
-  if (t==="w"){ if (s.hours<1) return -1; applyWait(s); return 1; }
+  if (t==="z"){ if (s.hours<1) return -1; applyWait(s); return 1; }
   if (t==="q"){ if (!dropFor(s,w).ok) return -1; applyDrop(s,w); return 0; }
   var dir=TOKEN_DIR[t]; if (!dir) return -1;
-  if (t===t.toUpperCase()){ var m=moveFor(s,w,dir); if (!m.ok || s.hours<m.cost) return -1; applyMove(s,m,dir); return m.cost; }
+  if (t===t.toLowerCase()){ var m=moveFor(s,w,dir); if (!m.ok || s.hours<m.cost) return -1; applyMove(s,m,dir); return m.cost; }
   var a=actionFor(s,w,dir); if (!a || s.hours<a.cost) return -1; applyAction(s,a,dir); return a.cost;
 }
 // Tutte le mosse possibili da uno stato, come simboli (le usa la ricerca dei suggerimenti).
 function tokensFrom(s,w){
-  var out=[], M={ up:"U", down:"D", left:"L", right:"R" };
-  DIR_NAMES.forEach(function(dir){ if (moveFor(s,w,dir).ok) out.push(M[dir]); if (actionFor(s,w,dir)) out.push(M[dir].toLowerCase()); });
+  var out=[];
+  DIR_NAMES.forEach(function(dir){ if (moveFor(s,w,dir).ok) out.push(dir); if (actionFor(s,w,dir)) out.push(dir.toUpperCase()); });
   if (s.carry==="log" && dropFor(s,w).ok) out.push("q");
-  if (s.wolves.length){ if (tailFor(s,w).ok) out.push("c"); out.push("w"); }
+  if (s.wolves.length){ if (tailFor(s,w).ok) out.push("c"); out.push("z"); }
   return out;
 }
 
-// Esegue una soluzione scritta come sequenza di simboli:
-// U D L R = muovi in quella direzione · u d l r = azione guardando in quella direzione · c = coda · w = aspetta · q = posa
+// Esegue una soluzione scritta come sequenza di simboli (vedi applyToken).
 function replay(Lv, tokens){
-  var s=newState(Lv), w=calcWater(s), end=null, M={U:"up",D:"down",L:"left",R:"right",u:"up",d:"down",l:"left",r:"right"};
+  var s=newState(Lv), w=calcWater(s), end=null;
   var list = Array.isArray(tokens) ? tokens : tokens.trim().split(/\s+/);
   for (var k=0;k<list.length;k++){
-    var t=list[k], cost;
-    if (t==="c"){ if (!tailFor(s,w).ok) return { ok:false, at:k, why:"coda impossibile" }; applyTail(s); cost=1; }
-    else if (t==="w"){ applyWait(s); cost=1; }
-    else if (t==="q"){ if (!dropFor(s,w).ok) return { ok:false, at:k, why:"posa impossibile" }; applyDrop(s,w); cost=0; }
-    else if (t===t.toUpperCase()){ var m=moveFor(s,w,M[t]); if (!m.ok) return { ok:false, at:k, why:m.msg }; applyMove(s,m,M[t]); cost=m.cost; }
-    else { var a=actionFor(s,w,M[t]); if (!a) return { ok:false, at:k, why:"nessuna azione" }; applyAction(s,a,M[t]); cost=a.cost; }
+    var cost=applyToken(s,w,list[k]);
+    if (cost<0) return { ok:false, at:k, why:"mossa impossibile ("+list[k]+")" };
     var r=advance(s,cost); w=r.w; end=r.end;
     if (end && (end!=="win" || k<list.length-1)) return { ok:end==="win", at:k, why:end, used:Lv.hours-s.hours };
   }

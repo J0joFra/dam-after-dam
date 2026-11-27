@@ -17,8 +17,8 @@ function show(title){
       if (s.dam[i]) ch = s.dam[i]===2 ? "E" : "D"; if (s.item[i]) ch="l";
       s.wolves.forEach(f=>{ if (f.pos===i) ch = f.rest ? "w" : "W"; });
       if (x===s.bx && y===s.by) ch = s.under ? "b" : "B";
-      r+=ch; }
-    console.log("   "+r+"   "+Lv.h[y]); }
+      r+=ch+" "; }
+    console.log((y&1?"    ":"   ")+r+"   "+Lv.h[y]); }
 }
 if (!quiet) show("inizio");
 for (let k=0;k<toks.length;k++){

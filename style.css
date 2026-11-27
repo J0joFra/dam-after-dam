@@ -325,3 +325,8 @@ kbd{font-family:ui-monospace,Menlo,monospace;font-size:11px;border:1px solid var
   .hud-r{right:max(6px,env(safe-area-inset-right,0px));top:6px;max-width:min(232px,27vw)}
 }
 @media (min-aspect-ratio: 3/2) and (max-height:430px){ .hb{width:36px;height:36px} .hud-r{gap:5px} }
+
+/* esagoni: la mappa occupa tutto lo schermo, i comandi stanno sopra */
+.game .boardbox{top:0!important;bottom:0!important;left:0!important;right:0!important;display:block}
+.game .boardbox canvas{border-radius:0}
+.game:not([hidden]){position:fixed!important;inset:0;height:auto}
