@@ -143,11 +143,13 @@ function wolfDistances(s,w){
   for (var k=0;k<q.length;k++){ var c=q[k], ns=nbrs(s,c); for (var j=0;j<ns.length;j++){ var n=ns[j]; if (d[n]<0 && wolfWalkable(s,w,n)){ d[n]=d[c]+1; q.push(n); } } }
   return d;
 }
+// I lupi non si sovrappongono: un lupo non entra in una casella occupata da un altro lupo.
+function wolfAt(s,i,except){ for (var k=0;k<s.wolves.length;k++){ var o=s.wolves[k]; if (o!==except && o.pos===i) return true; } return false; }
 function wolfNext(s,w,f,dmap){
   if (f.rest>0) return null;
   var d=dmap||wolfDistances(s,w), cur=d[f.pos], best=f.pos, bd=cur<0?1e9:cur;
   var x=f.pos%s.W, y=(f.pos/s.W)|0, order=[[0,-1],[0,1],[-1,0],[1,0]];
-  for (var k=0;k<4;k++){ var n=idxAt(s,x+order[k][0],y+order[k][1]); if (n>=0 && d[n]>=0 && d[n]<bd && wolfWalkable(s,w,n)){ bd=d[n]; best=n; } }
+  for (var k=0;k<4;k++){ var n=idxAt(s,x+order[k][0],y+order[k][1]); if (n>=0 && d[n]>=0 && d[n]<bd && wolfWalkable(s,w,n) && !wolfAt(s,n,f)){ bd=d[n]; best=n; } }
   return { pos:best };
 }
 function wolfStep(s,w,f,dmap){ if (f.rest>0){ f.rest--; return; } f.pos=wolfNext(s,w,f,dmap).pos; }

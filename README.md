@@ -47,7 +47,8 @@ Trenta livelli: quattro stagioni, "Il grande fiume" e "La valle dei lupi". La st
 Il lupo si muove ovunque sulla terra asciutta e sul ghiaccio, mai in acqua: per lui fiumi e
 canali sono muri. Ogni ora fa un passo lungo la strada più breve verso il castoro; se il castoro
 è in acqua, va sulla riva più vicina e lo aspetta. Se ti è accanto mentre sei all'asciutto, sei
-preso. Il colpo di coda (dall'acqua) lo rimanda nella sua tana per 3 ore. Dove c'è il lupo non si scava.
+preso. Il colpo di coda (dall'acqua, costa 1 ora) lo rimanda nella sua tana per 3 ore. Dove c'è il lupo non si scava.
+I lupi non si sovrappongono: un lupo non entra nella casella di un altro, e ognuno ha la sua tana.
 
 ### Regole dell'acqua
 

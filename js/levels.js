@@ -327,10 +327,10 @@ var LEVELS = [
     o:["...........",".T.......T.","..O.....O..","S....L.....",".....O.....",".....B.....","..........."],
     ranges:[null],
     wolves:[
-      { den:[5,1], at:[4,1] },
-      { den:[5,1], at:[7,1] }
+      { den:[4,1], at:[4,1] },
+      { den:[6,1], at:[7,1] }
     ],
-    solution:"U L U U L L c U l l D R R R d R R R c U r r D L L D l",
+    solution:"U L U L U L c L u u R R R R d R R R c R u u L L L L d",
     coach:[
       { t:"I due lupi partono dalla riva nord e ti vengono incontro. Entra subito nel buco centrale.", at:function(s){ return X(s,5,4); }, done:function(s){ return s.bx!==5||s.by!==5; } },
       { t:"Esci da un buco d'angolo solo quando i lupi sono lontani. Il colpo di coda li rimanda nella loro tana.", at:function(s){ return [X(s,2,2),X(s,8,2)]; }, done:function(s){ return s.stock>0; } },
