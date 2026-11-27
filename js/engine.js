@@ -15,7 +15,18 @@ var TAIL_REST = 4; // ore in cui il lupo resta nella tana, compresa quella del c
 // ---------- Stato ----------
 // Caratteri della mappa oggetti:
 // T albero, L tana, B castoro, S sorgente, M fango, D diga, E diga sigillata, l tronco, O buco nel ghiaccio, R masso, P laghetto
+// Livello collegato: Lv.lodgeIn è la tana vista di lato. Lo stato principale è quello di fuori (vista dall'alto);
+// s.sub è la tana, s.view dice dove si trova il castoro ("out" o "in").
 function newState(Lv){
+  if (Lv.lodgeIn){
+    var root=newStateMap(Lv), sub=newStateMap(Object.assign({ inside:true, hours:Lv.hours }, Lv.lodgeIn));
+    sub.linked=true; sub.root=root; root.sub=sub; root.view="out";
+    sub.entIdx=sub.ent.indexOf(1); sub.lin=-1;
+    return root;
+  }
+  return newStateMap(Lv);
+}
+function newStateMap(Lv){
   var H = Lv.o.length, W = Lv.o[0].length, N = W*H;
   var s = {
     W:W, H:H, h:new Array(N), h0:null, dam:new Array(N).fill(0), obj:new Array(N).fill(null), item:new Array(N).fill(0),
@@ -70,6 +81,12 @@ function newState(Lv){
   return s;
 }
 function cloneState(s){
+  if (s.root) return cloneState(s.root).sub; // si copia sempre la coppia fuori/dentro
+  var c = cloneOne(s);
+  if (s.sub){ c.sub=cloneOne(s.sub); c.sub.root=c; }
+  return c;
+}
+function cloneOne(s){
   var c = Object.assign({}, s);
   c.h=s.h.slice(); c.dam=s.dam.slice(); c.obj=s.obj.slice(); c.item=s.item.slice(); if (s.wa){ c.wa=s.wa.slice(); c.veg=s.veg.slice(); c.kit=s.kit.slice(); }
   c.wolves=s.wolves.map(function(f){ return { den:f.den, pos:f.pos, rest:f.rest }; });
@@ -77,6 +94,11 @@ function cloneState(s){
   return c;
 }
 function stateKey(s){
+  if (s.root) return stateKey(s.root);
+  if (s.sub) return s.view+"#"+stateKeyOne(s)+"#"+stateKeyOne(s.sub);
+  return stateKeyOne(s);
+}
+function stateKeyOne(s){
   var trees=""; for (var i=0;i<s.obj.length;i++) trees += s.obj[i]==="tree" ? "1" : s.obj[i]==="plant" ? "2" : "0";
   var items=""; for (i=0;i<s.item.length;i++) items += s.item[i];
   return [s.bx, s.by, s.carry||"-", s.under?1:0, s.stock, s.dam.join(""), trees, items, s.dig ? s.h.join("") : "",
@@ -191,7 +213,28 @@ function settleInside(s){
   list.forEach(function(e){ pourInside(s,e[0],e[1]); });
   // il ruscello che entra da un lato non si esaurisce mai
   if (s.fonts) s.fonts.forEach(function(f){ pourInside(s,f,200); });
+  // tana collegata: dall'ingresso entra (o esce) acqua fino al livello dello stagno fuori
+  if (s.linked && s.entIdx>=0) linkLevelInside(s);
   for (i=0;i<N;i++) if (wa[i]<1e-9) wa[i]=0; else if (wa[i]>1) wa[i]=1;
+}
+function linkLevelInside(s){
+  var N=s.W*s.H, L=s.lin, e=s.entIdx, seen={}, q=[e], i;
+  if (L<=floorAt(s,e)){ // stagno basso: l'acqua dentro collegata all'ingresso esce
+    seen[e]=1; while (q.length){ var c=q.pop(); s.wa[c]=0; nbrs(s,c).forEach(function(n){ if (!seen[n] && !solidAt(s,n) && s.wa[n]>EPSW && floorAt(s,n)<=floorAt(s,c)){ seen[n]=1; q.push(n); } }); }
+    return;
+  }
+  seen[e]=1;
+  while (q.length){ var c2=q.pop(); s.wa[c2]=Math.min(1,Math.max(s.wa[c2],L-floorAt(s,c2)));
+    nbrs(s,c2).forEach(function(n){ if (!seen[n] && !solidAt(s,n) && floorAt(s,n)<L){ seen[n]=1; q.push(n); } }); }
+  // l'acqua in più sopra quel livello, collegata, scende fuori dalla tana
+  for (i=0;i<N;i++) if (seen[i] && floorAt(s,i)+s.wa[i]>L+EPSW) s.wa[i]=Math.max(0,L-floorAt(s,i));
+}
+// Livello dello stagno all'ingresso della tana, in righe della vista di lato: fondo dell'ingresso + profondità fuori
+function linkSync(root){
+  var w=calcWaterOut(root), lg=root.lodges[0], sub=root.sub, d=0;
+  if (lg && w.wet[lg.i]) d=Math.max(0,w.depth[lg.i]);
+  sub.lin=floorAt(sub,sub.entIdx)+d;
+  settleInside(sub); gravityInside(sub);
 }
 // Gravità: castoro, verdure e cuccioli cadono finché poggiano su qualcosa o galleggiano (castoro e tronchi in acqua).
 function fallFrom(s,i,floats){
@@ -227,6 +270,10 @@ function dryAt(s,i){ return s.wa[i]<0.05; }
 // In inverno ogni casella d'acqua è gelata, tranne i buchi.
 var WATER_CACHE = null; // il risolutore la imposta a una Map per non ricalcolare l'acqua
 function calcWater(s){
+  if (s.sub && s.view==="in") return calcWater(s.sub);
+  return calcWaterOut(s);
+}
+function calcWaterOut(s){
   if (s.inside){ s.frozen=null; return insideWater(s); }
   var key = WATER_CACHE ? s.h.join("")+"/"+s.dam.join("") : null, w, fr;
   if (key && WATER_CACHE.has(key)){ var c=WATER_CACHE.get(key); w=c.w; fr=c.fr; }
@@ -267,7 +314,16 @@ function rainReachesBeds(s){
 function insideGoals(s){
   return { ent: !s.ent || s.ent.every(function(e,i){ return !e || s.wa[i]>=0.5; }), beds: s.kits ? kitsSafe(s)>=s.kits : bedsDry(s), store: !s.storeNeed || storeCount(s)>=s.storeNeed, veg: !s.vegNeed || vegCount(s)>=s.vegNeed, flood: s.flood<=0 || !rainReachesBeds(s) };
 }
+function linkedWon(root){
+  var sub=root.sub, wo=calcWaterOut(root);
+  if (root.carry || sub.carry) return false;
+  for (var k=0;k<root.lodges.length;k++) if (!lodgeStatus(root,wo,root.lodges[k]).ok) return false;
+  if (sub.lin<0) return false; // nella tana non sei ancora entrato
+  var gl=insideGoals(sub); return gl.ent && gl.beds && gl.store && gl.veg;
+}
 function isWon(s,w){
+  if (s.root) return linkedWon(s.root);
+  if (s.sub) return linkedWon(s);
   if (s.need>0 && s.stock<s.need) return false;
   if (s.inside){ var gl=insideGoals(s); if (!gl.ent || !gl.beds || !gl.store || !gl.veg || !gl.flood || s.carry) return false; }
   for (var k=0;k<s.lodges.length;k++) if (!lodgeStatus(s,w,s.lodges[k]).ok) return false;
@@ -334,6 +390,7 @@ function canDig(s,w,i){
 var SOLVER_DIG = null;
 // L'azione possibile guardando nella direzione `face`. Null se non c'è niente da fare.
 function insideAction(s,w,f,h){
+  if (s.linked && h===s.entIdx && (f<0 || (solidAt(s,f) && !s.dam[f]))) return { kind:"exit", cost:1, label:"Esci dalla tana", target:h };
   if (f>=0 && s.obj[f]==="tree") return { kind:"gnaw", cost:2, label:"Rosicchia l'albero", target:f };
   if (!s.carry && f>=0 && s.obj[f]==="plant") return { kind:"harvest", cost:1, label:"Raccogli le verdure", target:f };
   if (s.carry==="log" && f>=0 && !solidAt(s,f) && !s.kit[f] && !s.bed[f] && f!==s.src+0*0 && s.dam[f]===0 && !s.item[f] && !s.veg[f] && (f!==hereIdx(s))) return { kind:"build", cost:1, label:"Tappa la galleria", target:f };
@@ -351,6 +408,7 @@ function insideAction(s,w,f,h){
 }
 function actionFor(s,w,face){
   var f=facingIdx(s,face), h=hereIdx(s);
+  if (s.sub && f>=0 && s.obj[f]==="lodge" && inWater(s,w)) return { kind:"enter", cost:1, label:"Entra nella tana", target:f };
   if (s.inside) return insideAction(s,w,f,h);
   if (s.need>0 && (s.carry==="log"||s.carry==="veg") && f>=0 && s.obj[f]==="lodge" && inWater(s,w)) return { kind:"deliver", cost:1, label: s.carry==="veg" ? "Porta le verdure in tana" : "Porta il tronco in tana", target:f };
   if (s.under) return null;
@@ -413,11 +471,14 @@ function tailFor(s,w){
 // Applicano la mossa allo stato (che cambia). Le ore si scalano qui.
 function applyAction(s,a,face){
   var msg=applyActionRaw(s,a,face);
-  if (s.inside){ if (a.kind==="build"||a.kind==="dismantle"||a.kind==="dig"||a.kind==="gnaw"||a.kind==="harvest") settleInside(s); gravityInside(s); }
+  if (s.inside && a.kind!=="exit"){ if (a.kind==="build"||a.kind==="dismantle"||a.kind==="dig"||a.kind==="gnaw"||a.kind==="harvest") settleInside(s); gravityInside(s); }
   return msg;
 }
 function applyActionRaw(s,a,face){
   s.face=face||s.face; s.hours-=a.cost;
+  if (a.kind==="enter"){ var sub=s.sub; s.view="in"; sub.hours=s.hours; sub.carry=s.carry; s.carry=null;
+    sub.bx=sub.entIdx%sub.W; sub.by=(sub.entIdx/sub.W)|0; sub.face="ne"; linkSync(s); return "Sei entrato nella tana."; }
+  if (a.kind==="exit"){ var root=s.root; root.view="out"; root.hours=s.hours; root.carry=s.carry; s.carry=null; return "Sei uscito dalla tana."; }
   if (s.inside) switch (a.kind){
     case "build": s.dam[a.target]=1; s.carry=null; return a.target===s.src ? "Ingresso tappato: la piena resta fuori." : "Galleria tappata.";
     case "dismantle": s.dam[a.target]=0; s.carry="log"; return "Tappo tolto: hai ripreso il ramo.";
@@ -479,6 +540,16 @@ function driftStep(s,w){
 
 // Dopo ogni mossa: ricalcola l'acqua, controlla vittoria e lupo, fa passare le ore.
 function advance(s,cost){
+  if (s.root) return advance(s.root,cost);
+  if (s.sub){
+    var cur = s.view==="in" ? s.sub : s, other = cur===s ? s.sub : s;
+    other.hours=cur.hours;
+    var r = cur===s ? advanceOut(s,cost) : advanceInside(cur,cost);
+    other.hours=cur.hours; return r;
+  }
+  return advanceOut(s,cost);
+}
+function advanceOut(s,cost){
   if (s.inside) return advanceInside(s,cost);
   var w=calcWater(s);
   if (isWon(s,w)) return { w:w, end:"win" };
@@ -509,6 +580,7 @@ function advanceInside(s,cost){
 // Simboli: e ne nw w sw se = muovi · E NE NW W SW SE = azione guardando in quella direzione · c coda · z aspetta · q posa
 var TOKEN_DIR = { e:"e", ne:"ne", nw:"nw", w:"w", sw:"sw", se:"se", E:"e", NE:"ne", NW:"nw", W:"w", SW:"sw", SE:"se" };
 function applyToken(s,w,t){
+  if (s.sub && s.view==="in") return applyToken(s.sub,w,t);
   if (t==="c"){ if (!tailFor(s,w).ok || s.hours<1) return -1; applyTail(s); return 1; }
   if (t==="z"){ if (s.hours<1) return -1; applyWait(s); return 1; }
   if (t==="q"){ if (!dropFor(s,w).ok) return -1; applyDrop(s,w); return 0; }
@@ -518,6 +590,7 @@ function applyToken(s,w,t){
 }
 // Tutte le mosse possibili da uno stato, come simboli (le usa la ricerca dei suggerimenti).
 function tokensFrom(s,w){
+  if (s.sub && s.view==="in") return tokensFrom(s.sub,w);
   var out=[];
   DIR_NAMES.forEach(function(dir){ if (moveFor(s,w,dir).ok) out.push(dir); if (actionFor(s,w,dir)) out.push(dir.toUpperCase()); });
   if ((s.carry==="log" || (s.inside && s.carry)) && dropFor(s,w).ok) out.push("q");

@@ -93,6 +93,7 @@ function act(kind, dir){
   if (kind==="move") { $("status").textContent=msg; } else say(msg);
   var wetBefore=countWet(w), lostBefore=s.flags.lost;
   DRIFT_TRACE=[]; var r=advance(s,cost); game.w=r.w; logDrift(DRIFT_TRACE); DRIFT_TRACE=null;
+  if ((s.root||s).sub){ setCur(s,true); s=game.st; }
   if (s.flags.lost>lostBefore){ msg="Un tronco è scivolato via con la corrente."; say(msg,true); Sound.play("lost",0.3); }
   var wetAfter=countWet(r.w);
   if (wetAfter>wetBefore) Sound.play("fill",0.2); else if (wetAfter<wetBefore) Sound.play("drain",0.2);
@@ -203,10 +204,36 @@ function showHint(){
   Sound.play("ui");
 }
 function countWet(w){ var n=0; for (var i=0;i<w.wet.length;i++) n+=w.wet[i]; return n; }
+// Livelli collegati: la vista attiva è fuori (dall'alto) o dentro la tana (di lato).
+function setCur(s, animate){
+  var R=s.root||s, c=(R.sub && R.view==="in") ? R.sub : R, old=game.st;
+  var changed = !old || old.inside!==c.inside || old.W!==c.W || old.H!==c.H;
+  if (animate && changed && old) startTrans(old, c);
+  game.st=c; game.w=calcWater(c);
+  if (changed){ game.disp=makeDisp(c,game.w); view.geoKey=""; view.bgKey=""; game.hint=null; game.logAnim={}; game.lostLogs=[]; game.parts=[]; resize(); }
+}
+function startTrans(from, to){
+  var img=document.createElement("canvas"); img.width=cv.width; img.height=cv.height; img.getContext("2d").drawImage(cv,0,0);
+  var G=view.geo, R=from.root||from, i=from.inside ? from.entIdx : (R.lodges[0] ? R.lodges[0].i : hereIdx(from));
+  game.trans={ img:img, t0:performance.now(), x:CX(G,from,i), y:CY(G,from,i), into:!from.inside };
+  Sound.play(from.inside ? "splash" : "bubble");
+}
+function drawTrans(t){
+  var tr=game.trans; if (!tr) return;
+  var p=(t-tr.t0)/(reduce?250:750); if (p>=1){ game.trans=null; return; }
+  var g=view.g, G=view.geo, sc=tr.into ? 1+p*2.5 : 1-p*0.6, e=p*p*(3-2*p);
+  g.save(); g.setTransform(view.dpr,0,0,view.dpr,0,0);
+  // la vista vecchia si allontana (entrando ingrandisce la tana, uscendo si rimpicciolisce) e sfuma
+  g.globalAlpha=1-e; g.translate(tr.x,tr.y); g.scale(sc,sc); g.translate(-tr.x,-tr.y); g.drawImage(tr.img,0,0,G.w,G.h);
+  g.restore();
+  // cerchio che si apre sulla vista nuova
+  g.save(); g.setTransform(view.dpr,0,0,view.dpr,0,0); g.globalAlpha=Math.max(0,0.6*(1-e)); g.fillStyle="#120b06";
+  g.beginPath(); g.rect(0,0,G.w,G.h); g.arc(G.w/2,G.h/2,Math.max(G.w,G.h)*e,0,7,true); g.fill("evenodd"); g.restore();
+}
 function doUndo(){
   if (game.modal==="intro") return;
   if (!game.undo.length){ say("Niente da annullare.",true); return; }
-  game.st=game.undo.pop(); game.ended=null; closeModal(); Sound.play("undo"); game.hint=null; game.logAnim={}; game.lostLogs=[]; game.w=calcWater(game.st); say("Mossa annullata."); updateUI();
+  setCur(game.undo.pop(), false); game.ended=null; closeModal(); Sound.play("undo"); game.hint=null; game.logAnim={}; game.lostLogs=[]; game.w=calcWater(game.st); say("Mossa annullata."); updateUI();
 }
 // 3 stelle: al massimo 2 ore in più del minimo necessario (par), per lasciare spazio al ragionamento.
 var STAR_SLACK = 2;
@@ -294,7 +321,7 @@ function makeDisp(s,w){
 }
 function load(n, opts){
   opts=opts||{};
-  game.lv=n; game.L=LEVELS[n]; game.st=newState(game.L); game.undo=[]; game.ended=null; game.coachOff=false;
+  game.lv=n; game.L=LEVELS[n]; game.st=null; setCur(newState(game.L),false); game.undo=[]; game.ended=null; game.coachOff=false; game.trans=null;
   game.w=calcWater(game.st); game.disp=makeDisp(game.st,game.w); game.fx=[]; game.parts=[]; game.amb=[]; game.bgKey=""; game.logAnim={}; game.lostLogs=[];
   closeModal(); say("");
   $("lvNum").textContent=String(n+1);
@@ -309,7 +336,7 @@ function load(n, opts){
   showScreen("game"); resize(); updateUI(); if (opts.intro!==false) showIntro(); Sound.music(game.L.season);
 }
 function coachStep(){
-  var c=game.L.coach; if (!c || game.coachOff || game.ended) return null;
+  var c=game.L.coach; if (!c || game.coachOff || game.ended || game.st.linked) return null;
   for (var k=0;k<c.length;k++) if (!c[k].done(game.st,game.w)) return { k:k, n:c.length, step:c[k] };
   return null;
 }
@@ -1119,9 +1146,9 @@ function renderGrid(){
   var html="", lastSeason=null;
   LEVELS.forEach(function(l,i){
     var G=GROUPS.filter(function(gr){ return i>=gr.from && i<=gr.to; })[0], grp=G?G.name:"";
-    if (grp!==lastSeason){ if (lastSeason) html+='</div></div>'; html+='<div class="season" data-season="'+(G?G.season:"")+'"><h3>'+grp+'</h3><div class="lv-grid">'; lastSeason=grp; }
+    if (grp!==lastSeason){ if (lastSeason) html+='</div></div>'; html+='<div class="season" data-season="'+(G?G.season:"")+'">'+(grp?'<h3>'+grp+'</h3>':'')+'<div class="lv-grid">'; lastSeason=grp; }
     var s=starsOf(i);
-    html+='<button class="lv-card'+(i===first?' next':'')+'" data-lv="'+i+'"><span class="n">'+(i+1)+'</span><span class="nm">'+l.name+'</span><span class="tag">'+l.tag+'</span><span class="st" aria-label="'+s+' stelle su 3">'+"★".repeat(s)+"☆".repeat(3-s)+'</span></button>';
+    html+='<button class="lv-card'+(i===first?' next':'')+'" data-kind="'+(l.inside||l.lodgeIn?'tana':l.season)+'" data-lv="'+i+'"><span class="n">'+(i+1)+'</span><span class="nm">'+l.name+'</span><span class="tag">'+l.tag+'</span><span class="st" aria-label="'+s+' stelle su 3">'+"★".repeat(s)+"☆".repeat(3-s)+'</span></button>';
   });
   html+='</div></div>';
   $("lvGrid").innerHTML=html;
@@ -1143,9 +1170,10 @@ function loop(t){
     if (!$("game").hidden && game.st){
       var a=(game.ended||game.modal)?null:actionFor(game.st,game.w,game.st.face);
       drawScene(view, game.st, game.w, game.disp, t, dt, {
-        season:game.L.season, quote:game.quote, coachAt:game.modal?-1:game.coachAt, action:a?a.target:null, actionKind:a?a.kind:null, hover:game.hover,
+        season:game.st.inside?"lodge":game.L.season, quote:game.quote, coachAt:game.modal?-1:game.coachAt, action:a?a.target:null, actionKind:a?a.kind:null, hover:game.hover,
         splash:game.splash, fx:game.fx, amb:game.amb, logAnim:game.logAnim, lostLogs:game.lostLogs, hint:(game.modal||game.ended)?null:game.hint, night:1-Math.max(0,game.st.hours)/game.L.hours
       });
+      drawTrans(t);
     } else if (!$("home").hidden){
       if (t-home.last>1100){ home.last=t; home.s.wolves.forEach(function(f){
         var opts=nbrs(home.s,f.pos).filter(function(n){ return wolfWaits(home.s,home.w,n) && n!==f.prev; });

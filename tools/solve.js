@@ -56,7 +56,7 @@ function solve(Lv){
   const k0 = E.stateKey(s0); best.set(k0, 0); heap.push([0, s0, w0, k0]);
   let expanded = 0;
   while (heap.size){
-    const [g, s, w, key] = heap.pop();
+    let [g, s, w, key] = heap.pop();
     if (key === "WIN"){ // ricostruisci il percorso
       const toks = []; let k = s;
       while (parent.has(k)){ const p = parent.get(k); toks.push(p.t); k = p.k; }
@@ -66,6 +66,7 @@ function solve(Lv){
     if (++expanded > CAP || best.size > CAP*2) return { cost: null, expanded, capped: true };
     if (E.WATER_CACHE.size > 50000) E.WATER_CACHE.clear();
     const tryNext = (s2, cost, tok) => {
+      s2 = s2.root || s2; // livelli collegati: si ragiona sempre sulla coppia fuori/dentro
       const r = E.advance(s2, cost);
       if (r.end === "caught" || r.end === "dawn" || r.end === "wet") return;
       const ng = g + cost;
@@ -78,6 +79,7 @@ function solve(Lv){
       if (best.has(k2) && best.get(k2) <= ng) return;
       best.set(k2, ng); parent.set(k2, { k:key, t:tok }); heap.push([ng, s2, r.w, k2]);
     };
+    const P = s; { const c0 = s.sub && s.view==="in" ? s.sub : s; s = c0; }
     for (const dir of E.DIR_NAMES){
       const m = E.moveFor(s, w, dir);
       if (m.ok){ const s2 = E.cloneState(s); E.applyMove(s2, m, dir); tryNext(s2, m.cost, dir); }

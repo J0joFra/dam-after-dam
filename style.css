@@ -336,3 +336,8 @@ kbd{font-family:ui-monospace,Menlo,monospace;font-size:11px;border:1px solid var
 .game .coach,.touch .game .coach:not(.mini){left:max(8px,env(safe-area-inset-left,0px));right:min(250px,34vw);bottom:max(8px,env(safe-area-inset-bottom,0px));top:auto;transform:none;width:auto;max-width:none}
 .touch .game .coach.mini{right:auto}
 .season[data-season="lodge"]{--sc:#c08a52}
+
+/* lista unica di livelli: un colore per ambiente sul bordo sinistro della carta */
+.lv-card{border-left:4px solid var(--kc,transparent)}
+.lv-card[data-kind="spring"]{--kc:#7fb04a}.lv-card[data-kind="summer"]{--kc:#d9b44a}.lv-card[data-kind="autumn"]{--kc:#d0702a}
+.lv-card[data-kind="winter"]{--kc:#cfe3ef}.lv-card[data-kind="tana"]{--kc:#b07a45}
