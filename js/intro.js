@@ -121,7 +121,7 @@ function drawIntro(g,kind,ms){
     sideWolf(g, wx2, 76, 10, 1, pH<0.7?ms:0);
     if (swim){ g.strokeStyle="rgba(255,255,255,0.7)"; g.lineWidth=1.5; g.beginPath(); g.ellipse(bx2,by2+2,16,5,0,0,7); g.stroke(); }
     sideBeaver(g, bx2, by2, 9, 1, false);
-    label(g, pH<0.45 ? "Il lupo ti segue: un passo per ogni ora" : pH<0.7 ? "In acqua sei al sicuro" : "Lui ti aspetta sulla riva", 8, 8, pH<0.45 ? false : true);
+    label(g, pH<0.45 ? "Il lupo ti segue: un passo per ogni ora" : pH<0.7 ? "In acqua profonda sei al sicuro" : "Lui ti aspetta sulla riva", 8, 8, pH<0.45 ? false : true);
     return;
   }
   if (kind==="lower"){

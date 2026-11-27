@@ -131,14 +131,20 @@ function isWon(s,w){
 }
 
 // ---------- Lupi ----------
-// Il lupo cammina ovunque sulla terra asciutta (e sul ghiaccio), mai in acqua.
-// Ogni ora fa un passo lungo la strada più breve verso il castoro; se il castoro è in acqua,
-// va verso la riva più vicina a lui e lo aspetta lì. A parità di strada sceglie su, giù, sinistra, destra.
+// Il lupo cammina ovunque sulla terra asciutta e sul ghiaccio. Nell'acqua bassa (che scorre, profondità 0)
+// entra solo per attraversarla o per prendere il castoro; nell'acqua profonda mai.
+// Ogni ora fa un passo lungo la strada più breve verso il castoro; se il castoro è al sicuro
+// (acqua profonda o sotto il ghiaccio) va sulla riva asciutta più vicina e lo aspetta lì.
+// A parità di strada sceglie su, giù, sinistra, destra.
 function wolfCell(f){ return f.pos; }
-function wolfWalkable(s,w,i){ return !isBlocked(s,i) && (!w.wet[i] || frozenAt(s,i)); }
+function shallowAt(s,w,i){ return !!w.wet[i] && !frozenAt(s,i) && w.depth[i]<=0; }
+function wolfWalkable(s,w,i){ return !isBlocked(s,i) && (!w.wet[i] || frozenAt(s,i) || shallowAt(s,w,i)); }
+function wolfWaits(s,w,i){ return !isBlocked(s,i) && (!w.wet[i] || frozenAt(s,i)); }
+// Al sicuro dal lupo: in acqua profonda o sotto il ghiaccio. Nell'acqua bassa il lupo ti raggiunge.
+function beaverSafe(s,w){ var b=hereIdx(s); if (s.under) return true; return !!w.wet[b] && !frozenAt(s,b) && w.depth[b]>=1; }
 function wolfDistances(s,w){
   var N=s.W*s.H, d=new Int16Array(N).fill(-1), q=[], b=hereIdx(s);
-  var goals = inWater(s,w) ? nbrs(s,b).filter(function(n){ return wolfWalkable(s,w,n); }) : [b];
+  var goals = beaverSafe(s,w) ? nbrs(s,b).filter(function(n){ return wolfWaits(s,w,n); }) : [b];
   goals.forEach(function(g){ if (d[g]<0){ d[g]=0; q.push(g); } });
   for (var k=0;k<q.length;k++){ var c=q[k], ns=nbrs(s,c); for (var j=0;j<ns.length;j++){ var n=ns[j]; if (d[n]<0 && wolfWalkable(s,w,n)){ d[n]=d[c]+1; q.push(n); } } }
   return d;
@@ -154,7 +160,7 @@ function wolfNext(s,w,f,dmap){
 }
 function wolfStep(s,w,f,dmap){ if (f.rest>0){ f.rest--; return; } f.pos=wolfNext(s,w,f,dmap).pos; }
 function caught(s,w){
-  if (inWater(s,w)) return false;
+  if (beaverSafe(s,w)) return false;
   var b=hereIdx(s);
   for (var k=0;k<s.wolves.length;k++){ var f=s.wolves[k]; if (f.rest===0 && dist(s,wolfCell(f),b)<=1) return true; }
   return false;
@@ -163,7 +169,7 @@ function dangerCells(s,w){
   var out=new Uint8Array(s.W*s.H);
   s.wolves.forEach(function(f){
     if (f.rest>0) return;
-    var c=wolfCell(f); [c].concat(nbrs(s,c)).forEach(function(n){ if (!(w.wet[n] && !frozenAt(s,n))) out[n]=1; });
+    var c=wolfCell(f); [c].concat(nbrs(s,c)).forEach(function(n){ if (!(w.wet[n] && !frozenAt(s,n) && w.depth[n]>=1)) out[n]=1; });
   });
   return out;
 }

@@ -6,7 +6,7 @@ var Sound = (function(){
   try { var p = JSON.parse(localStorage.getItem(KEY) || "null"); if (p) prefs = Object.assign(prefs, p); } catch(e){}
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch(e){} }
 
-  var ctx=null, master, musicBus, sfxBus, ambBus, reverb, revSend, noiseBuf;
+  var ctx=null, master, musicBus, sfxBus, ambBus, revSendMusic, revSendSfx, noiseBuf;
   var unlocked=false;
 
   function init(){
@@ -18,11 +18,13 @@ var Sound = (function(){
     ambBus = ctx.createGain(); ambBus.gain.value = prefs.music ? 1 : 0; ambBus.connect(master);
     sfxBus = ctx.createGain(); sfxBus.gain.value = prefs.sfx ? 0.85 : 0; sfxBus.connect(master);
     // riverbero: risposta all'impulso generata (rumore che decade)
-    reverb = ctx.createConvolver();
+    // riverbero: risposta all'impulso generata (rumore che decade).
+    // Due catene separate, così l'eco della musica si spegne insieme alla musica e quella degli effetti con gli effetti.
     var len = ctx.sampleRate*2.4, ir = ctx.createBuffer(2,len,ctx.sampleRate);
     for (var ch=0; ch<2; ch++){ var d=ir.getChannelData(ch); for (var i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6); }
-    reverb.buffer = ir;
-    revSend = ctx.createGain(); revSend.gain.value=0.9; revSend.connect(reverb); reverb.connect(master);
+    var revM = ctx.createConvolver(), revS = ctx.createConvolver(); revM.buffer = ir; revS.buffer = ir;
+    revSendMusic = ctx.createGain(); revSendMusic.gain.value=0.9; revSendMusic.connect(revM); revM.connect(musicBus);
+    revSendSfx = ctx.createGain(); revSendSfx.gain.value=0.9; revSendSfx.connect(revS); revS.connect(sfxBus);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate*2, ctx.sampleRate);
     var nd = noiseBuf.getChannelData(0); for (var k=0;k<nd.length;k++) nd[k]=Math.random()*2-1;
     document.addEventListener("visibilitychange", function(){ if (!ctx) return; if (document.hidden) ctx.suspend(); else if (unlocked) ctx.resume(); });
@@ -53,7 +55,7 @@ var Sound = (function(){
     g.gain.setValueAtTime(peak,t+Math.max(a,dur-r)); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
     osc.connect(g);
     if (o.lp){ var f2=ctx.createBiquadFilter(); f2.type="lowpass"; f2.frequency.value=o.lp; f2.Q.value=o.q||0.7; g.connect(f2); out=f2; }
-    out.connect(o.bus||sfxBus); if (o.rev){ var sg=ctx.createGain(); sg.gain.value=o.rev; out.connect(sg); sg.connect(revSend); }
+    out.connect(o.bus||sfxBus); if (o.rev){ var sg=ctx.createGain(); sg.gain.value=o.rev; out.connect(sg); sg.connect(o.bus===musicBus?revSendMusic:revSendSfx); }
     osc.start(t); osc.stop(t+dur+0.05);
   }
   function noise(t, dur, o){
@@ -65,7 +67,7 @@ var Sound = (function(){
     var peak=o.gain==null?0.3:o.gain, a=o.attack==null?0.003:o.attack;
     g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+a); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
     src.connect(f); f.connect(g); g.connect(o.bus||sfxBus);
-    if (o.rev){ var sg=ctx.createGain(); sg.gain.value=o.rev; g.connect(sg); sg.connect(revSend); }
+    if (o.rev){ var sg=ctx.createGain(); sg.gain.value=o.rev; g.connect(sg); sg.connect(o.bus===musicBus?revSendMusic:revSendSfx); }
     src.start(t, Math.random()*1.5); src.stop(t+dur+0.05);
   }
   function rnd(a,b){ return a+Math.random()*(b-a); }
@@ -131,7 +133,7 @@ var Sound = (function(){
   }
   function degToMidi(T,deg){ var o=Math.floor(deg/T.scale.length); return T.root+12+T.scale[deg%T.scale.length]+12*o; }
   function schedule(){
-    if (!ctx || !track) return;
+    if (!ctx || !track || !prefs.music) return;
     var T=TRACKS[track], spb=60/T.bpm/2; // durata di una croma
     while (nextT < ctx.currentTime+0.2){
       var bar=Math.floor(step/8)%4, pos=step%8, ch=T.chords[bar], t=nextT;
@@ -153,7 +155,7 @@ var Sound = (function(){
   }
   function startMusic(name){
     wantedTrack=name;
-    if (!ctx || !unlocked) return;
+    if (!ctx || !unlocked || !prefs.music) return;
     if (track===name && timer) return;
     track=name; seed=(name.length*7919+Date.now())%2147483647||1; phrase=[];
     nextT=Math.max(nextT, ctx.currentTime+0.1); step=0;
@@ -176,7 +178,13 @@ var Sound = (function(){
       setTimeout(function(){ try { a.src.stop(); a.lfo.stop(); } catch(e){} }, 900);
     }
   }
-  function setMusic(on){ prefs.music=on; save(); if (ctx){ musicBus.gain.setTargetAtTime(on?0.5:0, ctx.currentTime, 0.1); ambBus.gain.setTargetAtTime(on?1:0, ctx.currentTime, 0.1); } }
+  function setMusic(on){
+    prefs.music=on; save();
+    if (!ctx) return;
+    musicBus.gain.setTargetAtTime(on?0.5:0, ctx.currentTime, 0.1); ambBus.gain.setTargetAtTime(on?1:0, ctx.currentTime, 0.1);
+    if (on){ if (wantedTrack) startMusic(wantedTrack); }
+    else { stopMusic(); setAmbience(false); }
+  }
   function setSfx(on){ prefs.sfx=on; save(); if (ctx) sfxBus.gain.setTargetAtTime(on?0.85:0, ctx.currentTime, 0.05); }
   function setDanger(on){ danger=!!on; }
 

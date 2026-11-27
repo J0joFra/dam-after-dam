@@ -33,7 +33,7 @@ var PAL = {
 };
 
 // ---------- Stato della partita ----------
-var game = { lv:0, L:null, st:null, w:null, undo:[], ended:null, modal:null, coachOff:false, coachAt:-1, hover:-1, quote:true,
+var game = { lv:0, L:null, st:null, w:null, undo:[], ended:null, modal:null, coachOff:false, coachAt:-1, hover:-1, quote:false,
   disp:null, fx:[], parts:[], amb:[], bgKey:"", splash:0, logAnim:{}, lostLogs:[] };
 
 function rnd(a,b){ return a+Math.random()*(b-a); }
@@ -196,7 +196,10 @@ function doUndo(){
   if (!game.undo.length){ say("Niente da annullare.",true); return; }
   game.st=game.undo.pop(); game.ended=null; closeModal(); Sound.play("undo"); game.hint=null; game.logAnim={}; game.lostLogs=[]; game.w=calcWater(game.st); say("Mossa annullata."); updateUI();
 }
-function stars(){ var used=game.L.hours-game.st.hours, p=game.L.par; return used<=p?3:used<=p+Math.max(3,Math.ceil(p*0.2))?2:1; }
+// 3 stelle: al massimo 2 ore in più del minimo necessario (par), per lasciare spazio al ragionamento.
+var STAR_SLACK = 2;
+function star3(){ return game.L.par + STAR_SLACK; }
+function stars(){ var used=game.L.hours-game.st.hours, p=star3(); return used<=p?3:used<=p+Math.max(3,Math.ceil(p*0.2))?2:1; }
 function win(){
   game.ended="win"; vibrate([30,40,30]); Sound.play("win",0.3); Sound.setDanger(false);
   var s=stars(), used=game.L.hours-game.st.hours, next=game.lv<LEVELS.length-1, id=game.L.id;
@@ -206,7 +209,7 @@ function win(){
     if (game.ended!=="win") return;
     openModal("end", '<h2>Tana al sicuro!</h2>'+
       '<div class="stars" aria-label="'+s+' stelle su 3">'+"★".repeat(s)+'<span class="off">'+"★".repeat(3-s)+'</span></div>'+
-      '<p>Hai usato '+used+' ore di notte. Per 3 stelle ne bastano '+game.L.par+'.</p>'+
+      '<p>Hai usato '+used+' ore di notte. Per 3 stelle ne bastano '+star3()+'.</p>'+
       '<div class="row"><button class="btn" data-do="reset">Rigioca</button><button class="btn" data-do="home">Menu</button>'+
       (next ? '<button class="action" data-do="next">Prossimo livello</button>' : '<button class="action" data-do="home">Hai finito tutti i livelli!</button>')+'</div>');
   }, reduce ? 0 : 650);
@@ -273,7 +276,7 @@ function load(n){
   $("lvName").textContent=game.L.name;
   $("goal").textContent=game.L.goal; $("fact").textContent=game.L.fact;
   $("hoursOf").textContent="su "+game.L.hours;
-  $("par").textContent="3 stelle se usi al massimo "+game.L.par+" ore.";
+  $("par").textContent="3 stelle se usi al massimo "+star3()+" ore.";
   $("btnTail").hidden=$("btnWait").hidden=!game.st.wolves.length;
   document.body.dataset.season=game.L.season;
   game.hint=null; game.splash=0; prepareHint();
@@ -304,11 +307,11 @@ function updateUI(){
   if (s.wolves.length){
     var resting=s.wolves.filter(function(f){ return f.rest>0; });
     var label=resting.length===s.wolves.length ? "Nella tana: esc"+(s.wolves.length>1?"ono":"e")+" tra "+resting[0].rest+" or"+(resting[0].rest===1?"a":"e") : "A caccia";
-    html+='<li><span class="pill wolf">'+(s.wolves.length>1?s.wolves.length+' LUPI':'LUPO')+'</span><span><b>'+label+'</b></span><span class="sub">'+(s.under?"Sei sotto il ghiaccio: al sicuro":inWater(s,w)?"Sei in acqua: al sicuro":"Sei all'asciutto: il lupo ti viene incontro")+'</span></li>';
+    html+='<li><span class="pill wolf">'+(s.wolves.length>1?s.wolves.length+' LUPI':'LUPO')+'</span><span><b>'+label+'</b></span><span class="sub">'+(s.under?"Sei sotto il ghiaccio: al sicuro":beaverSafe(s,w)?"Sei in acqua profonda: al sicuro":inWater(s,w)?"Acqua bassa: il lupo può raggiungerti":"Sei all'asciutto: il lupo ti viene incontro")+'</span></li>';
   }
   $("statusList").innerHTML=html;
   var near=false;
-  if (!game.ended && !inWater(s,w)) s.wolves.forEach(function(f){ if (f.rest===0 && dist(s,wolfCell(f),hereIdx(s))<=3) near=true; });
+  if (!game.ended && !beaverSafe(s,w)) s.wolves.forEach(function(f){ if (f.rest===0 && dist(s,wolfCell(f),hereIdx(s))<=3) near=true; });
   Sound.setDanger(near);
   var cs=coachStep(), co=$("coach");
   if (cs){
@@ -912,7 +915,7 @@ syncAudioButtons();
 $("btnReset").addEventListener("click",function(){ load(game.lv); });
 $("btnHelp").addEventListener("click",function(){ game.coachOff=false; updateUI(); showIntro(); });
 $("btnHome").addEventListener("click",function(){ closeModal(); showScreen("home"); });
-$("btnQuote").addEventListener("click",function(e){ game.quote=!game.quote; e.currentTarget.setAttribute("aria-pressed",game.quote); });
+
 $("coachX").addEventListener("click",function(){ game.coachOff=true; updateUI(); });
 $("btnPlay").addEventListener("click",function(){ goFullscreenLandscape(); var f=-1; for (var i=0;i<LEVELS.length;i++) if (!starsOf(i)){ f=i; break; } load(f<0?0:f); });
 $("lvGrid").addEventListener("click",function(e){ var b=e.target.closest("[data-lv]"); if (b){ goFullscreenLandscape(); load(+b.dataset.lv); } });

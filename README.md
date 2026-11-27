@@ -44,10 +44,11 @@ Trenta livelli: quattro stagioni, "Il grande fiume" e "La valle dei lupi". La st
 
 ### Il lupo
 
-Il lupo si muove ovunque sulla terra asciutta e sul ghiaccio, mai in acqua: per lui fiumi e
-canali sono muri. Ogni ora fa un passo lungo la strada più breve verso il castoro; se il castoro
-è in acqua, va sulla riva più vicina e lo aspetta. Se ti è accanto mentre sei all'asciutto, sei
-preso. Il colpo di coda (dall'acqua, costa 1 ora) lo rimanda nella sua tana per 3 ore. Dove c'è il lupo non si scava.
+Il lupo si muove ovunque sulla terra asciutta e sul ghiaccio. Nell'acqua bassa che scorre entra
+solo per attraversarla o per prenderti; nell'acqua profonda (laghi, stagni, canali allagati) mai.
+Ogni ora fa un passo lungo la strada più breve verso il castoro; se il castoro è al sicuro (acqua
+profonda o sotto il ghiaccio), va sulla riva asciutta più vicina e lo aspetta. Se ti è accanto e non
+sei al sicuro, sei preso. Il colpo di coda (dall'acqua, costa 1 ora) lo rimanda nella sua tana per 3 ore. Dove c'è il lupo non si scava.
 I lupi non si sovrappongono: un lupo non entra nella casella di un altro, e ognuno ha la sua tana.
 
 ### Regole dell'acqua
@@ -119,6 +120,9 @@ le ore disponibili, la soglia per le 3 stelle (`par`) e una soluzione scritta. P
 ```bash
 node tools/solve.js
 ```
+
+La soglia `par` è il minimo di ore trovato; nel gioco le 3 stelle si ottengono con al massimo
+`par + 2` ore, per lasciare spazio al ragionamento.
 
 Per ogni livello lo strumento rigioca la soluzione scritta e cerca la soluzione più breve
 possibile. Segnala livelli irrisolvibili, ore insufficienti o troppo abbondanti, e soglie da
