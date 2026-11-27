@@ -66,12 +66,13 @@ I lupi non si sovrappongono: un lupo non entra nella casella di un altro, e ognu
   (o tocca una casella vicina).
   Le azioni sono i pulsanti tondi in basso a destra: quello grande cambia disegno secondo
   cosa puoi fare (incisivi, tronchi, diga, fango, pala…); attorno ci sono la tromba per
-  battere la coda, la clessidra per aspettare e il tronco per posare.
+  battere la coda, la clessidra per aspettare, la freccia circolare per girarsi
+  (gratis, una faccia in senso orario: serve a scegliere dove costruire) e il tronco per posare.
 - **Tane:** sopra ogni tana da 1 a 3 gocce indicano la profondità richiesta; si riempiono
   di blu quando l'acqua ci arriva, diventano rosse se è troppa.
 - **Tastiera:** Q (alto-sinistra), E (alto-destra), A (sinistra), D (destra), Z (basso-sinistra),
   C (basso-destra); le frecce su/giù vanno in diagonale dal lato verso cui guardi.
-  Spazio/Invio azione, F posa, T coda, X aspetta, U annulla, R ricomincia, M musica, H suggerimento.
+  Spazio/Invio azione, F posa, V girati, T coda, X aspetta, U annulla, R ricomincia, M musica, H suggerimento.
 
 ## Aiuti
 

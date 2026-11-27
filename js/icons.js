@@ -65,6 +65,7 @@ var BTN_ART = {
        '<ellipse cx="17.6" cy="12" rx="1.6" ry="6.2" fill="#c99a2e" stroke="#fff" stroke-width="1.1"/><path d="M20.5 7.5l2-1.5M21 12h2M20.5 16.5l2 1.5" stroke="#6ec3f0" stroke-width="1.6" stroke-linecap="round"/>',
   wait:'<path d="M6 2.5h12M6 21.5h12" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M7.5 3c0 5 9 6 9 9s-9 4-9 9h9c0-5-9-6-9-9s9-4 9-9z" fill="none" stroke="#fff" stroke-width="1.6"/>'+
        '<path d="M9.5 6.5h5c-.6 1.6-2.5 2.5-2.5 4-0-1.5-1.9-2.4-2.5-4z" fill="#f2cf5f"/><path d="M8.7 19.8c.6-2.2 3.3-3.3 3.3-5 0 1.7 2.7 2.8 3.3 5z" fill="#f2cf5f"/>',
+  rotate:'<path d="M18.5 8.5A8 8 0 1 0 20 13" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M20.5 3.5v6h-6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 13l0-5" stroke="#f3c94a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="13" r="2" fill="#f3c94a"/>',
   drop:'<rect x="3" y="3" width="15" height="6" rx="3" fill="#9c6634" stroke="#fff" stroke-width="1.1"/><ellipse cx="18" cy="6" rx="2.2" ry="3" fill="#e0b47a" stroke="#fff" stroke-width="1.1"/>'+
        '<path d="M12 11v7M8.5 15l3.5 3.5 3.5-3.5" stroke="#ffd84a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M3 21.5c2-1.2 4-1.2 6 0s4 1.2 6 0 4-1.2 6 0" stroke="#6ec3f0" stroke-width="1.6" fill="none" stroke-linecap="round"/>',
   none:'<circle cx="12" cy="12" r="5" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="2"/>'

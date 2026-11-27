@@ -300,7 +300,7 @@ kbd{font-family:ui-monospace,Menlo,monospace;font-size:11px;border:1px solid var
 .game .coach{position:absolute;left:50%;bottom:10px;top:auto;transform:translateX(-50%);z-index:6}
 .touch .game .coach.mini{left:8px;bottom:10px;top:auto;transform:none}
 /* pulsanti tondi in basso a destra */
-.pads{position:absolute;right:max(10px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));width:210px;height:190px;pointer-events:none;z-index:5}
+.pads{position:absolute;right:max(10px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));width:210px;height:210px;pointer-events:none;z-index:5}
 .fb{position:absolute;border-radius:50%;pointer-events:auto;display:grid;place-items:center;padding:0;color:#fff;
   background:radial-gradient(circle at 50% 35%, rgba(78,82,74,.92), rgba(24,26,22,.92) 70%);border:4px solid var(--ring,#46c46a);
   box-shadow:0 0 0 2px rgba(0,0,0,.35), 0 0 18px -2px var(--ring,#46c46a), inset 0 2px 6px rgba(255,255,255,.12);transition:transform .08s, opacity .15s}
@@ -309,10 +309,11 @@ kbd{font-family:ui-monospace,Menlo,monospace;font-size:11px;border:1px solid var
 .fb .cost{position:absolute;bottom:6px;font-size:10px;font-weight:800;color:rgba(255,255,255,.85)}
 .fb.main{--ring:#46c46a;width:104px;height:104px;right:0;bottom:0}
 .fb.main .cost{bottom:9px;font-size:11px}
-.fb.small{width:66px;height:66px}
-.fb.tail{--ring:#3cc2d6;right:116px;bottom:4px}
-.fb.wait{--ring:#e8b43a;right:100px;bottom:96px}
-.fb.drop{--ring:#d97b3a;right:18px;bottom:116px}
+.fb.small{width:60px;height:60px}
+.fb.tail{--ring:#3cc2d6;right:140px;bottom:22px}
+.fb.wait{--ring:#e8b43a;right:124px;bottom:81px}
+.fb.rot{--ring:#b48cff;right:81px;bottom:124px}
+.fb.drop{--ring:#d97b3a;right:22px;bottom:140px}
 .fb[hidden]{display:none}
 @media (max-height:420px){ .pads{transform:scale(.86);transform-origin:bottom right} }
 .padcol,.side{display:none!important}

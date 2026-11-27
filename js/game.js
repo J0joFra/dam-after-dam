@@ -322,7 +322,7 @@ function updateUI(){
   var pa=$("padAct"); pa.innerHTML=icon(a?a.kind:"none",26); pa.classList.toggle("off",!a); pa.setAttribute("aria-label", a?a.label:"Nessuna azione");
   $("btnDrop").disabled=!dropFor(s,w).ok;
   $("btnTail").disabled=!tailFor(s,w).ok;
-  if (!$("btnTail").innerHTML){ $("btnTail").innerHTML=art("tail",36)+'<span class="cost">1h</span>'; $("btnWait").innerHTML=art("wait",34)+'<span class="cost">1h</span>'; $("btnDrop").innerHTML=art("drop",34)+'<span class="cost">0h</span>'; }
+  if (!$("btnTail").innerHTML){ $("btnTail").innerHTML=art("tail",36)+'<span class="cost">1h</span>'; $("btnWait").innerHTML=art("wait",34)+'<span class="cost">1h</span>'; $("btnDrop").innerHTML=art("drop",34); $("btnRotate").innerHTML=art("rotate",34); }
   var html="";
   s.lodges.forEach(function(lg){
     if (!lg.range) return; var st=lodgeStatus(s,w,lg);
@@ -574,6 +574,16 @@ function drawScene(view, s, w, d, t, dt, o){
         g.fillStyle="#fff"; g.fillText(pv.text,ax,by3+1);
       }
     }
+  }
+  // casella davanti al castoro: lì va l'azione (tratteggio bianco + freccetta sul lato)
+  var fi=facingIdx(s);
+  if (fi>=0 && o.action!==undefined && !s.under){
+    var fx2=CX(G,s,fi), fy2=CY(G,s,fi), pul=reduce?0.6:0.5+0.2*Math.sin(t/260);
+    g.save(); g.setLineDash([R*0.22,R*0.16]); g.lineWidth=Math.max(2,R*0.09); g.strokeStyle="rgba(255,255,255,"+pul+")";
+    hexPath(g,fx2,fy2,R*0.82); g.stroke(); g.setLineDash([]);
+    var ex=GX(G,s.bx,s.by), ey=GY(G,s.by), mx=(ex+fx2)/2, my=(ey+fy2)/2, an=Math.atan2(fy2-ey,fx2-ex);
+    g.translate(mx,my); g.rotate(an); g.fillStyle="rgba(255,255,255,"+(pul+0.2)+")";
+    g.beginPath(); g.moveTo(R*0.2,0); g.lineTo(-R*0.1,-R*0.17); g.lineTo(-R*0.1,R*0.17); g.closePath(); g.fill(); g.restore();
   }
   // castoro
   var moving=Math.hypot(tux-d.ux,tuy-d.uy)/SQ3, bpx=G.ox+d.ux*R, bpy=G.oy+d.uy*R;
@@ -964,6 +974,7 @@ document.addEventListener("keydown",function(e){
   if (map[k]){ e.preventDefault(); go(map[k]); }
   else if (k===" "||k==="enter"){ if (e.target.tagName==="BUTTON") return; e.preventDefault(); act("action"); }
   else if (k==="f") act("drop");
+  else if (k==="v") rotate();
   else if (k==="t") act("tail");
   else if (k==="x"){ if (game.st.wolves.length) act("wait"); }
   else if (k==="u"||k==="backspace"){ e.preventDefault(); doUndo(); }
@@ -986,6 +997,9 @@ $("padAct").addEventListener("pointerdown",function(e){ e.preventDefault(); act(
 $("padAct").addEventListener("click",function(e){ if (e.detail===0) act("action"); });
 $("btnAction").addEventListener("click",function(){ act("action"); });
 $("btnDrop").addEventListener("click",function(){ act("drop"); });
+// Girati di una faccia in senso orario (gratis): utile per scegliere dove costruire
+function rotate(){ var s=game.st; if (!s || game.ended || game.modal) return; var i=DIR_NAMES.indexOf(s.face); if (i<0) i=0; act("move",DIR_NAMES[(i+5)%6]); }
+$("btnRotate").addEventListener("click",rotate);
 $("btnTail").addEventListener("click",function(){ act("tail"); });
 $("btnWait").addEventListener("click",function(){ act("wait"); });
 $("btnUndo").addEventListener("click",doUndo);
