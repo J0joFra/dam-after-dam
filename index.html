@@ -29,7 +29,7 @@
     <div class="kicker">Puzzle di ingegneria fluviale</div>
     <h1>Diga<br><span>dopo</span><br>Diga</h1>
     <p>Rosicchia, costruisci, scava. Venti notti da castoro ingegnere, dalla primavera all'inverno, con il lupo sempre in agguato.</p>
-    <div class="row"><button class="action" id="btnPlay">Gioca</button></div>
+    <div class="row"><button class="action" id="btnPlay">Gioca</button><button class="btn snd big" data-audio="music" aria-label="Musica"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/><path class="x" d="M3 3l18 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>Musica</span></button><button class="btn snd big" data-audio="sfx" aria-label="Effetti sonori"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M3 3l18 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>Suoni</span></button></div>
   </div>
   <div class="lv-panel">
     <div class="head"><h2>Livelli</h2><span id="starTotal"></span></div>
@@ -43,6 +43,8 @@
     <button class="btn" id="btnHome" aria-label="Menu"><span class="ico">‹</span><span class="lbl">Menu</span></button>
     <div class="ttl"><small id="lvNum">Livello 1</small><b id="lvName">La prima diga</b></div>
     <button class="btn" id="btnHelp" aria-label="Aiuto"><span class="ico">?</span><span class="lbl">Aiuto</span></button>
+    <button class="btn snd" data-audio="music" aria-label="Musica" title="Musica (M)"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/><path class="x" d="M3 3l18 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+    <button class="btn snd" data-audio="sfx" aria-label="Effetti sonori" title="Effetti sonori"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M3 3l18 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
     <button class="btn desk-only" id="btnQuote" aria-pressed="true">Quote</button>
     <button class="btn" id="btnUndo" aria-label="Annulla"><span class="ico">↶</span><span class="lbl">Annulla</span> <kbd>Z</kbd></button>
     <button class="btn" id="btnReset" aria-label="Da capo"><span class="ico">⟲</span><span class="lbl">Da capo</span> <kbd>R</kbd></button>
@@ -88,6 +90,7 @@
 <script src="js/levels.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/intro.js"></script>
+<script src="js/audio.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

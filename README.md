@@ -37,7 +37,14 @@ Venti livelli in quattro stagioni. La stagione cambia i colori della mappa e l'a
 - **Telefono:** croce direzionale a sinistra, tasto Azione al centro. Puoi anche
   toccare una casella vicina per girarti o muoverti, e il castoro per l'azione.
 - **Tastiera:** frecce o WASD (la prima pressione gira, la seconda muove),
-  Spazio/E azione, Q posa, C coda, X aspetta, Z annulla, R ricomincia.
+  Spazio/E azione, Q posa, C coda, X aspetta, Z annulla, R ricomincia, M musica.
+
+## Audio
+
+Musica ed effetti sono generati dal browser (Web Audio API), senza file audio.
+Ogni stagione ha la sua musica, che varia un po' a ogni giro; in gioco c'è il fruscio
+dell'acqua e un battito cardiaco quando un lupo è vicino e sei all'asciutto.
+Musica e suoni si accendono e spengono separatamente (la scelta resta salvata).
 
 ## Provarlo
 
@@ -64,6 +71,7 @@ bloccata in orizzontale (vedi `manifest.webmanifest`).
 - `js/engine.js`: le regole del gioco, senza grafica.
 - `js/game.js`: disegno, animazioni e comandi.
 - `js/intro.js`: le animazioni delle schede tutorial.
+- `js/audio.js`: musica ed effetti sonori.
 - `tools/solve.js`: controlla i livelli (vedi sotto).
 - `manifest.webmanifest`, `icon.svg`: installazione come app.
 

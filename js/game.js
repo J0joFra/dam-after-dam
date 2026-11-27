@@ -46,47 +46,57 @@ function act(kind, dir){
   if (game.ended || game.modal) return;
   var s=game.st, w=game.w, cost, msg="", before={ bx:s.bx, by:s.by };
   if (kind==="move"){
-    if (s.face!==dir){ s.face=dir; updateUI(); return; }
+    if (s.face!==dir){ s.face=dir; Sound.play("turn"); updateUI(); return; }
     var m=moveFor(s,w,dir);
     if (!m.ok){ say(m.msg,true); bump(dir); return; }
-    if (s.hours<m.cost){ say("Servono "+m.cost+" ore, ne resta"+(s.hours===1?"":"no")+" "+s.hours+".",true); return; }
+    if (s.hours<m.cost){ say("Servono "+m.cost+" ore, ne resta"+(s.hours===1?"":"no")+" "+s.hours+".",true); Sound.play("bump"); return; }
+    var dragging = s.carry==="log" && m.cost===2;
     game.undo.push(cloneState(s)); applyMove(s,m,dir); cost=m.cost; msg=m.msg;
-    if (m.intoWater) splashAt(m.x,m.y,10);
+    if (m.intoWater){ splashAt(m.x,m.y,10); Sound.play("splash"); }
+    else if (m.under) Sound.play("bubble");
+    else if (frozenAt(s,m.t)) Sound.play("ice");
+    else if (w.wet[m.t]) Sound.play("swim");
+    else Sound.play(dragging?"drag":"step");
   } else if (kind==="action"){
     var a=actionFor(s,w,s.face);
-    if (!a){ say(hintFor(s,w),true); return; }
-    if (s.hours<a.cost){ say("Servono "+a.cost+" ore, ne resta"+(s.hours===1?"":"no")+" "+s.hours+".",true); return; }
+    if (!a){ say(hintFor(s,w),true); Sound.play("bump"); return; }
+    if (s.hours<a.cost){ say("Servono "+a.cost+" ore, ne resta"+(s.hours===1?"":"no")+" "+s.hours+".",true); Sound.play("bump"); return; }
     game.undo.push(cloneState(s)); msg=applyAction(s,a,s.face); cost=a.cost;
-    actionFx(a);
+    actionFx(a); Sound.play(a.kind);
+    if (a.kind==="gnaw") Sound.play("fall",0.5);
   } else if (kind==="tail"){
-    var tf=tailFor(s,w); if (!tf.ok){ say(tf.msg,true); return; }
+    var tf=tailFor(s,w); if (!tf.ok){ say(tf.msg,true); Sound.play("bump"); return; }
     if (s.hours<1){ say("Non hai più ore.",true); return; }
     game.undo.push(cloneState(s)); applyTail(s); cost=1; msg="SPLASH! I lupi scappano nella loro tana."; game.splash=performance.now();
-    splashAt(s.bx,s.by,16);
+    splashAt(s.bx,s.by,16); Sound.play("slap"); Sound.play("flee",0.4);
   } else if (kind==="wait"){
     if (s.hours<1) return;
-    game.undo.push(cloneState(s)); applyWait(s); cost=1; msg="Aspetti un'ora.";
+    game.undo.push(cloneState(s)); applyWait(s); cost=1; msg="Aspetti un'ora."; Sound.play("tick");
   } else if (kind==="drop"){
     if (!s.carry){ say("Non stai trasportando niente.",true); return; }
     var h=hereIdx(s);
     if (s.carry==="log" && s.item[h]){ say("Qui c'è già un tronco.",true); return; }
     game.undo.push(cloneState(s));
     if (s.carry==="log") s.item[h]="log";
-    msg = s.carry==="log" ? "Tronco posato." : "Il fango si sbriciola."; s.carry=null; cost=0;
+    msg = s.carry==="log" ? "Tronco posato." : "Il fango si sbriciola."; s.carry=null; cost=0; Sound.play("drop");
   }
   say(msg);
+  var wetBefore=countWet(w);
   var r=advance(s,cost); game.w=r.w;
+  var wetAfter=countWet(r.w);
+  if (wetAfter>wetBefore) Sound.play("fill",0.2); else if (wetAfter<wetBefore) Sound.play("drain",0.2);
   if (r.end==="win") win(); else if (r.end) lose(r.end);
   updateUI();
 }
+function countWet(w){ var n=0; for (var i=0;i<w.wet.length;i++) n+=w.wet[i]; return n; }
 function doUndo(){
   if (game.modal==="intro") return;
   if (!game.undo.length){ say("Niente da annullare.",true); return; }
-  game.st=game.undo.pop(); game.ended=null; closeModal(); game.w=calcWater(game.st); say("Mossa annullata."); updateUI();
+  game.st=game.undo.pop(); game.ended=null; closeModal(); Sound.play("undo"); game.w=calcWater(game.st); say("Mossa annullata."); updateUI();
 }
 function stars(){ var used=game.L.hours-game.st.hours, p=game.L.par; return used<=p?3:used<=p+Math.max(3,Math.ceil(p*0.2))?2:1; }
 function win(){
-  game.ended="win"; vibrate([30,40,30]);
+  game.ended="win"; vibrate([30,40,30]); Sound.play("win",0.3); Sound.setDanger(false);
   var s=stars(), used=game.L.hours-game.st.hours, next=game.lv<LEVELS.length-1, id=game.L.id;
   if ((progress.stars[id]||0)<s){ progress.stars[id]=s; saveProgress(); }
   game.st.lodges.forEach(function(lg){ sparkle(lg.i%game.st.W, (lg.i/game.st.W)|0, 26); });
@@ -100,7 +110,7 @@ function win(){
   }, reduce ? 0 : 650);
 }
 function lose(why){
-  game.ended=why; vibrate(why==="caught"?[60,30,60]:40);
+  game.ended=why; vibrate(why==="caught"?[60,30,60]:40); Sound.play(why==="caught"?"howl":"dawn"); Sound.setDanger(false);
   var t = why==="caught"
     ? '<h2>Preso!</h2><p>Un lupo ti ha raggiunto all\'asciutto. In acqua saresti stato al sicuro.</p>'
     : '<h2>È l\'alba</h2><p>Il sole sorge e i castori tornano nella tana. Il lavoro non è finito.</p>';
@@ -112,7 +122,7 @@ function addPart(p){ if (game.parts.length<260) game.parts.push(p); }
 function splashAt(x,y,n){ for (var k=0;k<n;k++){ var a=rnd(0,Math.PI*2), v=rnd(0.6,1.6); addPart({ x:x+0.5, y:y+0.5, vx:Math.cos(a)*v, vy:Math.sin(a)*v, life:0, max:rnd(0.35,0.6), size:rnd(0.03,0.06), color:"230,246,255", drag:3 }); } }
 function dust(x,y,col,n){ for (var k=0;k<n;k++){ var a=rnd(0,Math.PI*2), v=rnd(0.3,1.1); addPart({ x:x+0.5+rnd(-0.2,0.2), y:y+0.5+rnd(-0.2,0.2), vx:Math.cos(a)*v, vy:Math.sin(a)*v, life:0, max:rnd(0.4,0.8), size:rnd(0.03,0.07), color:col, drag:2.5 }); } }
 function sparkle(x,y,n){ for (var k=0;k<n;k++){ var a=rnd(0,Math.PI*2), v=rnd(0.5,2); addPart({ x:x+0.5, y:y+0.5, vx:Math.cos(a)*v, vy:Math.sin(a)*v-0.8, life:0, max:rnd(0.6,1.2), size:rnd(0.03,0.06), color:k%2?"255,214,120":"255,255,255", drag:1.5, glow:true }); } }
-function bump(dir){ var d=DIRS[dir]; game.disp.bump={ dx:d[0], dy:d[1], t:performance.now() }; vibrate(12); }
+function bump(dir){ var d=DIRS[dir]; game.disp.bump={ dx:d[0], dy:d[1], t:performance.now() }; vibrate(12); Sound.play("bump"); }
 function actionFx(a){
   var s=game.st, x=a.target%s.W, y=(a.target/s.W)|0;
   if (a.kind==="gnaw"){ game.fx.push({ type:"fall", x:x, y:y, dir:s.face, t0:performance.now() }); dust(x,y,"214,170,110",14); }
@@ -164,7 +174,7 @@ function load(n){
   $("par").textContent="3 stelle se usi al massimo "+game.L.par+" ore.";
   $("btnTail").hidden=$("btnWait").hidden=!game.st.wolves.length;
   document.body.dataset.season=game.L.season;
-  showScreen("game"); resize(); updateUI(); showIntro();
+  showScreen("game"); resize(); updateUI(); showIntro(); Sound.music(game.L.season);
 }
 function coachStep(){
   var c=game.L.coach; if (!c || game.coachOff || game.ended) return null;
@@ -194,6 +204,9 @@ function updateUI(){
     html+='<li><span class="pill wolf">'+(s.wolves.length>1?s.wolves.length+' LUPI':'LUPO')+'</span><span><b>'+label+'</b></span><span class="sub">'+(s.under?"Sei sotto il ghiaccio: al sicuro":inWater(s,w)?"Sei in acqua: al sicuro":"Sei all'asciutto: evita le caselle rosse")+'</span></li>';
   }
   $("statusList").innerHTML=html;
+  var near=false;
+  if (!game.ended && !inWater(s,w)) s.wolves.forEach(function(f){ if (f.rest===0 && dist(s,wolfCell(f),hereIdx(s))<=3) near=true; });
+  Sound.setDanger(near);
   var cs=coachStep(), co=$("coach");
   if (cs){
     co.hidden=false; $("coachStep").textContent="Aiuto "+(cs.k+1)+" di "+cs.n; $("coachText").textContent=cs.step.t;
@@ -605,7 +618,7 @@ function renderGrid(){
   html+='</div></div>';
   $("lvGrid").innerHTML=html;
 }
-function homeEnter(){ renderGrid(); homeResize(); document.body.dataset.season="spring"; }
+function homeEnter(){ renderGrid(); homeResize(); document.body.dataset.season="spring"; Sound.setDanger(false); Sound.music("home"); }
 function goFullscreenLandscape(){
   if (!isTouch) return;
   try {
@@ -637,7 +650,8 @@ function loop(t){
 document.addEventListener("keydown",function(e){
   if ($("game").hidden) return;
   var k=e.key.toLowerCase();
-  if (game.modal==="intro"){ if (k===" "||k==="enter"||k==="escape"){ e.preventDefault(); closeModal(); } return; }
+  if (game.modal==="intro"){ if (k===" "||k==="enter"||k==="escape"){ e.preventDefault(); closeModal(); Sound.play("start"); } return; }
+  if (k==="m"){ Sound.setMusic(!Sound.musicOn); syncAudioButtons(); return; }
   var map={ arrowup:"up", w:"up", arrowdown:"down", s:"down", arrowleft:"left", a:"left", arrowright:"right", d:"right" };
   if (map[k]){ e.preventDefault(); act("move",map[k]); }
   else if (k===" "||k==="e"||k==="enter"){ if (e.target.tagName==="BUTTON" && k!=="e") return; e.preventDefault(); act("action"); }
@@ -667,6 +681,16 @@ $("btnDrop").addEventListener("click",function(){ act("drop"); });
 $("btnTail").addEventListener("click",function(){ act("tail"); });
 $("btnWait").addEventListener("click",function(){ act("wait"); });
 $("btnUndo").addEventListener("click",doUndo);
+// Audio: si sblocca al primo tocco o tasto; due interruttori (musica, suoni) in home e nel gioco
+["pointerdown","keydown"].forEach(function(ev){ document.addEventListener(ev,function(){ Sound.unlock(); },true); });
+function syncAudioButtons(){
+  document.querySelectorAll("[data-audio=music]").forEach(function(b){ b.setAttribute("aria-pressed",Sound.musicOn); b.classList.toggle("muted",!Sound.musicOn); });
+  document.querySelectorAll("[data-audio=sfx]").forEach(function(b){ b.setAttribute("aria-pressed",Sound.sfxOn); b.classList.toggle("muted",!Sound.sfxOn); });
+}
+document.querySelectorAll("[data-audio]").forEach(function(b){
+  b.addEventListener("click",function(){ if (b.dataset.audio==="music") Sound.setMusic(!Sound.musicOn); else { Sound.setSfx(!Sound.sfxOn); Sound.play("ui"); } syncAudioButtons(); });
+});
+syncAudioButtons();
 $("btnReset").addEventListener("click",function(){ load(game.lv); });
 $("btnHelp").addEventListener("click",function(){ game.coachOff=false; updateUI(); showIntro(); });
 $("btnHome").addEventListener("click",function(){ closeModal(); showScreen("home"); });
@@ -677,7 +701,7 @@ $("lvGrid").addEventListener("click",function(e){ var b=e.target.closest("[data-
 $("modal").addEventListener("click",function(e){
   var b=e.target.closest("[data-do]"); if (!b) return;
   var d=b.dataset.do;
-  if (d==="start") closeModal();
+  if (d==="start"){ closeModal(); Sound.play("start"); }
   else if (d==="next") load(game.lv+1);
   else if (d==="reset") load(game.lv);
   else if (d==="undo") doUndo();

@@ -191,3 +191,13 @@ kbd{font-family:ui-monospace,Menlo,monospace;font-size:11px;border:1px solid var
 .intro-name{font-size:22px;font-weight:800;margin:2px 0 2px}
 #cv{cursor:pointer}
 @media (max-height:520px){.intro-name{font-size:18px}}
+
+/* interruttori audio */
+.btn.snd{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.snd .x{display:none}
+.btn.snd.muted{color:var(--muted)}
+.btn.snd.muted .x{display:inline}
+.hero .btn.snd{background:rgba(16,30,23,.72);border-color:rgba(255,255,255,.22);color:#f3f7f1;padding:10px 14px;font-size:15px;border-radius:10px}
+.hero .btn.snd.muted{color:#9fb0a4}
+.hero .row{align-items:center}
+@media (max-height:520px){.hero .btn.snd{padding:7px 10px;font-size:13px}.hero .btn.snd span{display:none}}
