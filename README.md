@@ -7,7 +7,7 @@ l'acqua al livello giusto per la tana prima dell'alba, tenendo d'occhio il lupo.
 
 ## Livelli
 
-Trenta livelli: quattro stagioni, "Il grande fiume" e "La valle dei lupi". La stagione cambia i colori della mappa e l'atmosfera
+Trentatré livelli: quattro stagioni, "Il grande fiume", "La valle dei lupi" e "La tana". La stagione cambia i colori della mappa e l'atmosfera
 (lucciole, foglie, neve).
 
 | # | Stagione | Nome | Novità |
@@ -42,6 +42,22 @@ Trenta livelli: quattro stagioni, "Il grande fiume" e "La valle dei lupi". La st
 | 28 | La valle dei lupi | Il canale di fuga | Il lupo si mette davanti al canale |
 | 29 | La valle dei lupi | Due lupi, una valle | Due lupi liberi, il fiume come muro |
 | 30 | La valle dei lupi | La valle allagata | Gran finale: due dighe a livelli diversi |
+| 31 | La tana | La stanza bagnata | Vasi comunicanti: scavare una soglia sposta l'acqua |
+| 32 | La tana | Vasi comunicanti | Tappare l'ingresso collegato allo stagno |
+| 33 | La tana | La dispensa | Rami sott'acqua, letto all'asciutto |
+
+### Dentro la tana
+
+Si gioca nelle stanze della tana. Qui l'acqua non arriva da una sorgente: ogni casella ne contiene
+una quantità e il volume totale si conserva. L'acqua collegata sta allo stesso livello (vasi
+comunicanti) e passa una soglia solo se la sua superficie è più alta. Scavare una soglia o
+smontare un tappo la fa scendere verso le stanze più basse; un tronco (diga) fa da tappo.
+Se c'è un ingresso, è collegato allo stagno fuori, che tiene fisso il livello: finché è aperto,
+tutto ciò che è collegato all'ingresso resta a quel livello.
+
+- **Letto** (trucioli chiari, bollino zZ): deve restare asciutto.
+- **Dispensa** (cerchi tratteggiati, bollino con il conto): i rami contano solo se stanno sott'acqua.
+- In una casella si possono ammucchiare più tronchi; se ne trasporta uno alla volta.
 
 ### Il lupo
 

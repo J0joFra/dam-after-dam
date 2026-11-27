@@ -119,6 +119,7 @@ var Sound = (function(){
     spring: { root:60, bpm:84, scale:[0,2,4,7,9],     chords:[[0,4,7],[9,12,16],[5,9,12],[7,11,14]], lead:"triangle", bell:false, shaker:true },
     summer: { root:55, bpm:92, scale:[0,2,4,7,9,11],  chords:[[0,4,7],[7,11,14],[9,12,16],[5,9,12]], lead:"square",   bell:false, shaker:true },
     autumn: { root:52, bpm:74, scale:[0,3,5,7,10],    chords:[[0,3,7],[8,12,15],[3,7,10],[10,14,17]], lead:"triangle", bell:false, shaker:false },
+    lodge:  { root:50, bpm:68, scale:[0,2,3,5,7,10],  chords:[[0,3,7],[5,8,12],[3,7,10],[7,10,14]], lead:"sine",     bell:true,  shaker:false },
     winter: { root:62, bpm:64, scale:[0,2,3,7,9],     chords:[[0,3,7],[5,8,12],[8,12,15],[7,10,14]], lead:"sine",     bell:true,  shaker:false }
   };
   var track=null, wantedTrack=null, timer=0, nextT=0, step=0, seed=1, danger=false, amb=null, phrase=[];

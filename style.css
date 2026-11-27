@@ -335,3 +335,4 @@ kbd{font-family:ui-monospace,Menlo,monospace;font-size:11px;border:1px solid var
 /* fumetto d'aiuto: in basso, tra il bordo sinistro e i pulsanti tondi */
 .game .coach,.touch .game .coach:not(.mini){left:max(8px,env(safe-area-inset-left,0px));right:min(250px,34vw);bottom:max(8px,env(safe-area-inset-bottom,0px));top:auto;transform:none;width:auto;max-width:none}
 .touch .game .coach.mini{right:auto}
+.season[data-season="lodge"]{--sc:#c08a52}

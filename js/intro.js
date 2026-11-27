@@ -52,6 +52,7 @@ function drawIntro(g,kind,ms){
   const sky=g.createLinearGradient(0,0,0,H); sky.addColorStop(0,"#1f3350"); sky.addColorStop(1,"#3c5a6b"); g.fillStyle=sky; g.fillRect(0,0,W,H);
   g.fillStyle="#f3eccb"; g.beginPath(); g.arc(286,22,9,0,7); g.fill();
   const base=146;
+  if (kind==="vessels" || kind==="plug" || kind==="store"){ drawInside(g,kind,ms,W,H); return; }
   if (kind==="dam" || kind==="mud" || kind==="level"){
     const p=(ms%6000)/6000, damX=232;
     let damH, wl, mud=false, step=0, lodgeBase=base;
@@ -203,3 +204,50 @@ function drawIntro(g,kind,ms){
   }
 }
 
+
+// Dentro la tana (vista di lato): terra, stanze scavate, acqua che si livella.
+function sideRoomI(g,x0,x1,top,floor){ g.fillStyle="#2a1b10"; g.beginPath(); g.roundRect(x0,top,x1-x0,floor-top,10); g.fill(); }
+function sideWaterI(g,x0,x1,lvl,floor){ if (lvl>=floor-0.5) return; g.fillStyle="#3a8cc0"; g.fillRect(x0,lvl,x1-x0,floor-lvl); g.fillStyle="rgba(255,255,255,0.35)"; g.fillRect(x0,lvl,x1-x0,2); }
+function bedding(g,x0,x1,floor){ g.strokeStyle="#d9b77a"; g.lineWidth=2; for (let k=x0+4;k<x1-4;k+=7){ g.beginPath(); g.moveTo(k,floor-2); g.lineTo(k+5,floor-7-((k*13)%5)); g.stroke(); } }
+function drawInside(g,kind,ms,W,H){
+  g.fillStyle="#5a3d24"; g.fillRect(0,0,W,H);
+  g.fillStyle="rgba(0,0,0,0.12)"; for (let k=0;k<40;k++){ g.beginPath(); g.arc((k*71)%W,(k*37)%H,2+(k%3),0,7); g.fill(); }
+  const p=(ms%7000)/7000;
+  if (kind==="vessels"){
+    // stanza del letto a sinistra (allagata), pozzo profondo a destra, soglia di terra in mezzo
+    const sill=72+48*ramp(p,0.2,0.36), lv=80+40*ramp(p,0.38,0.7), rv=155-29*ramp(p,0.38,0.7);
+    sideRoomI(g,16,130,50,120); sideRoomI(g,166,312,50,155);
+    g.fillStyle="#2a1b10"; g.fillRect(128,sill,40,120-sill+1);
+    bedding(g,20,126,120);
+    sideWaterI(g,16,130,lv,120); sideWaterI(g,166,312,rv,155);
+    if (sill<119 && lv<120) sideWaterI(g,128,168,lv,120);
+    sideBeaver(g, 110, Math.min(lv,112)-4, 9, 1, false);
+    if (p>0.2 && p<0.36 && Math.floor(ms/120)%2){ g.fillStyle="#6b4a2b"; g.beginPath(); g.arc(134,sill-4,5,0,7); g.fill(); }
+    label(g, p<0.38 ? "Letto allagato" : p<0.7 ? "L'acqua passa nel pozzo…" : "Il letto è asciutto", 8, 8, p>=0.7 ? true : p<0.38 ? false : undefined);
+    label(g, "Scava la soglia: l'acqua scende dove è più basso", 8, 32);
+    return;
+  }
+  if (kind==="plug"){
+    // a sinistra lo stagno fuori, poi la galleria d'ingresso, la sala e un pozzo vuoto
+    const plug=p>0.25, drain=ramp(p,0.5,0.8);
+    g.fillStyle="#3a8cc0"; g.fillRect(0,0,44,H); g.fillStyle="rgba(255,255,255,0.35)"; g.fillRect(0,78,44,2);
+    sideRoomI(g,40,100,112,138); sideRoomI(g,96,212,50,110); sideRoomI(g,236,312,70,155);
+    g.fillStyle="#2a1b10"; g.fillRect(70,100,30,14);
+    const hall = plug ? 78+32*drain : 78;
+    sideWaterI(g,40,100,78,138); sideWaterI(g,96,212,hall,110); sideWaterI(g,70,100,plug?hall:78,114); sideWaterI(g,236,312,155-22*drain,155);
+    if (drain>0){ g.fillStyle="#2a1b10"; g.fillRect(208,96,32,14); sideWaterI(g,208,240,Math.max(hall,96),110); }
+    if (plug){ g.fillStyle="#7a5230"; for (let y=112;y<138;y+=8){ g.beginPath(); g.roundRect(56,y,22,7,3); g.fill(); } }
+    sideBeaver(g, 160, Math.min(hall,102)-4, 9, -1, p>0.12 && p<0.25);
+    label(g, !plug ? "Ingresso aperto: lo stagno tiene piena la sala" : drain<1 ? "Tappo nella galleria…" : "Ora la sala si svuota nel pozzo", 8, 8, drain>=1 ? true : !plug ? false : undefined);
+    label(g, "Prima tappa l'ingresso, poi apri il pozzo", 8, 32);
+    return;
+  }
+  // dispensa: rami portati sott'acqua, il letto resta asciutto
+  sideRoomI(g,16,140,60,110); sideRoomI(g,170,312,70,150);
+  bedding(g,20,136,110); sideWaterI(g,170,312,104,150);
+  const n=p<0.3?0:p<0.65?1:2, carry=(p>0.1&&p<0.3)||(p>0.45&&p<0.65), ph=p<0.35?(p-0.1)/0.2:(p-0.45)/0.2, bx=carry? 100+ph*130 : 80;
+  for (let k=0;k<n;k++){ g.fillStyle="#7d4f27"; g.beginPath(); g.roundRect(220+k*10,136-k*9,52,9,4); g.fill(); g.fillStyle="#e0b47a"; g.beginPath(); g.ellipse(272+k*10,140.5-k*9,3,4.5,0,0,7); g.fill(); }
+  sideBeaver(g, bx, bx>170?112:102, 9, 1, carry);
+  label(g, "Rami nella dispensa: "+n+" di 2", 8, 8, n===2 ? true : undefined);
+  label(g, "La dispensa sta sott'acqua, il letto all'asciutto", 8, 32);
+}

@@ -29,6 +29,7 @@ var PAL = {
   spring:{ land:["#557634","#658a3a","#7aa144","#90b552","#6f8250"], bush:"rgba(28,60,22,0.45)", tree:["#2c5a28","#356b30","#418039"], deco:["#f3e26a","#f6a7c8","#ffffff"] },
   summer:{ land:["#66772f","#788b36","#8fa242","#a7b552","#7f8248"], bush:"rgba(40,58,20,0.45)", tree:["#2d5226","#3a6430","#48773a"], deco:["#d9c56a","#e8d98a"] },
   autumn:{ land:["#66632f","#787336","#8f8443","#a69652","#7f7748"], bush:"rgba(70,46,18,0.45)", tree:["#9c4318","#c46a26","#e0a33a"], deco:["#d0702a","#e2a03a","#a8461a"] },
+  lodge:{ land:["#8a6744","#957252","#a07e5c","#ab8a67","#b59674"], bush:"rgba(25,15,8,0.5)", tree:["#2c5a28","#356b30","#418039"], deco:["#a58a5c","#8c7048"] },
   winter:{ land:["#c9d4db","#d5dee4","#e1e8ed","#ebf0f4","#cfd8de"], bush:"rgba(120,140,150,0.35)", tree:["#27483a","#305744","#3a6750"], deco:["#ffffff"] }
 };
 
@@ -397,27 +398,32 @@ function buildBg(view, s, season){
   var bg=view.bg || (view.bg=document.createElement("canvas"));
   bg.width=view.cv.width; bg.height=view.cv.height;
   var g=bg.getContext("2d"); g.setTransform(view.dpr,0,0,view.dpr,0,0); g.clearRect(0,0,G.w,G.h);
-  g.fillStyle=P.land[4]; g.fillRect(0,0,G.w,G.h);
+  g.fillStyle=season==="lodge"?"#2b1c11":P.land[4]; g.fillRect(0,0,G.w,G.h);
   // bosco fuori dalla mappa
   var x0=Math.floor(-G.ox/(SQ3*R))-2, x1=Math.ceil((G.w-G.ox)/(SQ3*R))+2, y0=Math.floor(-G.oy/(1.5*R))-2, y1=Math.ceil((G.h-G.oy)/(1.5*R))+2;
   var x,y,i,q;
   for (y=y0;y<=y1;y++) for (x=x0;x<=x1;x++){
     if (x>=0&&y>=0&&x<W&&y<H) continue;
     var cx=GX(G,x,y), cy=GY(G,y), hx=((x%97)+97)%97, hy=((y%89)+89)%89;
-    hexPath(g,cx,cy,R+0.6); g.fillStyle=mix(P.land[4].length===7?P.land[4]:"#6f8250","#26341c",0.18+0.12*hash(hx,hy,5)); g.fill();
+    hexPath(g,cx,cy,R+0.6); g.fillStyle=season==="lodge"?mix("#3a271a","#1f140c",0.2+0.2*hash(hx,hy,5)):mix(P.land[4].length===7?P.land[4]:"#6f8250","#26341c",0.18+0.12*hash(hx,hy,5)); g.fill();
+    if (season==="lodge"){ drawSticks(g,cx,cy,R,hx,hy); continue; }
     g.fillStyle=P.bush; for (q=0;q<3;q++){ g.beginPath(); g.arc(cx+(hash(hx,hy,q+20)-0.5)*R*1.1, cy+(hash(hx,hy,q+30)-0.5)*R*1.1, R*(0.28+0.14*hash(hx,hy,q+33)),0,7); g.fill(); }
   }
   for (y=0;y<H;y++) for (x=0;x<W;x++){
     i=y*W+x; var h=s.h[i], cx2=GX(G,x,y), cy2=GY(G,y);
+    if (s.obj[i]==="wall"){ hexPath(g,cx2,cy2,R+0.6); g.fillStyle=mix("#3a271a","#1f140c",0.2+0.2*hash(x,y,5)); g.fill(); drawSticks(g,cx2,cy2,R,x,y); continue; }
     hexPath(g,cx2,cy2,R+0.6); g.fillStyle=P.land[Math.min(h,4)]; g.fill();
+    if (s.bed && s.bed[i]) drawBedding(g,cx2,cy2,R,x,y);
+    if (s.inside && i===s.src){ g.fillStyle="#120b06"; g.beginPath(); g.ellipse(cx2,cy2,R*0.62,R*0.5,0,0,7); g.fill(); }
     for (q=0;q<5;q++){ g.fillStyle = q%2 ? "rgba(255,255,230,0.07)" : "rgba(0,0,0,0.05)"; g.fillRect(cx2+(hash(x,y,q)-0.5)*R*1.3, cy2+(hash(x,y,q+9)-0.5)*R*1.3, 2, 2); }
     if (s.h0 && h<s.h0[i]){ hexPath(g,cx2,cy2,R*0.82); g.fillStyle="rgba(92,62,36,0.55)"; g.fill(); }
-    else if (h>=4 && (x===0||y===0||x===W-1||y===H-1)){ g.fillStyle=P.bush; for (q=0;q<3;q++){ g.beginPath(); g.arc(cx2+(hash(x,y,q+20)-0.5)*R*1.1, cy2+(hash(x,y,q+30)-0.5)*R*1.1, R*(0.24+0.12*hash(x,y,q+33)),0,7); g.fill(); } }
+    else if (h>=4 && season!=="lodge" && (x===0||y===0||x===W-1||y===H-1)){ g.fillStyle=P.bush; for (q=0;q<3;q++){ g.beginPath(); g.arc(cx2+(hash(x,y,q+20)-0.5)*R*1.1, cy2+(hash(x,y,q+30)-0.5)*R*1.1, R*(0.24+0.12*hash(x,y,q+33)),0,7); g.fill(); } }
     else if (hash(x,y,77)<0.4){
       var dx=cx2+(hash(x,y,78)-0.5)*R*1.1, dy=cy2+(hash(x,y,79)-0.5)*R*1.1;
       if (season==="spring"){ g.fillStyle=P.deco[(hash(x,y,80)*3)|0]; g.beginPath(); g.arc(dx,dy,c*0.045,0,7); g.fill(); }
       else if (season==="autumn"){ g.fillStyle=P.deco[(hash(x,y,80)*3)|0]; g.save(); g.translate(dx,dy); g.rotate(hash(x,y,81)*6); g.fillRect(-c*0.05,-c*0.025,c*0.1,c*0.05); g.restore(); }
       else if (season==="summer"){ g.strokeStyle="rgba(60,70,25,0.45)"; g.lineWidth=1; g.beginPath(); g.moveTo(dx,dy); g.lineTo(dx-c*0.04,dy-c*0.08); g.moveTo(dx,dy); g.lineTo(dx+c*0.03,dy-c*0.09); g.stroke(); }
+      else if (season==="lodge"){ g.strokeStyle="rgba(40,24,12,0.5)"; g.lineWidth=1.2; g.beginPath(); g.moveTo(dx,dy); g.quadraticCurveTo(dx+c*0.06,dy-c*0.05,dx+c*0.13,dy+c*0.02); g.stroke(); }
       else { g.fillStyle="rgba(160,185,205,0.45)"; g.fillRect(dx,dy,2,2); }
     }
   }
@@ -431,6 +437,7 @@ function buildBg(view, s, season){
       var mx=(e[0]+e[2])/2, my=(e[1]+e[3])/2, gr=g.createLinearGradient(mx,my,mx+(nx-mx)*f,my+(ny-my)*f);
       gr.addColorStop(0,"rgba(30,20,8,"+a+")"); gr.addColorStop(1,"rgba(30,20,8,0)");
       g.fillStyle=gr; g.beginPath(); g.moveTo(e[0],e[1]); g.lineTo(e[2],e[3]); g.lineTo(e[2]+(nx-mx)*f,e[3]+(ny-my)*f); g.lineTo(e[0]+(nx-mx)*f,e[1]+(ny-my)*f); g.closePath(); g.fill();
+      if (s.obj[i]==="wall" || s.obj[n]==="wall") return;
       g.strokeStyle="rgba(255,255,235,"+(season==="winter"?0.5:0.2)+")"; g.lineWidth=1.2; g.beginPath(); g.moveTo(e[0],e[1]); g.lineTo(e[2],e[3]); g.stroke();
     });
   }
@@ -447,6 +454,38 @@ function buildBg(view, s, season){
   vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,10,20,0.32)"); g.fillStyle=vg; g.fillRect(0,0,G.w,G.h);
 }
 
+// Dentro la tana: cerchi tratteggiati sulla dispensa, e un bollino su letto e dispensa (verde se a posto)
+function drawInsideGoals(g,G,s,w,t){
+  var R=G.R, c=G.c, firstBed=-1, firstK=-1, i;
+  for (i=0;i<s.W*s.H;i++){
+    if (s.bed[i] && firstBed<0) firstBed=i;
+    if (s.store[i]){ if (firstK<0) firstK=i;
+      g.save(); g.setLineDash([R*0.18,R*0.12]); g.lineWidth=Math.max(2,R*0.08); g.strokeStyle=w.wet[i]?"rgba(255,230,170,0.9)":"rgba(255,140,110,0.9)";
+      g.beginPath(); g.arc(CX(G,s,i),CY(G,s,i),R*0.62,0,7); g.stroke(); g.restore(); }
+  }
+  function badge(i,ok,text,ic){
+    var x=CX(G,s,i)-R*0.55, y=CY(G,s,i)-R*0.75, r=Math.max(10,R*0.36);
+    g.fillStyle=ok?"#2b8a4a":"#b8372a"; g.beginPath(); g.arc(x,y,r,0,7); g.fill(); g.strokeStyle="#fff"; g.lineWidth=2; g.stroke();
+    g.fillStyle="#fff"; g.font="800 "+Math.round(r*(text.length>2?0.8:1))+"px system-ui, sans-serif"; g.textAlign="center"; g.textBaseline="middle"; g.fillText(text,x,y+1);
+  }
+  if (firstBed>=0) badge(firstBed, bedsDry(s,w), "zZ");
+  if (firstK>=0 && s.storeNeed>0) badge(firstK, storeCount(s,w)>=s.storeNeed, storeCount(s,w)+"/"+s.storeNeed);
+}
+// Parete della tana: rami e fango intrecciati
+function drawSticks(g,cx,cy,R,x,y){
+  for (var q=0;q<4;q++){
+    var a=hash(x,y,q+40)*Math.PI, l=R*(0.55+0.35*hash(x,y,q+41)), ox=(hash(x,y,q+42)-0.5)*R*0.9, oy=(hash(x,y,q+43)-0.5)*R*0.9;
+    g.strokeStyle=q%2?"rgba(120,82,46,0.75)":"rgba(92,62,34,0.8)"; g.lineWidth=Math.max(2,R*0.13); g.lineCap="round";
+    g.beginPath(); g.moveTo(cx+ox-Math.cos(a)*l/2,cy+oy-Math.sin(a)*l/2); g.lineTo(cx+ox+Math.cos(a)*l/2,cy+oy+Math.sin(a)*l/2); g.stroke();
+  }
+}
+// Letto: trucioli di legno chiari
+function drawBedding(g,cx,cy,R,x,y){
+  hexPath(g,cx,cy,R*0.9); g.fillStyle="#b89660"; g.fill();
+  g.strokeStyle="#e3c98f"; g.lineWidth=Math.max(1.2,R*0.06); g.lineCap="round";
+  for (var q=0;q<9;q++){ var a=hash(x,y,q+60)*6.28, px=cx+(hash(x,y,q+61)-0.5)*R*1.2, py=cy+(hash(x,y,q+62)-0.5)*R*1.1, l=R*0.22;
+    g.beginPath(); g.moveTo(px,py); g.quadraticCurveTo(px+Math.cos(a)*l,py+Math.sin(a)*l-l*0.4,px+Math.cos(a)*l*1.6,py+Math.sin(a)*l*1.6); g.stroke(); }
+}
 function lerpK(dt,rate){ return reduce ? 1 : 1-Math.exp(-dt*rate); }
 
 function drawScene(view, s, w, d, t, dt, o){
@@ -514,6 +553,8 @@ function drawScene(view, s, w, d, t, dt, o){
     for (i=0;i<W*H;i++) if (dz[i]){ hexPath(g,CX(G,s,i),CY(G,s,i),R); g.fill(); }
     s.wolves.forEach(function(f){ var nx=wolfNext(s,w,f); if (nx && nx.pos!==f.pos){ g.save(); g.strokeStyle="rgba(255,90,70,0.9)"; g.lineWidth=2; g.setLineDash([4,3]); hexPath(g,CX(G,s,nx.pos),CY(G,s,nx.pos),R*0.8); g.stroke(); g.restore(); } });
   }
+  // ---- tana: cerchi della dispensa e stato del letto ----
+  if (s.inside) drawInsideGoals(g,G,s,w,t);
   // ---- oggetti ----
   for (i=0;i<W*H;i++){
     var ox2=i%W, oy2=(i/W)|0, ccx=CX(G,s,i), ccy=CY(G,s,i), ob=s.obj[i];
@@ -631,8 +672,16 @@ function trailPos(G,s,an,t,lost){
 // Anteprima di uno scavo: come cambia il lago dove si trova il castoro e se le tane migliorano o peggiorano.
 var previewCache={ key:"", val:null };
 function digPreview(s,w,target){
-  var key=target+"|"+s.h.join("")+"|"+s.dam.join("");
+  var key=target+"|"+s.h.join("")+"|"+s.dam.join("")+(s.inside?"|"+waterKey(s):"");
   if (previewCache.key===key) return previewCache.val;
+  if (s.inside){
+    var t2=cloneState(s); t2.h[target]--; settleInside(t2); var w3=insideWater(t2), moved=0, k;
+    for (k=0;k<s.W*s.H;k++) moved+=Math.abs(t2.wa[k]-s.wa[k]);
+    var bd=bedsDry(s,w), ad=bedsDry(t2,w3), v2=null;
+    if (bd!==ad) v2={ text: ad ? "il letto si asciuga" : "il letto si bagna", mood: ad?1:-1 };
+    else if (moved>0.01) v2={ text:"l'acqua si sposta", mood:0 };
+    previewCache={ key:key, val:v2 }; return v2;
+  }
   var s2=cloneState(s); s2.h[target]--; var w2=computeWater(s2), val=null;
   var here=hereIdx(s), before=w.wet[here]&&w.depth[here]>0 ? w.S[here] : null, after=w2.wet[here]&&w2.depth[here]>0 ? w2.S[here] : null;
   var score=function(ww){ var n=0; s.lodges.forEach(function(lg){ if (lg.range && lodgeStatus(s,ww,lg).ok) n++; }); return n; };
@@ -706,7 +755,7 @@ function drawAmbient(g,c,W,H,dt,t,season,amb){
     if (season==="winter"){ p.y+=dt*0.5*p.s; p.x+=Math.sin(t/900+p.ph)*dt*0.2; if (p.y>H){ p.y=-0.2; p.x=Math.random()*W; } g.fillStyle="rgba(255,255,255,"+(0.5+0.4*p.s)+")"; g.beginPath(); g.arc(p.x*c,p.y*c,c*0.03*p.s+0.6,0,7); g.fill(); }
     else if (season==="autumn"){ p.y+=dt*0.35*p.s; p.x+=Math.sin(t/700+p.ph)*dt*0.5; if (p.y>H){ p.y=-0.2; p.x=Math.random()*W; } g.save(); g.translate(p.x*c,p.y*c); g.rotate(t/600*p.s+p.ph); g.fillStyle=k%2?"rgba(214,120,40,0.85)":"rgba(230,170,60,0.85)"; g.fillRect(-c*0.05,-c*0.025,c*0.1,c*0.05); g.restore(); }
     else { p.x+=Math.cos(t/1300+p.ph)*dt*0.25; p.y+=Math.sin(t/1100+p.ph*1.3)*dt*0.2; if (p.x<0) p.x+=W; if (p.x>W) p.x-=W; if (p.y<0) p.y+=H; if (p.y>H) p.y-=H;
-      var gl=0.35+0.45*Math.max(0,Math.sin(t/500+p.ph*3)); g.fillStyle="rgba(255,240,150,"+gl+")"; g.beginPath(); g.arc(p.x*c,p.y*c,c*0.035+1,0,7); g.fill();
+      var gl=0.35+0.45*Math.max(0,Math.sin(t/500+p.ph*3)); if (season==="lodge") gl*=0.45; g.fillStyle="rgba(255,240,150,"+gl+")"; g.beginPath(); g.arc(p.x*c,p.y*c,c*0.035+1,0,7); g.fill();
       g.fillStyle="rgba(255,240,150,"+(gl*0.25)+")"; g.beginPath(); g.arc(p.x*c,p.y*c,c*0.1,0,7); g.fill(); }
   }
 }

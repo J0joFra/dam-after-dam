@@ -21,8 +21,10 @@ function newState(Lv){
     W:W, H:H, h:new Array(N), h0:null, dam:new Array(N).fill(0), obj:new Array(N).fill(null), item:new Array(N).fill(0),
     lodges:[], src:-1, bx:0, by:0, face:LEGACY_FACE[Lv.face]||Lv.face||"e", carry:null, hours:Lv.hours||0,
     wolves:[], flags:{ slapped:false, lost:0 }, winter:!!Lv.winter, dig:!!Lv.dig, hole:new Uint8Array(N), pond:new Uint8Array(N), frozen:null,
-    under:false, stock:0, need:Lv.stock||0
+    under:false, stock:0, need:Lv.stock||0,
+    inside:!!Lv.inside, wa:null, bed:null, store:null, storeNeed:Lv.store||0, entry:Lv.entry==null?-1:Lv.entry
   };
+  if (s.inside){ s.wa=new Float64Array(N); s.bed=new Uint8Array(N); s.store=new Uint8Array(N); s.dig=true; }
   var li = 0;
   for (var y=0;y<H;y++) for (var x=0;x<W;x++){
     var i=y*W+x, ch=Lv.o[y][x];
@@ -38,6 +40,14 @@ function newState(Lv){
     else if (ch==="l") s.item[i]=1;
     else if (ch==="O") s.hole[i]=1;
     else if (ch==="P") s.pond[i]=1;
+    else if (ch==="#") s.obj[i]="wall";
+    else if (ch==="Z") s.bed[i]=1;
+    else if (ch==="K") s.store[i]=1;
+  }
+  // dentro la tana: livello iniziale dell'acqua di ogni casella (cifra = superficie, "." = asciutto)
+  if (s.inside){
+    if (Lv.water) for (y=0;y<H;y++) for (x=0;x<W;x++){ var cw=Lv.water[y][x]; if (cw>="0" && cw<="9"){ i=y*W+x; s.wa[i]=Math.max(0, +cw - floorAt(s,i)); } }
+    settleInside(s);
   }
   s.h0 = s.h.slice();
   // lupi: { den:[x,y], at:[x,y] } (tana e posizione iniziale)
@@ -49,7 +59,7 @@ function newState(Lv){
 }
 function cloneState(s){
   var c = Object.assign({}, s);
-  c.h=s.h.slice(); c.dam=s.dam.slice(); c.obj=s.obj.slice(); c.item=s.item.slice();
+  c.h=s.h.slice(); c.dam=s.dam.slice(); c.obj=s.obj.slice(); c.item=s.item.slice(); if (s.wa) c.wa=s.wa.slice();
   c.wolves=s.wolves.map(function(f){ return { den:f.den, pos:f.pos, rest:f.rest }; });
   c.flags=Object.assign({}, s.flags);
   return c;
@@ -58,7 +68,7 @@ function stateKey(s){
   var trees=""; for (var i=0;i<s.obj.length;i++) trees += s.obj[i]==="tree" ? "1" : "0";
   var items=""; for (i=0;i<s.item.length;i++) items += s.item[i];
   return [s.bx, s.by, s.carry||"-", s.under?1:0, s.stock, s.dam.join(""), trees, items, s.dig ? s.h.join("") : "",
-    s.wolves.map(function(f){ return f.pos+","+f.rest; }).join(";")].join("|");
+    s.wolves.map(function(f){ return f.pos+","+f.rest; }).join(";"), s.wa ? waterKey(s) : ""].join("|");
 }
 
 // ---------- Geometria ----------
@@ -113,9 +123,60 @@ function computeWater(s){
   }
   return { S:S, par:par, wet:wet, depth:depth };
 }
+// ---------- Acqua dentro la tana: vasi comunicanti ----------
+// Qui l'acqua non arriva da una sorgente: ogni casella ne contiene una quantità (s.wa) e il volume si conserva.
+// Acqua collegata sta allo stesso livello; supera una soglia solo se la sua superficie è più alta.
+// L'ingresso (s.src) è collegato allo stagno fuori, che sta fermo al livello s.entry: l'acqua in più esce da lì.
+var EPSW = 1e-6;
+function floorAt(s,i){ return s.obj[i]==="wall" ? 99 : s.h[i]+s.dam[i]; }
+function surfAt(s,i){ return floorAt(s,i)+s.wa[i]; }
+function waterKey(s){ var k=""; for (var i=0;i<s.wa.length;i++) if (s.wa[i]>EPSW) k+=i+":"+Math.round(s.wa[i]*1000)+","; return k; }
+// Ricalcola dove sta l'acqua dopo un cambiamento del terreno (scavo, tappo, diga smontata).
+function settleInside(s){
+  var N=s.W*s.H, wa=s.wa, i, k, bodies=[];
+  // 1) quanta acqua c'è in ogni casella (resta dove si trova, poi si riassesta)
+  for (i=0;i<N;i++) if (wa[i]>EPSW) bodies.push({ V:wa[i], seed:i });
+  for (i=0;i<N;i++) wa[i]=0;
+  // 2) lo stagno fuori riempie tutto ciò che è collegato all'ingresso sotto il suo livello
+  var inf=new Uint8Array(N);
+  if (s.src>=0 && s.entry>=0){
+    var q=[s.src]; inf[s.src]=1;
+    while (q.length){ var c2=q.pop(); wa[c2]=Math.max(0,s.entry-floorAt(s,c2));
+      var n2=nbrs(s,c2); for (k=0;k<n2.length;k++){ var m=n2[k]; if (!inf[m] && floorAt(s,m)<s.entry){ inf[m]=1; q.push(m); } } }
+  }
+  // 3) versa di nuovo l'acqua di ogni casella, dalle più basse
+  bodies.sort(function(a,b){ return floorAt(s,a.seed)-floorAt(s,b.seed); });
+  bodies.forEach(function(b){ pourInside(s,b.seed,b.V,inf); });
+  for (i=0;i<N;i++) if (wa[i]<1e-9) wa[i]=0;
+}
+function pourInside(s,seed,V,inf){
+  var wa=s.wa, guard=0;
+  while (V>EPSW && guard++<500){
+    // la superficie d'acqua (o il pavimento asciutto) allo stesso livello del punto di partenza
+    var L=surfAt(s,seed), reg=[seed], inR={}, k, j, absorbed=false; inR[seed]=1;
+    for (k=0;k<reg.length;k++){ var ns=nbrs(s,reg[k]); for (j=0;j<ns.length;j++){ var n=ns[j];
+      if (!inR[n] && s.obj[n]!=="wall" && Math.abs(surfAt(s,n)-L)<EPSW){ inR[n]=1; reg.push(n); } } }
+    for (k=0;k<reg.length;k++) if (inf[reg[k]]) absorbed=true;
+    if (absorbed) return; // esce dall'ingresso verso lo stagno
+    var best=-1, bs=1e9;
+    for (k=0;k<reg.length;k++){ var nb=nbrs(s,reg[k]); for (j=0;j<nb.length;j++){ var m=nb[j]; if (inR[m] || s.obj[m]==="wall") continue; var sm=surfAt(s,m); if (sm<bs){ bs=sm; best=m; } } }
+    if (best<0){ for (k=0;k<reg.length;k++) wa[reg[k]]+=V/reg.length; return; }
+    if (bs<L-EPSW){ seed=best; continue; }             // trabocca verso una casella più bassa
+    var need=(bs-L)*reg.length;
+    if (V<=need+EPSW){ for (k=0;k<reg.length;k++) wa[reg[k]]+=V/reg.length; return; }
+    for (k=0;k<reg.length;k++) wa[reg[k]]+=bs-L;       // sale fino alla soglia più bassa, poi continua
+    V-=need;
+  }
+}
+function insideWater(s){
+  var N=s.W*s.H, S=new Array(N), par=new Int32Array(N).fill(-1), wet=new Uint8Array(N), depth=new Array(N);
+  for (var i=0;i<N;i++){ depth[i]=s.wa[i]; wet[i]=s.wa[i]>0.001?1:0; S[i]=floorAt(s,i)+s.wa[i]; }
+  return { S:S, par:par, wet:wet, depth:depth };
+}
 // In inverno ogni casella d'acqua è gelata, tranne i buchi.
 var WATER_CACHE = null; // il risolutore la imposta a una Map per non ricalcolare l'acqua
 function calcWater(s){
+  if (s.inside){ s.frozen=null; return insideWater(s); }
   var key = WATER_CACHE ? s.h.join("")+"/"+s.dam.join("") : null, w, fr;
   if (key && WATER_CACHE.has(key)){ var c=WATER_CACHE.get(key); w=c.w; fr=c.fr; }
   else {
@@ -138,8 +199,12 @@ function lodgeStatus(s,w,lg){
   if (lvl>r[1]) return { ok:false, lvl:lvl, need:need, text:"Camera allagata: troppa acqua" };
   return { ok:true, lvl:lvl, need:need, text:"Ingresso sommerso, camera asciutta" };
 }
+// Dentro la tana: i letti (Z) devono essere asciutti; i rami della dispensa (K) contano solo se stanno sott'acqua.
+function bedsDry(s,w){ for (var i=0;i<s.W*s.H;i++) if (s.bed[i] && w.wet[i]) return false; return true; }
+function storeCount(s,w){ var n=0; for (var i=0;i<s.W*s.H;i++) if (s.store[i] && w.wet[i]) n+=s.item[i]; return n; }
 function isWon(s,w){
   if (s.need>0 && s.stock<s.need) return false;
+  if (s.inside){ if (!bedsDry(s,w)) return false; if (s.storeNeed>0 && storeCount(s,w)<s.storeNeed) return false; }
   for (var k=0;k<s.lodges.length;k++) if (!lodgeStatus(s,w,s.lodges[k]).ok) return false;
   return true;
 }
@@ -189,7 +254,7 @@ function dangerCells(s,w){
 }
 
 // ---------- Regole delle azioni ----------
-function isBlocked(s,i){ var o=s.obj[i]; return o==="tree"||o==="lodge"||o==="mud"||o==="rock"; }
+function isBlocked(s,i){ var o=s.obj[i]; return o==="tree"||o==="lodge"||o==="mud"||o==="rock"||o==="wall"; }
 function canBuild(s,i){ return i>=0 && !s.winter && !isBlocked(s,i) && i!==s.src && s.dam[i]===0 && !s.item[i]; }
 // Si scava terra libera (anche sott'acqua, per approfondire un canale), mai sul bordo della mappa né sotto il ghiaccio.
 function canDig(s,w,i){
@@ -197,6 +262,7 @@ function canDig(s,w,i){
   var x=i%s.W, y=(i/s.W)|0;
   if (SOLVER_DIG && !SOLVER_DIG[i]) return false;
   if (s.wolves.some(function(f){ return f.pos===i; })) return false;
+  if (s.inside && s.bed[i]) return false;
   return x>0 && y>0 && x<s.W-1 && y<s.H-1 && s.h[i]>0 && !frozenAt(s,i) && !s.obj[i] && !s.item[i] && !s.dam[i] && i!==s.src;
 }
 // Solo per il risolutore: se un livello ha "solverDig", la ricerca prova a scavare solo in quelle caselle.
@@ -209,11 +275,11 @@ function actionFor(s,w,face){
   if (f>=0 && s.obj[f]==="tree") return { kind:"gnaw", cost:2, label:"Rosicchia l'albero", target:f };
   if (s.carry==="mud" && f>=0 && s.dam[f]===1) return { kind:"seal", cost:1, label:"Sigilla la diga", target:f };
   if (s.carry==="log" && canBuild(s,f)) return { kind:"build", cost:1, label:"Costruisci la diga", target:f };
-  if (!s.carry && s.item[h]>0) return { kind:"pick", cost:1, label:"Raccogli il tronco", target:h };
   if (!s.carry && f>=0 && s.item[f]>0) return { kind:"pick", cost:1, label:"Raccogli il tronco", target:f };
   if (!s.carry && f>=0 && s.obj[f]==="mud") return { kind:"mud", cost:1, label:"Prendi il fango", target:f };
   if (!s.carry && f>=0 && s.dam[f]>0) return { kind:"dismantle", cost:2, label: s.dam[f]===2 ? "Togli il fango" : "Smonta la diga", target:f };
   if (!s.carry && canDig(s,w,f)) return { kind:"dig", cost:1, label:"Scava un canale", target:f };
+  if (!s.carry && s.item[h]>0) return { kind:"pick", cost:1, label:"Raccogli il tronco", target:h };
   return null;
 }
 function hintFor(s,w){
@@ -233,7 +299,7 @@ function moveFor(s,w,dir){
   if (t<0) return { ok:false, msg:"Bordo della mappa." };
   if (isBlocked(s,t)){
     var o=s.obj[t];
-    return { ok:false, msg: o==="tree" ? "C'è un albero: rosicchialo." : o==="lodge" ? "Nella tana si entra solo da sott'acqua." : o==="rock" ? "Un masso: non si passa." : "Banco di fango: prendine un po' con Azione." };
+    return { ok:false, msg: o==="tree" ? "C'è un albero: rosicchialo." : o==="lodge" ? "Nella tana si entra solo da sott'acqua." : o==="rock" ? "Un masso: non si passa." : o==="wall" ? "Parete della tana." : "Banco di fango: prendine un po' con Azione." };
   }
   var fromWater=inWater(s,w), toUnder=false, toWater=!!w.wet[t];
   if (frozenAt(s,t)){ toUnder=fromWater; toWater=toUnder; }
@@ -257,6 +323,11 @@ function tailFor(s,w){
 
 // Applicano la mossa allo stato (che cambia). Le ore si scalano qui.
 function applyAction(s,a,face){
+  var msg=applyActionRaw(s,a,face);
+  if (s.inside && (a.kind==="build"||a.kind==="seal"||a.kind==="dismantle"||a.kind==="dig")) settleInside(s);
+  return msg;
+}
+function applyActionRaw(s,a,face){
   s.face=face||s.face; s.hours-=a.cost;
   switch (a.kind){
     case "gnaw": s.obj[a.target]="stump"; s.item[a.target]++; return "Albero abbattuto: il tronco è sul ceppo.";
