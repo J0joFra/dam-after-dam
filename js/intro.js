@@ -105,6 +105,32 @@ function drawIntro(g,kind,ms){
     label(g, "Quota 1 → 0: l'acqua entra", 8, 132);
     return;
   }
+  if (kind==="drift"){
+    // vista dall'alto: un fiume a S, il tronco posato a monte scende fino allo stagno davanti alla diga
+    var pD=(ms%6000)/6000, cs=28, ox=20, oy=30;
+    var river=[[0,0],[1,0],[2,0],[3,0],[3,1],[3,2],[4,2],[5,2],[6,2],[7,2],[8,2],[9,2]], pool=[[7,2],[8,2],[9,2]];
+    g.fillStyle="#86a248"; g.fillRect(ox-10,oy-10,cs*10+20,cs*3+20);
+    river.forEach(function(p){ var still=pool.some(function(q){ return q[0]===p[0]&&q[1]===p[1]; }); g.fillStyle=still?"#2f7fae":"#78bcd9"; g.fillRect(ox+p[0]*cs,oy+p[1]*cs,cs+0.5,cs+0.5); });
+    g.strokeStyle="rgba(255,255,255,0.7)"; g.lineWidth=1.5;
+    for (var k=0;k<river.length-4;k++){ var a2=river[k], b2=river[k+1], ph=(ms/700+k*0.3)%1; var xx=ox+(a2[0]+(b2[0]-a2[0])*ph)*cs+cs/2, yy=oy+(a2[1]+(b2[1]-a2[1])*ph)*cs+cs/2; g.beginPath(); g.moveTo(xx-3,yy); g.lineTo(xx+3,yy); g.stroke(); }
+    var damX=ox+10*cs; sideDam(g,damX-4,oy+3*cs,cs*0.9,false);
+    var path=river.slice(0,10), pos=Math.min(path.length-1, ramp(pD,0.15,0.75)*(path.length-1)), i0=Math.floor(pos), f0=pos-i0, A=path[i0], Bp=path[Math.min(path.length-1,i0+1)];
+    var lx=ox+(A[0]+(Bp[0]-A[0])*f0)*cs+cs/2, ly=oy+(A[1]+(Bp[1]-A[1])*f0)*cs+cs/2;
+    g.fillStyle="#7d4f27"; g.beginPath(); g.roundRect(lx-11,ly-4,22,8,4); g.fill(); g.fillStyle="#d0a66e"; g.beginPath(); g.ellipse(lx+10,ly,2,4,0,0,7); g.fill();
+    sideBeaver(g, ox+cs*0.5, oy-4, 7, 1, pD<0.15);
+    label(g, pD<0.15 ? "Posa il tronco nella corrente" : pD<0.8 ? "La corrente: 2 caselle all'ora" : "Si ferma nell'acqua ferma", 8, 128, pD>=0.8 ? true : undefined);
+    return;
+  }
+  if (kind==="pond"){
+    var pP=(ms%6000)/6000, cs2=30, ox2=25, oy2=40, steps=Math.floor(ramp(pP,0.1,0.8)*8.99);
+    g.fillStyle="#86a248"; g.fillRect(0,oy2-10,W,cs2*2+20);
+    for (var k2=0;k2<9;k2++){ var lily=k2>=2&&k2<=6; g.fillStyle=lily?"#2f8aa6":"#86a248"; g.fillRect(ox2+k2*cs2,oy2,cs2+0.5,cs2*2); if (lily){ g.fillStyle="#3f8f45"; g.beginPath(); g.arc(ox2+k2*cs2+10,oy2+12,7,0.4,6); g.fill(); g.beginPath(); g.arc(ox2+k2*cs2+20,oy2+42,6,2,7.5); g.fill(); } }
+    var hours=0; for (var k3=1;k3<=steps;k3++){ if (!(k3>=2&&k3<=6)) hours++; }
+    sideBeaver(g, ox2+steps*cs2+cs2/2, oy2+cs2, 9, 1, false);
+    label(g, "Ore usate: "+hours, 8, 8, steps>=2&&steps<=6 ? true : undefined);
+    label(g, "Nel laghetto muoversi costa 0 ore", 8, 128);
+    return;
+  }
   if (kind==="ice"){
     const p=(ms%7000)/7000, holeX=238;
     g.fillStyle="#eef5fa"; g.fillRect(0,64,W,14);

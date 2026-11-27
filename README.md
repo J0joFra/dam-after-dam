@@ -6,7 +6,7 @@ l'acqua al livello giusto per la tana prima dell'alba, tenendo d'occhio il lupo.
 
 ## Livelli
 
-Venti livelli in quattro stagioni. La stagione cambia i colori della mappa e l'atmosfera
+Venticinque livelli: quattro stagioni e il gruppo "Il grande fiume". La stagione cambia i colori della mappa e l'atmosfera
 (lucciole, foglie, neve).
 
 | # | Stagione | Nome | Novità |
@@ -31,6 +31,19 @@ Venti livelli in quattro stagioni. La stagione cambia i colori della mappa e l'a
 | 18 | Inverno | La dispensa lontana | Lunghe nuotate sotto il ghiaccio |
 | 19 | Inverno | Notte artica | Aspettare il momento giusto |
 | 20 | Inverno | Il disgelo | Gran finale |
+| 21 | Il grande fiume | Il fiume tortuoso | La corrente porta i tronchi a valle |
+| 22 | Il grande fiume | Laghetti | Nei laghetti muoversi costa 0 ore |
+| 23 | Il grande fiume | La rete | Senza diga il legno scivola via |
+| 24 | Il grande fiume | L'ansa del lupo | Corrente, laghetto e lupo |
+| 25 | Il grande fiume | Il grande fiume | Gran finale |
+
+### Regole dell'acqua
+
+- **Corrente:** un tronco posato dove l'acqua scorre va a valle di 2 caselle all'ora.
+  Si ferma in acqua ferma (stagni, laghetti), contro una diga o un altro tronco.
+  Se esce dalla mappa è perso. Posare (Q) non costa ore.
+- **Laghetti** (ninfee): muoversi dentro un laghetto costa 0 ore, anche con un tronco.
+  Se non passano ore, anche i lupi restano fermi.
 
 ## Comandi
 

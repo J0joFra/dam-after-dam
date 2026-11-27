@@ -79,6 +79,7 @@ function solve(Lv){
       const a = E.actionFor(s, w, dir);
       if (a){ const s2 = E.cloneState(s); E.applyAction(s2, a, dir); tryNext(s2, a.cost, M[dir].toLowerCase()); }
     }
+    if (E.dropFor(s, w).ok && s.carry==="log"){ const s2 = E.cloneState(s); E.applyDrop(s2, w); tryNext(s2, 0, "q"); }
     if (s.wolves.length){
       if (E.tailFor(s, w).ok){ const s2 = E.cloneState(s); E.applyTail(s2); tryNext(s2, 1, "c"); }
       const s3 = E.cloneState(s); E.applyWait(s3); tryNext(s3, 1, "w");

@@ -99,6 +99,9 @@ var Sound = (function(){
     howl:function(t){ tone(330,t,1.6,{ to:520, glide:0.5, type:"sawtooth", gain:0.12, lp:1300, vib:5.5, vibAmt:10, attack:0.2, release:0.8, rev:0.6 }); tone(337,t+0.05,1.5,{ to:515, glide:0.5, type:"triangle", gain:0.08, vib:5, vibAmt:9, attack:0.25, release:0.8, rev:0.6 }); },
     win:function(t){ [60,64,67,72,76,79,84].forEach(function(n,i){ tone(mtof(n),t+i*0.09,0.7,{ type:"triangle", gain:0.11, rev:0.5 }); }); [48,55,60].forEach(function(n){ tone(mtof(n),t+0.6,1.4,{ type:"sine", gain:0.12, attack:0.05, rev:0.5 }); }); },
     dawn:function(t){ [3200,3600,3000,3800].forEach(function(f,i){ tone(f,t+i*0.16,0.1,{ to:f*1.3, gain:0.05, rev:0.3 }); }); tone(mtof(57),t+0.2,1.5,{ gain:0.08, attack:0.3, rev:0.5 }); tone(mtof(53),t+0.6,1.5,{ gain:0.07, attack:0.3, rev:0.5 }); },
+    plop:function(t){ tone(420,t,0.12,{ to:180, gain:0.18 }); noise(t,0.2,{ freq:1800, to:700, q:0.8, gain:0.12, filter:"lowpass" }); for (var k=0;k<2;k++) tone(rnd(800,1200),t+0.08+k*0.05,0.05,{ to:1600, gain:0.04 }); },
+    flow:function(t){ noise(t,0.5,{ freq:900, to:1500, q:1.5, gain:0.05, attack:0.12 }); },
+    lost:function(t){ noise(t,0.9,{ freq:1500, to:400, q:0.8, gain:0.12, attack:0.05, filter:"lowpass" }); tone(500,t,0.6,{ to:200, type:"triangle", gain:0.06 }); },
     ui:function(t){ tone(880,t,0.05,{ type:"triangle", gain:0.05 }); },
     start:function(t){ [67,72].forEach(function(n,i){ tone(mtof(n),t+i*0.08,0.25,{ type:"triangle", gain:0.07, rev:0.3 }); }); }
   };

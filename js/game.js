@@ -34,7 +34,7 @@ var PAL = {
 
 // ---------- Stato della partita ----------
 var game = { lv:0, L:null, st:null, w:null, undo:[], ended:null, modal:null, coachOff:false, coachAt:-1, hover:-1, quote:true,
-  disp:null, fx:[], parts:[], amb:[], bgKey:"", splash:0 };
+  disp:null, fx:[], parts:[], amb:[], bgKey:"", splash:0, logAnim:{}, lostLogs:[] };
 
 function rnd(a,b){ return a+Math.random()*(b-a); }
 function hash(x,y,k){ var h=(x*374761393+y*668265263+k*2147483647)|0; h=Math.imul(h^(h>>>13),1274126177); return ((h^(h>>>16))>>>0)/4294967295; }
@@ -73,26 +73,38 @@ function act(kind, dir){
     if (s.hours<1) return;
     game.undo.push(cloneState(s)); applyWait(s); cost=1; msg="Aspetti un'ora."; Sound.play("tick");
   } else if (kind==="drop"){
-    if (!s.carry){ say("Non stai trasportando niente.",true); return; }
-    var h=hereIdx(s);
-    if (s.carry==="log" && s.item[h]){ say("Qui c'è già un tronco.",true); return; }
-    game.undo.push(cloneState(s));
-    if (s.carry==="log") s.item[h]="log";
-    msg = s.carry==="log" ? "Tronco posato." : "Il fango si sbriciola."; s.carry=null; cost=0; Sound.play("drop");
+    var df=dropFor(s,w); if (!df.ok){ say(df.msg,true); Sound.play("bump"); return; }
+    game.undo.push(cloneState(s)); msg=applyDrop(s,w); cost=0;
+    Sound.play(w.wet[hereIdx(s)] ? "plop" : "drop");
   }
   say(msg);
-  var wetBefore=countWet(w);
-  var r=advance(s,cost); game.w=r.w;
+  var wetBefore=countWet(w), lostBefore=s.flags.lost;
+  DRIFT_TRACE=[]; var r=advance(s,cost); game.w=r.w; logDrift(DRIFT_TRACE); DRIFT_TRACE=null;
+  if (s.flags.lost>lostBefore){ msg="Un tronco è scivolato via con la corrente."; say(msg,true); Sound.play("lost",0.3); }
   var wetAfter=countWet(r.w);
   if (wetAfter>wetBefore) Sound.play("fill",0.2); else if (wetAfter<wetBefore) Sound.play("drain",0.2);
   if (r.end==="win") win(); else if (r.end) lose(r.end);
   updateUI();
 }
+// Animazione dei tronchi trascinati dalla corrente: ogni tronco segue il suo percorso a ritroso.
+function logDrift(trace){
+  if (!trace || !trace.length) return;
+  var now=performance.now(), trails={};
+  Object.keys(game.logAnim||{}).forEach(function(k){ trails[k]=game.logAnim[k]; });
+  trace.forEach(function(m){
+    var from=m[0], to=m[1], tr=trails[from] ? trails[from].cells : [from];
+    delete trails[from];
+    if (to<0) game.lostLogs.push({ cells:tr.concat([-1]), t0:now, from:from });
+    else trails[to]={ cells:tr.concat([to]), t0:now };
+  });
+  game.logAnim=trails;
+  if (trace.length) Sound.play("flow");
+}
 function countWet(w){ var n=0; for (var i=0;i<w.wet.length;i++) n+=w.wet[i]; return n; }
 function doUndo(){
   if (game.modal==="intro") return;
   if (!game.undo.length){ say("Niente da annullare.",true); return; }
-  game.st=game.undo.pop(); game.ended=null; closeModal(); Sound.play("undo"); game.w=calcWater(game.st); say("Mossa annullata."); updateUI();
+  game.st=game.undo.pop(); game.ended=null; closeModal(); Sound.play("undo"); game.logAnim={}; game.lostLogs=[]; game.w=calcWater(game.st); say("Mossa annullata."); updateUI();
 }
 function stars(){ var used=game.L.hours-game.st.hours, p=game.L.par; return used<=p?3:used<=p+Math.max(3,Math.ceil(p*0.2))?2:1; }
 function win(){
@@ -165,7 +177,7 @@ function makeDisp(s,w){
 }
 function load(n){
   game.lv=n; game.L=LEVELS[n]; game.st=newState(game.L); game.undo=[]; game.ended=null; game.coachOff=false;
-  game.w=calcWater(game.st); game.disp=makeDisp(game.st,game.w); game.fx=[]; game.parts=[]; game.amb=[]; game.bgKey="";
+  game.w=calcWater(game.st); game.disp=makeDisp(game.st,game.w); game.fx=[]; game.parts=[]; game.amb=[]; game.bgKey=""; game.logAnim={}; game.lostLogs=[];
   closeModal(); say("");
   $("lvNum").textContent="Livello "+(n+1)+" di "+LEVELS.length;
   $("lvName").textContent=game.L.name;
@@ -225,6 +237,8 @@ function showCell(i){
   var o=s.obj[i]; var names={ tree:"albero", stump:"ceppo", lodge:"tana", mud:"banco di fango", rock:"masso" };
   if (o) p.push(names[o]);
   if (s.item[i]) p.push("tronco"); if (i===s.src) p.push("sorgente");
+  if (s.pond[i]) p.push("laghetto: muoversi qui non costa ore");
+  else if (w.wet[i] && w.depth[i]<=0 && !frozenAt(s,i) && !s.dam[i]) p.push("la corrente trascina i tronchi");
   s.wolves.forEach(function(f){ var k=f.path.indexOf(i); if (k===0) p.push("tana del lupo"); else if (k>0) p.push("sentiero del lupo"); });
   $("cellInfo").textContent=p.join(" · ");
 }
@@ -246,7 +260,7 @@ function buildBg(view, s, season){
     g.fillStyle=P.land[Math.min(h,4)]; g.fillRect(x*c,y*c,c+0.5,c+0.5);
     for (q=0;q<5;q++){ g.fillStyle = q%2 ? "rgba(255,255,230,0.07)" : "rgba(0,0,0,0.05)"; g.fillRect(x*c+hash(x,y,q)*c, y*c+hash(x,y,q+9)*c, 2, 2); }
     if (s.h0 && h<s.h0[i]){ g.fillStyle="rgba(92,62,36,0.55)"; g.fillRect(x*c+2,y*c+2,c-4,c-4); g.fillStyle="rgba(60,40,22,0.35)"; g.fillRect(x*c+4,y*c+4,c-8,3); }
-    else if (h>=4){ g.fillStyle=P.bush; for (q=0;q<3;q++){ g.beginPath(); g.arc(x*c+(0.2+0.6*hash(x,y,q+20))*c, y*c+(0.2+0.6*hash(x,y,q+30))*c, c*(0.12+0.06*hash(x,y,q+33)),0,7); g.fill(); } }
+    else if (h>=4 && (x===0||y===0||x===W-1||y===H-1)){ g.fillStyle=P.bush; for (q=0;q<3;q++){ g.beginPath(); g.arc(x*c+(0.2+0.6*hash(x,y,q+20))*c, y*c+(0.2+0.6*hash(x,y,q+30))*c, c*(0.12+0.06*hash(x,y,q+33)),0,7); g.fill(); } }
     else if (hash(x,y,77)<0.35){
       var dx=x*c+hash(x,y,78)*c*0.8+c*0.1, dy=y*c+hash(x,y,79)*c*0.8+c*0.1;
       if (season==="spring"){ g.fillStyle=P.deco[(hash(x,y,80)*3)|0]; g.beginPath(); g.arc(dx,dy,c*0.045,0,7); g.fill(); }
@@ -313,6 +327,7 @@ function drawScene(view, s, w, d, t, dt, o){
       g.beginPath(); g.moveTo(x*c+hash(x,y,1)*c,y*c); g.lineTo(x*c+c*0.5,y*c+hash(x,y,2)*c); g.lineTo(x*c+c,y*c+hash(x,y,3)*c); g.stroke();
       g.globalAlpha=1; continue;
     }
+    if (s.pond && s.pond[i]){ drawLily(g,x,y,c,t,season); g.globalAlpha=1; }
     if (s.winter){ g.globalAlpha=1; g.fillStyle="#174d78"; g.fillRect(x*c,y*c,c,c); g.strokeStyle="rgba(240,248,255,0.95)"; g.lineWidth=3; g.beginPath(); g.ellipse(x*c+c/2,y*c+c/2,c*0.42,c*0.38,0,0,7); g.stroke(); continue; }
     g.globalAlpha=Math.min(1,v)*0.55; g.strokeStyle="#e9f7ff"; g.lineWidth=1.4;
     if (w.wet[i] && w.depth[i]<=0 && w.par[i]>=0){
@@ -368,7 +383,12 @@ function drawScene(view, s, w, d, t, dt, o){
     if (s.dam[i]) drawDam(g,ccx,ccy,c,s.dam[i],x,y,w.wet[i],t);
     if (ob==="stump") drawStump(g,ccx,ccy,c,season);
     if (ob==="mud") drawMud(g,ccx,ccy,c,x,y);
-    if (s.item[i]==="log"){ var bob=w.wet[i]&&!frozenAt(s,i)&&!reduce?Math.sin(t/500+x)*c*0.03:0; drawLog(g,ccx,ccy+bob,c,w.wet[i]&&!frozenAt(s,i)); }
+    if (s.item[i]==="log"){
+      var bob=w.wet[i]&&!frozenAt(s,i)&&!reduce?Math.sin(t/500+x)*c*0.03:0, lx=ccx, ly=ccy, ang=0;
+      var an=o.logAnim && o.logAnim[i];
+      if (an){ var pp=trailPos(an,t,W,c); if (pp){ lx=pp.x; ly=pp.y; ang=pp.a; } else delete o.logAnim[i]; }
+      drawLog(g,lx,ly+bob,c,w.wet[i]&&!frozenAt(s,i),ang);
+    }
     if (ob==="tree") drawTree(g,ccx,ccy,c,x,y,P,season,t);
     if (ob==="lodge"){
       var lg=s.lodges.filter(function(l){ return l.i===i; })[0], info=null;
@@ -376,6 +396,13 @@ function drawScene(view, s, w, d, t, dt, o){
       else if (s.need>0) info={ ok:s.stock>=s.need, label:"Scorte "+s.stock+"/"+s.need };
       drawLodge(g,ccx,ccy,c,info,o.noLabels,season,t);
     }
+  }
+  // tronchi persi oltre il bordo
+  if (o.lostLogs) for (var li=o.lostLogs.length-1; li>=0; li--){
+    var lg3=o.lostLogs[li], cells=lg3.cells.slice(0,-1), last=cells[cells.length-1], prev=cells.length>1?cells[cells.length-2]:last;
+    var ext={ cells:cells.concat([last]), t0:lg3.t0 }, pq=trailPos(ext,t,W,c,true);
+    if (!pq){ o.lostLogs.splice(li,1); continue; }
+    g.save(); g.globalAlpha=pq.fade; drawLog(g,pq.x,pq.y,c,true,pq.a); g.restore();
   }
   // albero che cade
   game.fx = game.fx.filter(function(e){ return t-e.t0<600; });
@@ -431,6 +458,14 @@ function drawScene(view, s, w, d, t, dt, o){
   if (o.hover>=0){ var hx=o.hover%W, hy=(o.hover/W)|0; g.strokeStyle="rgba(255,255,255,0.6)"; g.lineWidth=1; g.strokeRect(hx*c+0.5,hy*c+0.5,c-1,c-1); }
 }
 
+// Posizione lungo un percorso di caselle: 5 caselle al secondo.
+function trailPos(an,t,W,c,lost){
+  var n=an.cells.length-1; if (n<=0) return null;
+  var p=(t-an.t0)/1000*5; if (p>=n) return lost ? null : null;
+  var k=Math.floor(p), f=p-k, a=an.cells[k], b=an.cells[k+1];
+  var ax=(a%W)*c+c/2, ay=((a/W)|0)*c+c/2, bx=(b%W)*c+c/2, by=((b/W)|0)*c+c/2;
+  return { x:ax+(bx-ax)*f, y:ay+(by-ay)*f, a:Math.atan2(by-ay,bx-ax)*0.25, fade: lost && k===n-1 ? 1-f : 1 };
+}
 function drawParticles(g,c,dt,arr){
   for (var k=arr.length-1;k>=0;k--){
     var p=arr[k]; p.life+=dt; if (p.life>=p.max){ arr.splice(k,1); continue; }
@@ -451,6 +486,15 @@ function drawAmbient(g,c,W,H,dt,t,season,amb){
     else { p.x+=Math.cos(t/1300+p.ph)*dt*0.25; p.y+=Math.sin(t/1100+p.ph*1.3)*dt*0.2; if (p.x<0) p.x+=W; if (p.x>W) p.x-=W; if (p.y<0) p.y+=H; if (p.y>H) p.y-=H;
       var gl=0.35+0.45*Math.max(0,Math.sin(t/500+p.ph*3)); g.fillStyle="rgba(255,240,150,"+gl+")"; g.beginPath(); g.arc(p.x*c,p.y*c,c*0.035+1,0,7); g.fill();
       g.fillStyle="rgba(255,240,150,"+(gl*0.25)+")"; g.beginPath(); g.arc(p.x*c,p.y*c,c*0.1,0,7); g.fill(); }
+  }
+}
+function drawLily(g,x,y,c,t,season){
+  g.globalAlpha=0.22; g.fillStyle="#7fe0c8"; g.fillRect(x*c,y*c,c+0.5,c+0.5); g.globalAlpha=1;
+  for (var q=0;q<2;q++){
+    var px=x*c+c*(0.25+0.5*hash(x,y,q+120)), py=y*c+c*(0.25+0.5*hash(x,y,q+130)), r=c*(0.12+0.05*hash(x,y,q+140)), rot=hash(x,y,q+150)*6.28+(reduce?0:Math.sin(t/2000+q+x)*0.15);
+    g.fillStyle=season==="autumn"?"#7d8a3a":"#3f8f45"; g.beginPath(); g.moveTo(px,py); g.arc(px,py,r,rot+0.35,rot+6.0); g.closePath(); g.fill();
+    g.strokeStyle="rgba(20,60,25,0.5)"; g.lineWidth=1; g.beginPath(); g.moveTo(px,py); g.lineTo(px+Math.cos(rot+3.2)*r*0.8,py+Math.sin(rot+3.2)*r*0.8); g.stroke();
+    if (hash(x,y,q+160)<0.3){ g.fillStyle=hash(x,y,q+170)<0.5?"#fbe3ef":"#fff6c8"; for (var k=0;k<5;k++){ var a=k*1.26+rot; g.beginPath(); g.ellipse(px+Math.cos(a)*r*0.25,py+Math.sin(a)*r*0.25,r*0.22,r*0.1,a,0,7); g.fill(); } g.fillStyle="#f3c94a"; g.beginPath(); g.arc(px,py,r*0.12,0,7); g.fill(); }
   }
 }
 function drawDam(g,cx,cy,c,lvl,x,y,wet,t){
@@ -478,7 +522,8 @@ function drawMud(g,cx,cy,c,x,y){
   g.fillStyle="#5c4430"; g.beginPath(); g.ellipse(cx-c*0.04,cy,c*0.34,c*0.24,0,0,7); g.fill();
   g.fillStyle="rgba(255,240,210,0.25)"; for (var q=0;q<4;q++){ g.beginPath(); g.arc(cx+(hash(x,y,q)-0.5)*c*0.5, cy+(hash(x,y,q+7)-0.5)*c*0.3, c*0.035,0,7); g.fill(); }
 }
-function drawLog(g,cx,cy,c,wet){
+function drawLog(g,cx,cy,c,wet,ang){
+  if (ang){ g.save(); g.translate(cx,cy); g.rotate(ang); drawLog(g,0,0,c,wet,0); g.restore(); return; }
   if (wet){ g.strokeStyle="rgba(230,246,255,0.5)"; g.lineWidth=1.5; g.beginPath(); g.ellipse(cx,cy,c*0.42,c*0.2,0,0,7); g.stroke(); }
   else { g.fillStyle="rgba(0,0,0,0.25)"; g.beginPath(); g.ellipse(cx+c*0.03,cy+c*0.07,c*0.36,c*0.12,0,0,7); g.fill(); }
   g.fillStyle="#7d4f27"; g.beginPath(); g.roundRect(cx-c*0.34,cy-c*0.11,c*0.68,c*0.22,c*0.1); g.fill();
@@ -610,8 +655,8 @@ function renderGrid(){
   $("starTotal").textContent = total+" / "+(LEVELS.length*3)+" ★";
   var html="", lastSeason=null;
   LEVELS.forEach(function(l,i){
-    var grp = i<5?"spring":i<10?"summer":i<15?"autumn":"winter";
-    if (grp!==lastSeason){ if (lastSeason) html+='</div></div>'; html+='<div class="season" data-season="'+grp+'"><h3>'+SEASONS[grp].name+'</h3><div class="lv-grid">'; lastSeason=grp; }
+    var G=GROUPS.filter(function(gr){ return i>=gr.from && i<=gr.to; })[0], grp=G?G.name:"";
+    if (grp!==lastSeason){ if (lastSeason) html+='</div></div>'; html+='<div class="season" data-season="'+(G?G.season:"")+'"><h3>'+grp+'</h3><div class="lv-grid">'; lastSeason=grp; }
     var s=starsOf(i);
     html+='<button class="lv-card'+(i===first?' next':'')+'" data-lv="'+i+'"><span class="n">'+(i+1)+'</span><span class="nm">'+l.name+'</span><span class="tag">'+l.tag+'</span><span class="st" aria-label="'+s+' stelle su 3">'+"★".repeat(s)+"☆".repeat(3-s)+'</span></button>';
   });
@@ -636,7 +681,7 @@ function loop(t){
       var a=(game.ended||game.modal)?null:actionFor(game.st,game.w,game.st.face);
       drawScene(view, game.st, game.w, game.disp, t, dt, {
         season:game.L.season, quote:game.quote, coachAt:game.modal?-1:game.coachAt, action:a?a.target:null, hover:game.hover,
-        splash:game.splash, fx:game.fx, amb:game.amb, night:1-Math.max(0,game.st.hours)/game.L.hours
+        splash:game.splash, fx:game.fx, amb:game.amb, logAnim:game.logAnim, lostLogs:game.lostLogs, night:1-Math.max(0,game.st.hours)/game.L.hours
       });
     } else if (!$("home").hidden){
       if (t-home.last>1100){ home.last=t; home.s.wolves.forEach(function(f){ wolfStep(home.s,home.w,f); }); }

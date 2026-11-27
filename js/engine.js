@@ -8,13 +8,13 @@ var TAIL_REST = 4; // ore in cui il lupo resta nella tana, compresa quella del c
 
 // ---------- Stato ----------
 // Caratteri della mappa oggetti:
-// T albero, L tana, B castoro, S sorgente, M fango, D diga, E diga sigillata, l tronco, O buco nel ghiaccio, R masso
+// T albero, L tana, B castoro, S sorgente, M fango, D diga, E diga sigillata, l tronco, O buco nel ghiaccio, R masso, P laghetto
 function newState(Lv){
   var H = Lv.h.length, W = Lv.h[0].length, N = W*H;
   var s = {
     W:W, H:H, h:new Array(N), h0:null, dam:new Array(N).fill(0), obj:new Array(N).fill(null), item:new Array(N).fill(null),
     lodges:[], src:-1, bx:0, by:0, face:Lv.face||"right", carry:null, hours:Lv.hours||0,
-    wolves:[], flags:{ slapped:false }, winter:!!Lv.winter, dig:!!Lv.dig, hole:new Uint8Array(N), frozen:null,
+    wolves:[], flags:{ slapped:false, lost:0 }, winter:!!Lv.winter, dig:!!Lv.dig, hole:new Uint8Array(N), pond:new Uint8Array(N), frozen:null,
     under:false, stock:0, need:Lv.stock||0
   };
   var li = 0;
@@ -31,6 +31,7 @@ function newState(Lv){
     else if (ch==="E") s.dam[i]=2;
     else if (ch==="l") s.item[i]="log";
     else if (ch==="O") s.hole[i]=1;
+    else if (ch==="P") s.pond[i]=1;
   }
   s.h0 = s.h.slice();
   (Lv.wolves||[]).forEach(function(wf){
@@ -84,10 +85,12 @@ function computeWater(s){
   var depth=new Array(N), wet=new Uint8Array(N);
   for (i=0;i<N;i++) depth[i]=S[i]-eff[i];
   if (s.src>=0){
-    var st=[s.src]; wet[s.src]=1;
+    // 1) il corso d'acqua: dalla sorgente si segue la discesa fino al bordo
+    var st=[], cc=s.src;
+    while (cc>=0 && !wet[cc]){ wet[cc]=1; st.push(cc); cc=par[cc]; }
+    // 2) i laghi: da ogni casella bagnata l'acqua si allarga alle caselle più basse della sua superficie
     while (st.length){
-      var cc=st.pop(), p=par[cc];
-      if (p>=0 && !wet[p]){ wet[p]=1; st.push(p); }
+      cc=st.pop();
       var nn=nbrs(s,cc);
       for (j=0;j<nn.length;j++){ n=nn[j]; if (!wet[n] && S[n]===S[cc] && depth[n]>0){ wet[n]=1; st.push(n); } }
     }
@@ -182,6 +185,7 @@ function hintFor(s,w){
   if (s.carry==="log" && f>=0 && s.dam[f]>0) return "Una diga di tronchi si alza solo col fango.";
   if (s.carry==="mud" && f>=0 && s.dam[f]===2) return "Questa diga è già sigillata.";
   if (s.carry==="mud") return "Girati verso una diga di tronchi.";
+  if (s.carry==="log" && floats(s,w,hereIdx(s))) return "Posa il tronco: la corrente lo porterà a valle.";
   if (s.carry==="log") return "Girati verso una casella libera.";
   return s.dig ? "Girati verso un albero o verso terra da scavare." : "Girati verso albero, tronco, fango o diga.";
 }
@@ -195,9 +199,16 @@ function moveFor(s,w,dir){
   var fromWater=inWater(s,w), toUnder=false, toWater=!!w.wet[t];
   if (frozenAt(s,t)){ toUnder=fromWater; toWater=toUnder; }
   else if (!w.wet[t] && s.under) return { ok:false, msg:"Sei sotto il ghiaccio: risali da un buco." };
-  var cost = (s.carry==="log" && !toWater) ? 2 : 1;
-  var msg = toUnder ? "Nuoti sotto il ghiaccio." : s.carry==="log" ? (toWater ? "Il tronco galleggia: 1 ora." : "Trascinarlo all'asciutto: 2 ore.") : (frozenAt(s,t) ? "Cammini sul ghiaccio: il lupo può raggiungerti." : "");
+  var lily = toWater && s.pond[t] && !frozenAt(s,t);
+  var cost = lily ? 0 : (s.carry==="log" && !toWater) ? 2 : 1;
+  var msg = lily ? "Laghetto: muoversi qui non costa ore." : toUnder ? "Nuoti sotto il ghiaccio." : s.carry==="log" ? (toWater ? "Il tronco galleggia: 1 ora." : "Trascinarlo all'asciutto: 2 ore.") : (frozenAt(s,t) ? "Cammini sul ghiaccio: il lupo può raggiungerti." : "");
   return { ok:true, cost:cost, x:x, y:y, t:t, under:toUnder, intoWater:toWater && !fromWater, msg:msg };
+}
+function dropFor(s,w){
+  if (!s.carry) return { ok:false, msg:"Non stai trasportando niente." };
+  if (s.under) return { ok:false, msg:"Sotto il ghiaccio non puoi posare niente." };
+  if (s.carry==="log" && s.item[hereIdx(s)]) return { ok:false, msg:"Qui c'è già un tronco." };
+  return { ok:true, cost:0 };
 }
 function tailFor(s,w){
   if (!s.wolves.length) return { ok:false, msg:"" };
@@ -226,6 +237,31 @@ function applyAction(s,a,face){
 function applyMove(s,m,dir){ s.face=dir; s.hours-=m.cost; s.bx=m.x; s.by=m.y; s.under=m.under; }
 function applyTail(s){ s.hours-=1; s.wolves.forEach(function(f){ f.pos=0; f.dir=1; f.rest=TAIL_REST; }); s.flags.slapped=true; }
 function applyWait(s){ s.hours-=1; }
+function applyDrop(s,w){
+  var h=hereIdx(s), was=s.carry; s.carry=null;
+  if (was!=="log") return "Il fango si sbriciola.";
+  s.item[h]="log";
+  return w && floats(s,w,h) ? "Il tronco va con la corrente." : "Tronco posato.";
+}
+
+// ---------- Tronchi che scorrono ----------
+// Un tronco in acqua che scorre (profondità 0, non gelata) va a valle di DRIFT_SPEED caselle all'ora.
+// Si ferma in acqua ferma (stagni, laghetti), contro una diga o un altro tronco; se esce dalla mappa è perso.
+var DRIFT_SPEED = 2;
+var DRIFT_TRACE = null; // il gioco la usa per animare i tronchi: [da, a] oppure [da, -1] se perso
+function floats(s,w,i){ return !!w.wet[i] && w.depth[i]<=0 && !frozenAt(s,i) && !s.dam[i]; }
+function driftStep(s,w){
+  var moved=false, done={};
+  for (var i=0;i<s.item.length;i++){
+    if (s.item[i]!=="log" || done[i] || !floats(s,w,i)) continue;
+    var n=w.par[i];
+    if (n<0){ s.item[i]=null; s.flags.lost++; moved=true; if (DRIFT_TRACE) DRIFT_TRACE.push([i,-1]); continue; }
+    if (s.dam[n] || s.item[n] || isBlocked(s,n)) continue;
+    s.item[i]=null; s.item[n]="log"; done[n]=1; moved=true;
+    if (DRIFT_TRACE) DRIFT_TRACE.push([i,n]);
+  }
+  return moved;
+}
 
 // Dopo ogni mossa: ricalcola l'acqua, controlla vittoria e lupo, fa passare le ore.
 function advance(s,cost){
@@ -233,6 +269,7 @@ function advance(s,cost){
   if (isWon(s,w)) return { w:w, end:"win" };
   if (caught(s,w)) return { w:w, end:"caught" };
   for (var k=0;k<cost;k++){
+    for (var dk=0;dk<DRIFT_SPEED;dk++) driftStep(s,w);
     for (var j=0;j<s.wolves.length;j++) wolfStep(s,w,s.wolves[j]);
     if (caught(s,w)) return { w:w, end:"caught" };
   }
@@ -241,7 +278,7 @@ function advance(s,cost){
 }
 
 // Esegue una soluzione scritta come sequenza di simboli:
-// U D L R = muovi in quella direzione · u d l r = azione guardando in quella direzione · c = coda · w = aspetta
+// U D L R = muovi in quella direzione · u d l r = azione guardando in quella direzione · c = coda · w = aspetta · q = posa
 function replay(Lv, tokens){
   var s=newState(Lv), w=calcWater(s), end=null, M={U:"up",D:"down",L:"left",R:"right",u:"up",d:"down",l:"left",r:"right"};
   var list = Array.isArray(tokens) ? tokens : tokens.trim().split(/\s+/);
@@ -249,6 +286,7 @@ function replay(Lv, tokens){
     var t=list[k], cost;
     if (t==="c"){ if (!tailFor(s,w).ok) return { ok:false, at:k, why:"coda impossibile" }; applyTail(s); cost=1; }
     else if (t==="w"){ applyWait(s); cost=1; }
+    else if (t==="q"){ if (!dropFor(s,w).ok) return { ok:false, at:k, why:"posa impossibile" }; applyDrop(s,w); cost=0; }
     else if (t===t.toUpperCase()){ var m=moveFor(s,w,M[t]); if (!m.ok) return { ok:false, at:k, why:m.msg }; applyMove(s,m,M[t]); cost=m.cost; }
     else { var a=actionFor(s,w,M[t]); if (!a) return { ok:false, at:k, why:"nessuna azione" }; applyAction(s,a,M[t]); cost=a.cost; }
     var r=advance(s,cost); w=r.w; end=r.end;

@@ -1,9 +1,9 @@
 /* Diga dopo Diga — livelli.
    h: quote del terreno (una cifra per casella).
-   o: oggetti. T albero, L tana, B castoro, S sorgente, M fango, D diga, E diga sigillata, l tronco, O buco nel ghiaccio, R masso.
+   o: oggetti. T albero, L tana, B castoro, S sorgente, M fango, D diga, E diga sigillata, l tronco, O buco nel ghiaccio, R masso, P laghetto.
    ranges: per ogni tana (in ordine di lettura) il livello d'acqua accettato [min,max], oppure null se non conta.
    stock: tronchi da portare nella tana. wolves: sentieri dei lupi (il primo punto è la loro tana).
-   solution: una soluzione valida (U D L R muovi, u d l r azione in quella direzione, c coda, w aspetta).
+   solution: una soluzione valida (U D L R muovi, u d l r azione in quella direzione, c coda, w aspetta, q posa).
    Controlla sempre con:  node tools/solve.js */
 "use strict";
 
@@ -19,6 +19,15 @@ var SEASONS = {
   autumn: { name:"Autunno" },
   winter: { name:"Inverno" }
 };
+
+// Gruppi della schermata dei livelli
+var GROUPS = [
+  { name:"Primavera", season:"spring", from:0, to:4 },
+  { name:"Estate", season:"summer", from:5, to:9 },
+  { name:"Autunno", season:"autumn", from:10, to:14 },
+  { name:"Inverno", season:"winter", from:15, to:19 },
+  { name:"Il grande fiume", season:"river", from:20, to:24 }
+];
 
 var LEVELS = [
   {
@@ -54,14 +63,14 @@ var LEVELS = [
     ]
   },
   {
-    id:"galleggia", season:"spring", name:"Il legno galleggia", tag:"Galleggiare", hours:29, par:22, face:"down",
+    id:"galleggia", season:"spring", name:"Il legno galleggia", tag:"Galleggiare", hours:27, par:20, face:"down",
     intro:{ kind:"float", title:"Novità: il legno galleggia", text:"Sulla terra trascinare un tronco costa 2 ore per passo. In acqua il tronco galleggia e costa 1 ora. Porta i tronchi in acqua il prima possibile e trasportali a nuoto." },
     goal:"Il ruscello è largo due caselle, quindi servono due dighe. Entra in acqua con i tronchi e trasportali nuotando.",
     fact:"Sulla terraferma il castoro è lento e goffo, in acqua è agilissimo. Per questo trasporta il legno a nuoto, e a volte scava canali apposta per farlo galleggiare fino al cantiere.",
     h:["4444444444444","4333333333334","4333333303334","0000000000000","4000000000000","4333333333334","4333333333334","4444444444444"],
     o:[".............","..B..........","..TT....L....","S............",".............",".............",".............","............."],
     ranges:[[1,2]],
-    solution:"d D u D R R r L u u D R R R r U l R r",
+    solution:"d D D u R D q U u u R R R R r D u r",
     coach:[
       { t:"Rosicchia l'albero e raccogli il tronco.", at:function(s){ return X(s,2,2); }, done:function(s){ return s.carry==="log"||damCount(s)>0; } },
       { t:"Entra subito in acqua: nuotando il tronco costa 1 ora per casella invece di 2.", at:function(s){ return X(s,2,3); }, done:function(s,w){ return (s.carry==="log"&&w.wet[X(s,s.bx,s.by)])||damCount(s)>0; } },
@@ -282,5 +291,58 @@ var LEVELS = [
       { path:[[1,6],[1,5],[2,5],[3,5],[4,5],[5,5],[6,5],[7,5],[8,5],[9,5],[10,5]], start:6, dir:1 }
     ],
     solution:"c L D d U R R R R R R d U U l l L L L L L L L l R R R R R u u L L L L L l"
+  },
+  {
+    id:"fiume", season:"spring", name:"Il fiume tortuoso", tag:"La corrente", hours:42, par:32, face:"up", stock:2,
+    intro:{ kind:"drift", title:"Novità: la corrente", text:"Se posi un tronco dove l'acqua scorre, la corrente lo porta a valle: due caselle ogni ora. Si ferma solo in acqua ferma, come lo stagno dietro una diga. Posare non costa ore." },
+    goal:"Porta 2 tronchi nella tana, nello stagno in fondo al fiume. Gli alberi sono a monte: lascia che sia la corrente a portare il legno.",
+    fact:"I castori sfruttano la corrente: tagliano i rami a monte e li lasciano scendere fino alla diga, dove l'acqua ferma li trattiene.",
+    h:["6666666666666","3333355555556","6555255555556","6555222115556","6555555515056","6555555500006","6555555555516","6666666666616"],
+    o:[".............","S............",".T.T.........",".............",".........BL..",".............",".............","............."],
+    ranges:[null],
+    solution:"L L L L U L U l l q L L l l R R D R R R R D D R R u L l R u"
+  },
+  {
+    id:"laghetti", season:"summer", name:"Laghetti", tag:"Le ninfee", hours:18, par:13, face:"up", stock:2,
+    intro:{ kind:"pond", title:"Novità: i laghetti", text:"Nei laghetti con le ninfee l'acqua è calma e si nuota senza fatica: muoversi lì non costa ore. E se non passano le ore, anche il lupo resta fermo." },
+    goal:"Porta 2 tronchi nella tana in mezzo al laghetto. Gli alberi sono sulla riva nord, lungo il sentiero del lupo.",
+    fact:"Le ninfee crescono nell'acqua calma degli stagni dei castori. Le loro radici sono uno dei cibi preferiti dei castori in estate.",
+    h:["4444444444444","4222222222224","4222222222224","4200000000024","1100000000011","4200000000024","4222222222224","4222222222224","4444444444444"],
+    o:[".............",".....T...T...",".............","..PPPPPPPPP..","S.PLPPPPPPP..","..PPPPPPPPP..",".............","......B......","............."],
+    ranges:[null],
+    wolves:[{ path:[[11,1],[11,2],[10,2],[9,2],[8,2],[7,2],[6,2],[5,2],[4,2],[3,2],[2,2],[1,2]], start:4, dir:1 }],
+    solution:"U U L U U c U u u D L D l R R R R R U c U u u D D L L L L L l"
+  },
+  {
+    id:"rete", season:"autumn", name:"La rete", tag:"Fermare il legno", hours:62, par:52, face:"up", stock:2,
+    intro:{ kind:null, title:"Sfida: fermare il legno", text:"Senza una diga, un tronco lasciato nel fiume scivola via oltre il bordo della mappa. Prima costruisci la diga: poi la corrente porterà il legno dritto fino a lei." },
+    goal:"La tana vuole acqua a livello 1 e 2 tronchi nella dispensa. Servono tre tronchi: uno per la diga, due per le scorte.",
+    fact:"Una diga di castori funziona anche da rete: trattiene rami, foglie e sedimenti che la corrente porterebbe via, e intorno nasce uno stagno pieno di vita.",
+    h:["5555555555555","5444444444445","5441111144445","5441444040445","5442444000000","5442444444445","2222444444445","5555555555555"],
+    o:[".............","......T......",".............","....T....L...",".....B.......","..T..........","S............","............."],
+    ranges:[[1,1]],
+    solution:"U l l U R R D D R R R r L L L U U L u u q L L L D D D l l q U U U R R R R r D D R R u L L U u D R R u"
+  },
+  {
+    id:"ansa", season:"summer", name:"L'ansa del lupo", tag:"Corrente e lupo", hours:18, par:13, face:"up", stock:2,
+    intro:{ kind:null, title:"Sfida: l'ansa", text:"Il fiume gira intorno a una penisola dove pattuglia il lupo, e finisce in un laghetto. Lascia lavorare la corrente e muoviti dove costa meno." },
+    goal:"Porta 2 tronchi nella tana nel laghetto. Gli alberi sono sulla penisola del lupo.",
+    fact:"Nelle anse dei fiumi la corrente rallenta: è lì che i castori costruiscono più volentieri, perché la diga regge meglio.",
+    h:["5555555555555","5333333333335","2222222222335","5333333331335","5333333331335","5330000000335","1110000000335","5333333333335","5555555555555"],
+    o:[".............",".............","S............","......T......","..T..........","...PPPPPPP...","...PLPPPPP...",".......B.....","............."],
+    ranges:[null],
+    wolves:[{ path:[[8,4],[7,4],[6,4],[5,4],[4,4],[3,4]], start:2, dir:1 }],
+    solution:"U U L c U u D L L L L u u R R R D l R U c U u D D L l"
+  },
+  {
+    id:"grande-fiume", season:"spring", name:"Il grande fiume", tag:"Gran finale", hours:68, par:55, face:"up", stock:2,
+    intro:{ kind:null, title:"Gran finale: il grande fiume", text:"Un fiume lungo e tortuoso, un laghetto, il fango sulla riva del lupo. Usa tutto quello che hai imparato." },
+    goal:"La tana vuole acqua a livello 2 e 2 tronchi nella dispensa. Costruisci e sigilla una diga a valle della tana, poi fai arrivare il legno con la corrente.",
+    fact:"Le dighe dei castori rallentano i fiumi, alzano le falde e creano zone umide. In alcuni paesi i castori sono stati reintrodotti apposta per proteggere i fiumi dalla siccità e dalle piene.",
+    h:["666666666666666","333333355555556","655555251115556","652222211115556","651555555550556","651111111000056","655555555555056","655555555555056","666666666666066"],
+    o:["...............","S..............","...T....PPPT...","........PPP....","....T...B..L...","...............","...............","......M........","..............."],
+    ranges:[[2,2]],
+    wolves:[{ path:[[10,6],[9,6],[8,6],[7,6],[6,6],[5,6],[4,6],[3,6],[2,6],[1,6]], start:5, dir:1 }],
+    solution:"U R R U r r D L L D D R R R r L L L L L L L u u q L L U U R u u q L D D R R R R c D d U R R R R R r L l R u L L l R R u"
   }
 ];
