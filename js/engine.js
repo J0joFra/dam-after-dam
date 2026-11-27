@@ -16,19 +16,20 @@ var TAIL_REST = 4; // ore in cui il lupo resta nella tana, compresa quella del c
 // Caratteri della mappa oggetti:
 // T albero, L tana, B castoro, S sorgente, M fango, D diga, E diga sigillata, l tronco, O buco nel ghiaccio, R masso, P laghetto
 function newState(Lv){
-  var H = Lv.h.length, W = Lv.h[0].length, N = W*H;
+  var H = Lv.o.length, W = Lv.o[0].length, N = W*H;
   var s = {
     W:W, H:H, h:new Array(N), h0:null, dam:new Array(N).fill(0), obj:new Array(N).fill(null), item:new Array(N).fill(0),
     lodges:[], src:-1, bx:0, by:0, face:LEGACY_FACE[Lv.face]||Lv.face||"e", carry:null, hours:Lv.hours||0,
     wolves:[], flags:{ slapped:false, lost:0 }, winter:!!Lv.winter, dig:!!Lv.dig, hole:new Uint8Array(N), pond:new Uint8Array(N), frozen:null,
     under:false, stock:0, need:Lv.stock||0,
-    inside:!!Lv.inside, wa:null, bed:null, store:null, storeNeed:Lv.store||0, entry:Lv.entry==null?-1:Lv.entry
+    inside:!!Lv.inside, wa:null, bed:null, store:null, pantry:null, veg:null, kit:null,
+    storeNeed:Lv.store||0, vegNeed:Lv.veg||0, kits:0, inflow:Lv.inflow||0, flood:Lv.flood||0
   };
-  if (s.inside){ s.wa=new Float64Array(N); s.bed=new Uint8Array(N); s.store=new Uint8Array(N); s.dig=true; }
+  if (s.inside){ s.wa=new Float64Array(N); s.bed=new Uint8Array(N); s.store=new Uint8Array(N); s.pantry=new Uint8Array(N); s.veg=new Uint8Array(N); s.kit=new Uint8Array(N); s.dig=true; }
   var li = 0;
   for (var y=0;y<H;y++) for (var x=0;x<W;x++){
     var i=y*W+x, ch=Lv.o[y][x];
-    s.h[i] = +Lv.h[y][x];
+    s.h[i] = Lv.h ? +Lv.h[y][x] : H-1-y; // dentro la tana (vista in sezione) la quota è la riga, dal basso
     if (ch==="T") s.obj[i]="tree";
     else if (ch==="L"){ s.obj[i]="lodge"; var r=(Lv.ranges||[])[li++]; s.lodges.push({ i:i, range:r||null }); }
     else if (ch==="B"){ s.bx=x; s.by=y; }
@@ -41,13 +42,17 @@ function newState(Lv){
     else if (ch==="O") s.hole[i]=1;
     else if (ch==="P") s.pond[i]=1;
     else if (ch==="#") s.obj[i]="wall";
+    else if (ch==="%") s.obj[i]="earth";
     else if (ch==="Z") s.bed[i]=1;
     else if (ch==="K") s.store[i]=1;
+    else if (ch==="G") s.pantry[i]=1;
+    else if (ch==="v") s.veg[i]=1;
+    else if (ch==="k"){ s.kit[i]=1; s.kits++; }
   }
-  // dentro la tana: livello iniziale dell'acqua di ogni casella (cifra = superficie, "." = asciutto)
+  // dentro la tana: "~" casella piena d'acqua, "-" mezza
   if (s.inside){
-    if (Lv.water) for (y=0;y<H;y++) for (x=0;x<W;x++){ var cw=Lv.water[y][x]; if (cw>="0" && cw<="9"){ i=y*W+x; s.wa[i]=Math.max(0, +cw - floorAt(s,i)); } }
-    settleInside(s);
+    if (Lv.water) for (y=0;y<H;y++) for (x=0;x<W;x++){ var cw=(Lv.water[y]||"")[x]; i=y*W+x; if (cw==="~") s.wa[i]=1; else if (cw==="-") s.wa[i]=0.5; }
+    settleInside(s); gravityInside(s);
   }
   s.h0 = s.h.slice();
   // lupi: { den:[x,y], at:[x,y] } (tana e posizione iniziale)
@@ -59,7 +64,7 @@ function newState(Lv){
 }
 function cloneState(s){
   var c = Object.assign({}, s);
-  c.h=s.h.slice(); c.dam=s.dam.slice(); c.obj=s.obj.slice(); c.item=s.item.slice(); if (s.wa) c.wa=s.wa.slice();
+  c.h=s.h.slice(); c.dam=s.dam.slice(); c.obj=s.obj.slice(); c.item=s.item.slice(); if (s.wa){ c.wa=s.wa.slice(); c.veg=s.veg.slice(); c.kit=s.kit.slice(); }
   c.wolves=s.wolves.map(function(f){ return { den:f.den, pos:f.pos, rest:f.rest }; });
   c.flags=Object.assign({}, s.flags);
   return c;
@@ -68,7 +73,7 @@ function stateKey(s){
   var trees=""; for (var i=0;i<s.obj.length;i++) trees += s.obj[i]==="tree" ? "1" : "0";
   var items=""; for (i=0;i<s.item.length;i++) items += s.item[i];
   return [s.bx, s.by, s.carry||"-", s.under?1:0, s.stock, s.dam.join(""), trees, items, s.dig ? s.h.join("") : "",
-    s.wolves.map(function(f){ return f.pos+","+f.rest; }).join(";"), s.wa ? waterKey(s) : ""].join("|");
+    s.wolves.map(function(f){ return f.pos+","+f.rest; }).join(";"), s.wa ? waterKey(s)+"/"+s.obj.map(function(o){ return o==="earth"?1:0; }).join("")+"/"+s.veg.join("")+"/"+s.kit.join("")+"/"+s.flood : ""].join("|");
 }
 
 // ---------- Geometria ----------
@@ -123,56 +128,92 @@ function computeWater(s){
   }
   return { S:S, par:par, wet:wet, depth:depth };
 }
-// ---------- Acqua dentro la tana: vasi comunicanti ----------
-// Qui l'acqua non arriva da una sorgente: ogni casella ne contiene una quantità (s.wa) e il volume si conserva.
-// Acqua collegata sta allo stesso livello; supera una soglia solo se la sua superficie è più alta.
-// L'ingresso (s.src) è collegato allo stagno fuori, che sta fermo al livello s.entry: l'acqua in più esce da lì.
+// ---------- Dentro la tana: vista in sezione ----------
+// La mappa è un taglio verticale: in alto la superficie con l'ingresso, sotto terra le stanze.
+// Ogni casella vuota contiene da 0 a 1 d'acqua; il volume si conserva. L'acqua cade verso il basso,
+// riempie prima le caselle più basse che riesce a raggiungere e, nei vasi comunicanti, sale allo stesso livello.
+// Non scavalca una soglia più alta della sua superficie. Terra (%) e roccia (#) sono piene; un tronco fa da tappo.
 var EPSW = 1e-6;
-function floorAt(s,i){ return s.obj[i]==="wall" ? 99 : s.h[i]+s.dam[i]; }
+function solidAt(s,i){ var o=s.obj[i]; return o==="wall" || o==="earth" || s.dam[i]>0; }
+function floorAt(s,i){ return solidAt(s,i) ? 99 : s.h[i]; }
 function surfAt(s,i){ return floorAt(s,i)+s.wa[i]; }
 function waterKey(s){ var k=""; for (var i=0;i<s.wa.length;i++) if (s.wa[i]>EPSW) k+=i+":"+Math.round(s.wa[i]*1000)+","; return k; }
-// Ricalcola dove sta l'acqua dopo un cambiamento del terreno (scavo, tappo, diga smontata).
-function settleInside(s){
-  var N=s.W*s.H, wa=s.wa, i, k, bodies=[];
-  // 1) quanta acqua c'è in ogni casella (resta dove si trova, poi si riassesta)
-  for (i=0;i<N;i++) if (wa[i]>EPSW) bodies.push({ V:wa[i], seed:i });
-  for (i=0;i<N;i++) wa[i]=0;
-  // 2) lo stagno fuori riempie tutto ciò che è collegato all'ingresso sotto il suo livello
-  var inf=new Uint8Array(N);
-  if (s.src>=0 && s.entry>=0){
-    var q=[s.src]; inf[s.src]=1;
-    while (q.length){ var c2=q.pop(); wa[c2]=Math.max(0,s.entry-floorAt(s,c2));
-      var n2=nbrs(s,c2); for (k=0;k<n2.length;k++){ var m=n2[k]; if (!inf[m] && floorAt(s,m)<s.entry){ inf[m]=1; q.push(m); } } }
-  }
-  // 3) versa di nuovo l'acqua di ogni casella, dalle più basse
-  bodies.sort(function(a,b){ return floorAt(s,a.seed)-floorAt(s,b.seed); });
-  bodies.forEach(function(b){ pourInside(s,b.seed,b.V,inf); });
-  for (i=0;i<N;i++) if (wa[i]<1e-9) wa[i]=0;
-}
-function pourInside(s,seed,V,inf){
+function belowCells(s,i){ var x=i%s.W, y=(i/s.W)|0, T=(y&1)?HEX_ODD:HEX_EVEN, o=[]; ["sw","se"].forEach(function(d){ o.push(idxAt(s,x+T[d][0],y+T[d][1])); }); return o; }
+// Poggia su qualcosa: terra, roccia o tappo sotto (o il fondo della mappa)
+function restsOn(s,i){ var b=belowCells(s,i); return b.some(function(n){ return n<0 || solidAt(s,n); }); }
+function swimAt(s,i){ return s.wa[i]>=0.5; }
+// Versa V d'acqua nella casella `seed`: scende e si allarga nelle caselle più basse raggiungibili senza salire sopra la testa d'acqua.
+function pourInside(s,seed,V){
   var wa=s.wa, guard=0;
-  while (V>EPSW && guard++<500){
-    // la superficie d'acqua (o il pavimento asciutto) allo stesso livello del punto di partenza
-    var L=surfAt(s,seed), reg=[seed], inR={}, k, j, absorbed=false; inR[seed]=1;
-    for (k=0;k<reg.length;k++){ var ns=nbrs(s,reg[k]); for (j=0;j<ns.length;j++){ var n=ns[j];
-      if (!inR[n] && s.obj[n]!=="wall" && Math.abs(surfAt(s,n)-L)<EPSW){ inR[n]=1; reg.push(n); } } }
-    for (k=0;k<reg.length;k++) if (inf[reg[k]]) absorbed=true;
-    if (absorbed) return; // esce dall'ingresso verso lo stagno
-    var best=-1, bs=1e9;
-    for (k=0;k<reg.length;k++){ var nb=nbrs(s,reg[k]); for (j=0;j<nb.length;j++){ var m=nb[j]; if (inR[m] || s.obj[m]==="wall") continue; var sm=surfAt(s,m); if (sm<bs){ bs=sm; best=m; } } }
-    if (best<0){ for (k=0;k<reg.length;k++) wa[reg[k]]+=V/reg.length; return; }
-    if (bs<L-EPSW){ seed=best; continue; }             // trabocca verso una casella più bassa
-    var need=(bs-L)*reg.length;
-    if (V<=need+EPSW){ for (k=0;k<reg.length;k++) wa[reg[k]]+=V/reg.length; return; }
-    for (k=0;k<reg.length;k++) wa[reg[k]]+=bs-L;       // sale fino alla soglia più bassa, poi continua
-    V-=need;
+  // prima cade: finché sotto c'è una casella vuota più bassa, l'acqua scende
+  for (var dsc=0; dsc<60; dsc++){
+    var lo=-1; belowCells(s,seed).forEach(function(n){ if (n>=0 && !solidAt(s,n) && surfAt(s,n)<surfAt(s,seed)-EPSW && (lo<0 || surfAt(s,n)<surfAt(s,lo))) lo=n; });
+    if (lo<0) break; seed=lo;
   }
+  var z=surfAt(s,seed);
+  while (V>EPSW && guard++<800){
+    // caselle raggiungibili: collegate passando da caselle con il fondo non più alto della testa d'acqua
+    var reach=[seed], seen={}, k, j; seen[seed]=1;
+    for (k=0;k<reach.length;k++){ var ns=nbrs(s,reach[k]); for (j=0;j<ns.length;j++){ var n=ns[j]; if (!seen[n] && !solidAt(s,n) && floorAt(s,n)<=z+EPSW){ seen[n]=1; reach.push(n); } } }
+    var cand=reach.filter(function(c){ return wa[c]<1-EPSW; });
+    if (!cand.length){ // tutto pieno fino alla testa: l'acqua sale nella casella sopra, se c'è; altrimenti esce
+      var up=-1; reach.forEach(function(c){ nbrs(s,c).forEach(function(n){ if (!seen[n] && !solidAt(s,n) && (up<0 || floorAt(s,n)<floorAt(s,up))) up=n; }); });
+      if (up<0) return; z=floorAt(s,up); continue;
+    }
+    var minS=1e9; cand.forEach(function(c){ minS=Math.min(minS,surfAt(s,c)); });
+    var G=cand.filter(function(c){ return surfAt(s,c)<minS+EPSW; });
+    var t=minS+V/G.length;
+    cand.forEach(function(c){ var sc=surfAt(s,c); if (sc>minS+EPSW) t=Math.min(t,sc); });
+    G.forEach(function(c){ t=Math.min(t,floorAt(s,c)+1); });
+    if (minS<z-EPSW) t=Math.min(t,z);
+    else { // si sale tutti insieme: fermati quando si raggiunge il fondo di una nuova casella
+      reach.forEach(function(c){ nbrs(s,c).forEach(function(n){ if (!seen[n] && !solidAt(s,n) && floorAt(s,n)>z+EPSW) t=Math.min(t,floorAt(s,n)); }); });
+    }
+    if (t<=minS+EPSW) return; // non dovrebbe succedere: evita giri a vuoto
+    G.forEach(function(c){ wa[c]+=t-minS; });
+    V-=(t-minS)*G.length;
+    if (minS>=z-EPSW) z=Math.max(z,t);
+  }
+}
+// Ricalcola dove sta l'acqua dopo un cambiamento (scavo, tappo): ogni casella riversa la sua acqua, dal basso.
+function settleInside(s){
+  var N=s.W*s.H, wa=s.wa, i, list=[];
+  for (i=0;i<N;i++){ if (wa[i]>EPSW && !solidAt(s,i)) list.push([i,wa[i]]); wa[i]=0; }
+  list.sort(function(a,b){ return s.h[a[0]]-s.h[b[0]] || a[0]-b[0]; });
+  list.forEach(function(e){ pourInside(s,e[0],e[1]); });
+  for (i=0;i<N;i++) if (wa[i]<1e-9) wa[i]=0; else if (wa[i]>1) wa[i]=1;
+}
+// Gravità: castoro, verdure e cuccioli cadono finché poggiano su qualcosa o galleggiano (castoro e tronchi in acqua).
+function fallFrom(s,i,floats){
+  for (var g=0; g<40; g++){
+    if (restsOn(s,i) || (floats && swimAt(s,i))) return i;
+    var b=belowCells(s,i).filter(function(n){ return n>=0 && !solidAt(s,n); });
+    if (!b.length) return i;
+    i=b.length>1 && s.wa[b[1]]<s.wa[b[0]] ? b[1] : b[0];
+  }
+  return i;
+}
+function gravityInside(s){
+  var N=s.W*s.H, i, n, moved=false;
+  var b=fallFrom(s,hereIdx(s),true); if (b!==hereIdx(s)){ s.bx=b%s.W; s.by=(b/s.W)|0; s.under=false; moved=true; }
+  [["item",true],["veg",false],["kit",false]].forEach(function(p){
+    var arr=s[p[0]];
+    for (i=N-1;i>=0;i--) if (arr[i]>0){ n=fallFrom(s,i,p[1]); if (n!==i){ arr[n]+=arr[i]; arr[i]=0; moved=true; } }
+  });
+  return moved;
+}
+// La piena: ogni ora entra acqua dall'ingresso in cima, finché dura e finché l'ingresso non è tappato.
+function floodHour(s){
+  if (!s.inside || s.flood<=0 || s.inflow<=0) return;
+  var a=Math.min(s.inflow,s.flood); s.flood-=a;
+  if (s.src>=0 && !solidAt(s,s.src)) pourInside(s,s.src,a);
 }
 function insideWater(s){
   var N=s.W*s.H, S=new Array(N), par=new Int32Array(N).fill(-1), wet=new Uint8Array(N), depth=new Array(N);
-  for (var i=0;i<N;i++){ depth[i]=s.wa[i]; wet[i]=s.wa[i]>0.001?1:0; S[i]=floorAt(s,i)+s.wa[i]; }
+  for (var i=0;i<N;i++){ depth[i]=s.wa[i]; wet[i]=s.wa[i]>=0.5?1:0; S[i]=floorAt(s,i)+s.wa[i]; }
   return { S:S, par:par, wet:wet, depth:depth };
 }
+function dryAt(s,i){ return s.wa[i]<0.05; }
 // In inverno ogni casella d'acqua è gelata, tranne i buchi.
 var WATER_CACHE = null; // il risolutore la imposta a una Map per non ricalcolare l'acqua
 function calcWater(s){
@@ -200,11 +241,25 @@ function lodgeStatus(s,w,lg){
   return { ok:true, lvl:lvl, need:need, text:"Ingresso sommerso, camera asciutta" };
 }
 // Dentro la tana: i letti (Z) devono essere asciutti; i rami della dispensa (K) contano solo se stanno sott'acqua.
-function bedsDry(s,w){ for (var i=0;i<s.W*s.H;i++) if (s.bed[i] && w.wet[i]) return false; return true; }
-function storeCount(s,w){ var n=0; for (var i=0;i<s.W*s.H;i++) if (s.store[i] && w.wet[i]) n+=s.item[i]; return n; }
+// Letti: asciutti. Con i cuccioli conta solo che ogni cucciolo sia su un letto asciutto.
+function bedsDry(s){ for (var i=0;i<s.W*s.H;i++) if (s.bed[i] && !dryAt(s,i)) return false; return true; }
+function kitsSafe(s){ var n=0; for (var i=0;i<s.W*s.H;i++) if (s.kit[i] && s.bed[i] && dryAt(s,i)) n+=s.kit[i]; return n; }
+function storeCount(s){ var n=0; for (var i=0;i<s.W*s.H;i++) if (s.store[i] && s.wa[i]>=0.5) n+=s.item[i]; return n; }
+function vegCount(s){ var n=0; for (var i=0;i<s.W*s.H;i++) if (s.pantry[i] && dryAt(s,i)) n+=s.veg[i]; return n; }
+function kitWet(s){ for (var i=0;i<s.W*s.H;i++) if (s.kit[i] && s.wa[i]>=0.5) return true; return s.carry==="kit" && s.wa[hereIdx(s)]>=0.5; }
+// La pioggia che entra dall'ingresso può arrivare ai letti? (se no, non serve aspettare la fine della piena)
+function rainReachesBeds(s){
+  if (s.src<0 || solidAt(s,s.src)) return false;
+  var seen={}, q=[s.src]; seen[s.src]=1;
+  while (q.length){ var c=q.pop(); if (s.bed[c]) return true; nbrs(s,c).forEach(function(n){ if (!seen[n] && !solidAt(s,n)){ seen[n]=1; q.push(n); } }); }
+  return false;
+}
+function insideGoals(s){
+  return { beds: s.kits ? kitsSafe(s)>=s.kits : bedsDry(s), store: !s.storeNeed || storeCount(s)>=s.storeNeed, veg: !s.vegNeed || vegCount(s)>=s.vegNeed, flood: s.flood<=0 || !rainReachesBeds(s) };
+}
 function isWon(s,w){
   if (s.need>0 && s.stock<s.need) return false;
-  if (s.inside){ if (!bedsDry(s,w)) return false; if (s.storeNeed>0 && storeCount(s,w)<s.storeNeed) return false; }
+  if (s.inside){ var gl=insideGoals(s); if (!gl.beds || !gl.store || !gl.veg || !gl.flood || s.carry) return false; }
   for (var k=0;k<s.lodges.length;k++) if (!lodgeStatus(s,w,s.lodges[k]).ok) return false;
   return true;
 }
@@ -254,7 +309,7 @@ function dangerCells(s,w){
 }
 
 // ---------- Regole delle azioni ----------
-function isBlocked(s,i){ var o=s.obj[i]; return o==="tree"||o==="lodge"||o==="mud"||o==="rock"||o==="wall"; }
+function isBlocked(s,i){ var o=s.obj[i]; return o==="tree"||o==="lodge"||o==="mud"||o==="rock"||o==="wall"||o==="earth"||(s.inside&&s.dam[i]>0); }
 function canBuild(s,i){ return i>=0 && !s.winter && !isBlocked(s,i) && i!==s.src && s.dam[i]===0 && !s.item[i]; }
 // Si scava terra libera (anche sott'acqua, per approfondire un canale), mai sul bordo della mappa né sotto il ghiaccio.
 function canDig(s,w,i){
@@ -262,14 +317,29 @@ function canDig(s,w,i){
   var x=i%s.W, y=(i/s.W)|0;
   if (SOLVER_DIG && !SOLVER_DIG[i]) return false;
   if (s.wolves.some(function(f){ return f.pos===i; })) return false;
-  if (s.inside && s.bed[i]) return false;
+  if (s.inside) return s.obj[i]==="earth" && !s.kit[i];
   return x>0 && y>0 && x<s.W-1 && y<s.H-1 && s.h[i]>0 && !frozenAt(s,i) && !s.obj[i] && !s.item[i] && !s.dam[i] && i!==s.src;
 }
 // Solo per il risolutore: se un livello ha "solverDig", la ricerca prova a scavare solo in quelle caselle.
 var SOLVER_DIG = null;
 // L'azione possibile guardando nella direzione `face`. Null se non c'è niente da fare.
+function insideAction(s,w,f,h){
+  if (s.carry==="log" && f>=0 && !solidAt(s,f) && !s.kit[f] && !s.bed[f] && f!==s.src+0*0 && s.dam[f]===0 && !s.item[f] && !s.veg[f] && (f!==hereIdx(s))) return { kind:"build", cost:1, label:"Tappa la galleria", target:f };
+  if (s.carry==="log" && f===s.src && s.dam[f]===0) return { kind:"build", cost:1, label:"Tappa l'ingresso", target:f };
+  if (s.carry) return null;
+  if (f>=0 && s.kit[f]) return { kind:"pickkit", cost:1, label:"Prendi il cucciolo", target:f };
+  if (f>=0 && s.veg[f]) return { kind:"pickveg", cost:1, label:"Prendi le verdure", target:f };
+  if (f>=0 && s.item[f]>0) return { kind:"pick", cost:1, label:"Raccogli il ramo", target:f };
+  if (f>=0 && s.dam[f]>0) return { kind:"dismantle", cost:2, label:"Togli il tappo", target:f };
+  if (canDig(s,w,f)) return { kind:"dig", cost:1, label:"Scava", target:f };
+  if (s.kit[h]) return { kind:"pickkit", cost:1, label:"Prendi il cucciolo", target:h };
+  if (s.veg[h]) return { kind:"pickveg", cost:1, label:"Prendi le verdure", target:h };
+  if (s.item[h]>0) return { kind:"pick", cost:1, label:"Raccogli il ramo", target:h };
+  return null;
+}
 function actionFor(s,w,face){
   var f=facingIdx(s,face), h=hereIdx(s);
+  if (s.inside) return insideAction(s,w,f,h);
   if (s.need>0 && s.carry==="log" && f>=0 && s.obj[f]==="lodge" && inWater(s,w)) return { kind:"deliver", cost:1, label:"Porta il tronco in tana", target:f };
   if (s.under) return null;
   if (f>=0 && s.obj[f]==="tree") return { kind:"gnaw", cost:2, label:"Rosicchia l'albero", target:f };
@@ -301,6 +371,10 @@ function moveFor(s,w,dir){
     var o=s.obj[t];
     return { ok:false, msg: o==="tree" ? "C'è un albero: rosicchialo." : o==="lodge" ? "Nella tana si entra solo da sott'acqua." : o==="rock" ? "Un masso: non si passa." : o==="wall" ? "Parete della tana." : "Banco di fango: prendine un po' con Azione." };
   }
+  if (s.inside){
+    if (!swimAt(s,t) && !restsOn(s,t)) return { ok:false, msg:"Lì non c'è niente su cui appoggiarsi." };
+    if (s.carry==="kit" && swimAt(s,t)) return { ok:false, msg:"Il cucciolo non deve bagnarsi." };
+  }
   var fromWater=inWater(s,w), toUnder=false, toWater=!!w.wet[t];
   if (frozenAt(s,t)){ toUnder=fromWater; toWater=toUnder; }
   else if (!w.wet[t] && s.under) return { ok:false, msg:"Sei sotto il ghiaccio: risali da un buco." };
@@ -311,6 +385,7 @@ function moveFor(s,w,dir){
 }
 function dropFor(s,w){
   if (!s.carry) return { ok:false, msg:"Non stai trasportando niente." };
+  if (s.inside && s.carry==="kit" && swimAt(s,hereIdx(s))) return { ok:false, msg:"Non posare il cucciolo in acqua." };
   if (s.under) return { ok:false, msg:"Sotto il ghiaccio non puoi posare niente." };
   return { ok:true, cost:0 };
 }
@@ -324,11 +399,19 @@ function tailFor(s,w){
 // Applicano la mossa allo stato (che cambia). Le ore si scalano qui.
 function applyAction(s,a,face){
   var msg=applyActionRaw(s,a,face);
-  if (s.inside && (a.kind==="build"||a.kind==="seal"||a.kind==="dismantle"||a.kind==="dig")) settleInside(s);
+  if (s.inside){ if (a.kind==="build"||a.kind==="dismantle"||a.kind==="dig") settleInside(s); gravityInside(s); }
   return msg;
 }
 function applyActionRaw(s,a,face){
   s.face=face||s.face; s.hours-=a.cost;
+  if (s.inside) switch (a.kind){
+    case "build": s.dam[a.target]=1; s.carry=null; return a.target===s.src ? "Ingresso tappato: la piena resta fuori." : "Galleria tappata.";
+    case "dismantle": s.dam[a.target]=0; s.carry="log"; return "Tappo tolto: hai ripreso il ramo.";
+    case "dig": s.obj[a.target]=null; return "Hai scavato.";
+    case "pick": s.item[a.target]--; s.carry="log"; return "Hai il ramo tra i denti.";
+    case "pickveg": s.veg[a.target]--; s.carry="veg"; return "Hai le verdure.";
+    case "pickkit": s.kit[a.target]--; s.carry="kit"; return "Hai il cucciolo: portalo all'asciutto.";
+  }
   switch (a.kind){
     case "gnaw": s.obj[a.target]="stump"; s.item[a.target]++; return "Albero abbattuto: il tronco è sul ceppo.";
     case "pick": s.item[a.target]--; s.carry="log"; return "Hai il tronco tra i denti.";
@@ -348,6 +431,11 @@ function applyTail(s){ s.hours-=1; s.wolves.forEach(function(f){ f.pos=f.den; f.
 function applyWait(s){ s.hours-=1; }
 function applyDrop(s,w){
   var h=hereIdx(s), was=s.carry; s.carry=null;
+  if (s.inside){
+    if (was==="kit"){ s.kit[h]++; gravityInside(s); return "Cucciolo posato."; }
+    if (was==="veg"){ s.veg[h]++; gravityInside(s); return "Verdure posate."; }
+    if (was==="log"){ s.item[h]++; gravityInside(s); return "Ramo posato."; }
+  }
   if (was!=="log") return "Il fango si sbriciola.";
   s.item[h]++;
   return w && floats(s,w,h) ? "Il tronco va con la corrente." : "Tronco posato.";
@@ -374,6 +462,7 @@ function driftStep(s,w){
 
 // Dopo ogni mossa: ricalcola l'acqua, controlla vittoria e lupo, fa passare le ore.
 function advance(s,cost){
+  if (s.inside) return advanceInside(s,cost);
   var w=calcWater(s);
   if (isWon(s,w)) return { w:w, end:"win" };
   if (caught(s,w)) return { w:w, end:"caught" };
@@ -386,6 +475,19 @@ function advance(s,cost){
   return { w:w, end:null };
 }
 
+function advanceInside(s,cost){
+  gravityInside(s);
+  var w=calcWater(s);
+  if (kitWet(s)) return { w:w, end:"wet" };
+  if (isWon(s,w)) return { w:w, end:"win" };
+  for (var k=0;k<cost;k++){
+    floodHour(s); gravityInside(s); w=calcWater(s);
+    if (kitWet(s)) return { w:w, end:"wet" };
+  }
+  if (isWon(s,w)) return { w:w, end:"win" };
+  if (s.hours<=0) return { w:w, end:"dawn" };
+  return { w:w, end:null };
+}
 // Applica un singolo simbolo di soluzione allo stato. Restituisce le ore spese, oppure -1 se non è possibile.
 // Simboli: e ne nw w sw se = muovi · E NE NW W SW SE = azione guardando in quella direzione · c coda · z aspetta · q posa
 var TOKEN_DIR = { e:"e", ne:"ne", nw:"nw", w:"w", sw:"sw", se:"se", E:"e", NE:"ne", NW:"nw", W:"w", SW:"sw", SE:"se" };
@@ -401,8 +503,9 @@ function applyToken(s,w,t){
 function tokensFrom(s,w){
   var out=[];
   DIR_NAMES.forEach(function(dir){ if (moveFor(s,w,dir).ok) out.push(dir); if (actionFor(s,w,dir)) out.push(dir.toUpperCase()); });
-  if (s.carry==="log" && dropFor(s,w).ok) out.push("q");
+  if ((s.carry==="log" || (s.inside && s.carry)) && dropFor(s,w).ok) out.push("q");
   if (s.wolves.length){ if (tailFor(s,w).ok) out.push("c"); out.push("z"); }
+  else if (s.inside && s.flood>0) out.push("z");
   return out;
 }
 

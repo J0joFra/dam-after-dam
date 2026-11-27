@@ -52,7 +52,7 @@ function drawIntro(g,kind,ms){
   const sky=g.createLinearGradient(0,0,0,H); sky.addColorStop(0,"#1f3350"); sky.addColorStop(1,"#3c5a6b"); g.fillStyle=sky; g.fillRect(0,0,W,H);
   g.fillStyle="#f3eccb"; g.beginPath(); g.arc(286,22,9,0,7); g.fill();
   const base=146;
-  if (kind==="vessels" || kind==="plug" || kind==="store"){ drawInside(g,kind,ms,W,H); return; }
+  if (kind==="vessels" || kind==="plug" || kind==="store" || kind==="kits" || kind==="veg"){ drawInside(g,kind,ms,W,H); return; }
   if (kind==="dam" || kind==="mud" || kind==="level"){
     const p=(ms%6000)/6000, damX=232;
     let damH, wl, mud=false, step=0, lodgeBase=base;
@@ -223,8 +223,8 @@ function drawInside(g,kind,ms,W,H){
     if (sill<119 && lv<120) sideWaterI(g,128,168,lv,120);
     sideBeaver(g, 110, Math.min(lv,112)-4, 9, 1, false);
     if (p>0.2 && p<0.36 && Math.floor(ms/120)%2){ g.fillStyle="#6b4a2b"; g.beginPath(); g.arc(134,sill-4,5,0,7); g.fill(); }
-    label(g, p<0.38 ? "Letto allagato" : p<0.7 ? "L'acqua passa nel pozzo…" : "Il letto è asciutto", 8, 8, p>=0.7 ? true : p<0.38 ? false : undefined);
-    label(g, "Scava la soglia: l'acqua scende dove è più basso", 8, 32);
+    label(g, p<0.38 ? "Letto allagato" : p<0.7 ? "L'acqua passa nel pozzo…" : "Il letto è asciutto", 8, H-50, p>=0.7 ? true : p<0.38 ? false : undefined);
+    label(g, "Scava la soglia: l'acqua scende dove è più basso", 8, H-26);
     return;
   }
   if (kind==="plug"){
@@ -238,8 +238,33 @@ function drawInside(g,kind,ms,W,H){
     if (drain>0){ g.fillStyle="#2a1b10"; g.fillRect(208,96,32,14); sideWaterI(g,208,240,Math.max(hall,96),110); }
     if (plug){ g.fillStyle="#7a5230"; for (let y=112;y<138;y+=8){ g.beginPath(); g.roundRect(56,y,22,7,3); g.fill(); } }
     sideBeaver(g, 160, Math.min(hall,102)-4, 9, -1, p>0.12 && p<0.25);
-    label(g, !plug ? "Ingresso aperto: lo stagno tiene piena la sala" : drain<1 ? "Tappo nella galleria…" : "Ora la sala si svuota nel pozzo", 8, 8, drain>=1 ? true : !plug ? false : undefined);
-    label(g, "Prima tappa l'ingresso, poi apri il pozzo", 8, 32);
+    label(g, !plug ? "Ingresso aperto: lo stagno tiene piena la sala" : drain<1 ? "Tappo nella galleria…" : "Ora la sala si svuota nel pozzo", 8, H-50, drain>=1 ? true : !plug ? false : undefined);
+    label(g, "Prima tappa l'ingresso, poi apri il pozzo", 8, H-26);
+    return;
+  }
+  if (kind==="kits"){
+    // pioggia dall'alto nella stanza di destra; quando trabocca arriva ai cuccioli in basso a sinistra
+    const fill=ramp(p,0.05,0.75), up=p>0.35;
+    g.fillStyle="#6f9a45"; g.fillRect(0,0,W,6);
+    sideRoomI(g,226,262,0,60); sideRoomI(g,200,300,60,150); sideRoomI(g,40,150,112,140); sideRoomI(g,150,206,100,112); sideRoomI(g,40,110,30,56); sideRoomI(g,60,84,56,112);
+    g.strokeStyle="rgba(170,215,240,0.8)"; g.lineWidth=1.5; for (let q=0;q<5;q++){ const yy=((ms/6+q*30)%60); g.beginPath(); g.moveTo(236+q*5,yy); g.lineTo(236+q*5,yy+8); g.stroke(); }
+    const lv=150-fill*48; sideWaterI(g,200,300,Math.max(lv,102),150);
+    if (lv<104){ sideWaterI(g,150,206,lv,112); sideWaterI(g,40,150,140-ramp(p,0.6,0.75)*12,140); }
+    bedding(g,44,106,56);
+    const kx= up ? 52 : 100; g.fillStyle="#9a6438"; g.beginPath(); g.ellipse(kx,up?50:134,7,5,0,0,7); g.fill();
+    g.beginPath(); g.ellipse(up?66:118,up?50:134,7,5,0,0,7); g.fill();
+    sideBeaver(g, p<0.2?110:p<0.35?72:80, p<0.2?132:p<0.35?84:48, 9, -1, false);
+    label(g, up ? "Cuccioli all'asciutto, in alto" : "Arriva la piena…", 8, H-50, up ? true : undefined);
+    label(g, "Portali su uno alla volta: non devono bagnarsi", 8, H-26);
+    return;
+  }
+  if (kind==="veg"){
+    sideRoomI(g,20,150,40,70); sideRoomI(g,60,150,90,120); sideRoomI(g,180,300,120,150); sideRoomI(g,140,166,70,92);
+    for (let k=0;k<2;k++){ const done=p>0.3+k*0.3; const vx=done?40+k*24:100+k*20, vy=done?64:114; g.strokeStyle="#e08a3a"; g.lineWidth=3; g.beginPath(); g.moveTo(vx,vy); g.lineTo(vx,vy-8); g.stroke(); g.fillStyle="#5fbf4a"; g.beginPath(); g.ellipse(vx-4,vy-12,3,7,-0.4,0,7); g.ellipse(vx+4,vy-12,3,7,0.4,0,7); g.fill(); }
+    g.setLineDash([4,3]); g.strokeStyle="#8ce678"; g.lineWidth=2; g.strokeRect(28,46,56,22); g.setLineDash([]);
+    sideWaterI(g,180,300,132,150); g.fillStyle="#7d4f27"; g.beginPath(); g.roundRect(220,128,50,8,4); g.fill();
+    label(g, "Verdure in alto, all'asciutto", 8, H-50, p>0.6 ? true : undefined);
+    label(g, "Rami in basso, sott'acqua", 8, H-26);
     return;
   }
   // dispensa: rami portati sott'acqua, il letto resta asciutto
@@ -248,6 +273,6 @@ function drawInside(g,kind,ms,W,H){
   const n=p<0.3?0:p<0.65?1:2, carry=(p>0.1&&p<0.3)||(p>0.45&&p<0.65), ph=p<0.35?(p-0.1)/0.2:(p-0.45)/0.2, bx=carry? 100+ph*130 : 80;
   for (let k=0;k<n;k++){ g.fillStyle="#7d4f27"; g.beginPath(); g.roundRect(220+k*10,136-k*9,52,9,4); g.fill(); g.fillStyle="#e0b47a"; g.beginPath(); g.ellipse(272+k*10,140.5-k*9,3,4.5,0,0,7); g.fill(); }
   sideBeaver(g, bx, bx>170?112:102, 9, 1, carry);
-  label(g, "Rami nella dispensa: "+n+" di 2", 8, 8, n===2 ? true : undefined);
-  label(g, "La dispensa sta sott'acqua, il letto all'asciutto", 8, 32);
+  label(g, "Rami nella dispensa: "+n+" di 2", 8, H-50, n===2 ? true : undefined);
+  label(g, "La dispensa sta sott'acqua, il letto all'asciutto", 8, H-26);
 }

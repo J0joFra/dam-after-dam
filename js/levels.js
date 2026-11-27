@@ -29,7 +29,7 @@ var GROUPS = [
   { name:"Inverno", season:"winter", from:15, to:19 },
   { name:"Il grande fiume", season:"river", from:20, to:24 },
   { name:"La valle dei lupi", season:"wolf", from:25, to:29 },
-  { name:"La tana", season:"lodge", from:30, to:32 }
+  { name:"La tana", season:"lodge", from:30, to:34 }
 ];
 
 var LEVELS = [
@@ -517,47 +517,71 @@ var LEVELS = [
       { t:"Ora porta a nuoto i due tronchi del prato nella tana.", at:function(s){ return s.lodges[0].i; }, done:function(s){ return s.stock>=2; } }
     ]
   },
-  // ---------- La tana: dentro, l'acqua si conserva e si livella (vasi comunicanti) ----------
+  // ---------- La tana, vista in sezione: in alto l'ingresso, sotto terra le stanze ----------
+  // % terra (si scava), # roccia, S ingresso, Z letto, K dispensa dei rami (sott'acqua), G dispensa delle verdure (asciutta)
+  // l ramo, v verdure, k cucciolo · water: ~ casella piena d'acqua, - mezza
   {
-    id:"stanza-bagnata", season:"lodge", name:"La stanza bagnata", tag:"Vasi comunicanti", hours:8, par:4, face:"se", inside:true,
-    intro:{ kind:"vessels", title:"Novità: dentro la tana", text:"Sei nella tana e la piena ha allagato il letto. Qui l'acqua non scorre via: resta dentro e, se apri una soglia, si sposta dove il pavimento è più basso, fino allo stesso livello. Scava la soglia giusta: il pozzo deve essere abbastanza grande da prendere tutta l'acqua." },
-    goal:"Asciuga il letto (la paglia chiara): scava una soglia per far scendere l'acqua in una stanza più bassa.",
+    id:"stanza-bagnata", season:"lodge", name:"La stanza bagnata", tag:"L'acqua scende", hours:7, par:3, face:"w", inside:true,
+    intro:{ kind:"vessels", title:"Novità: dentro la tana", text:"Ora vedi la tana tagliata a metà: in alto l'ingresso, sotto terra le stanze. La piena ha allagato il letto. L'acqua cade sempre verso il basso e, se due stanze sono collegate, sale allo stesso livello. Scava il pavimento sopra una stanza vuota abbastanza grande da prendere tutta l'acqua." },
+    goal:"Asciuga il letto (la paglia chiara): scava il pavimento verso una stanza vuota più grande.",
     fact:"Dentro la tana i castori dormono su un ripiano sopra il livello dell'acqua, coperto di trucioli di legno che asciugano il pelo.",
-    h:["9999999999","9222900009","9222400009","9222999999","9444999999","9000999999","9999999999"],
-    o:["##########","#ZZ.#....#","#Z.......#","#B..######","#...######","#...######","##########"],
-    water:["..........",".333......",".333......",".333......","..........","..........",".........."],
-    solution:"e e NE NE",
+    o:["%%%%%S%%%%%","%%%%%.%%%%%","%BZZ...%%%%","%%%%%%%%%%%","%..%.....%%","%%%%......%","%%%%%%%%%%%"],
+    water:["","","~~~~~~~","","","",""],
+    solution:"e e SE",
     coach:[
-      { t:"La buca in basso è piccola: non basta per tutta l'acqua. Il pozzo a destra è grande.", at:function(s){ return X(s,4,2); }, done:function(s){ return s.h[X(s,4,2)]<4; } },
-      { t:"Scava ancora: la soglia deve arrivare all'altezza del letto.", at:function(s){ return X(s,4,2); }, done:function(s){ return s.h[X(s,4,2)]<=2; } }
+      { t:"La buca a sinistra è piccola: tiene solo due caselle d'acqua. Scava il pavimento sopra la stanza grande.", at:function(s){ return [X(s,3,3),X(s,4,3)]; }, done:function(s){ return s.obj[X(s,3,3)]!=="earth" || s.obj[X(s,4,3)]!=="earth"; } }
     ]
   },
   {
-    id:"vasi", season:"lodge", name:"Vasi comunicanti", tag:"Il tappo", hours:12, par:7, face:"ne", inside:true, entry:3,
-    intro:{ kind:"plug", title:"Novità: l'ingresso e il tappo", text:"L'ingresso della tana è sott'acqua e collegato allo stagno: finché è aperto, lo stagno tiene la sala sempre allo stesso livello. Con un tronco puoi tappare la galleria: da quel momento l'acqua dentro non si rinnova e puoi farla scendere nel pozzo." },
-    goal:"Asciuga il letto. Prima tappa la galleria d'ingresso con un tronco, poi apri le soglie verso il pozzo.",
-    fact:"Le gallerie d'ingresso di una tana partono dal fondo dello stagno: così i predatori non possono entrare e d'inverno i castori escono sotto il ghiaccio.",
-    h:["9999999999","9222322299","9222922299","9293999999","9190000009","9999099999","9999999999"],
-    o:["##########","#.l..ZZZ##","#B..#ZZ.##","#.#.######","#S#......#","####.#####","##########"],
-    water:["..........",".....333..",".....333..","..........","..........","..........",".........."],
-    solution:"e NE SW e SE ne E",
+    id:"tappo", season:"lodge", name:"Piove nella tana", tag:"Il tappo", hours:9, par:4, face:"w", inside:true, inflow:1, flood:12,
+    intro:{ kind:"plug", title:"Novità: la piena dall'ingresso", text:"Fuori piove: ogni ora entra acqua dall'ingresso in cima e cade nelle stanze. Il numero sull'ingresso dice quanta ne deve ancora arrivare. Un ramo messo nella galleria fa da tappo. Tappa prima l'ingresso, poi manda nel pozzo l'acqua già entrata: se apri il pozzo prima, la pioggia lo riempie." },
+    goal:"Asciuga il letto. Tappa la galleria d'ingresso con il ramo, poi scava verso il pozzo.",
+    fact:"Le tane dei castori hanno un camino d'aria in cima, coperto di rami e fango: d'inverno si vede il vapore uscire quando fa molto freddo.",
+    o:["%%%%%S%%%%%","%%%%%.%%%%%","%ZZZ..lB%%%","%%%%%%%%%%%","%%%%....%%%","%%%%...%%%%","%%%%%%%%%%%"],
+    water:["","","..~~~~~~","","","",""],
+    solution:"w E NW SW",
     coach:[
-      { t:"Se apri il pozzo adesso, lo stagno lo riempie da fuori. Prima prendi il tronco e tappa la galleria d'ingresso.", at:function(s){ return [findItem(s),X(s,1,3)]; }, done:function(s){ return s.dam[X(s,1,3)]>0; } },
-      { t:"Ora scava la soglia verso il pozzo, poi quella verso il letto.", at:function(s){ return [X(s,3,3),X(s,4,1)]; }, done:function(s){ return s.h[X(s,3,3)]<3 && s.h[X(s,4,1)]<3; } }
+      { t:"Prendi il ramo e tappa la galleria sopra di te, prima che entri altra pioggia.", at:function(s){ return [findItem(s),X(s,5,1)]; }, done:function(s){ return s.dam.some(function(d){ return d>0; }); } },
+      { t:"Ora scava il pavimento: l'acqua già entrata scende nel pozzo.", at:function(s){ return [X(s,5,3),X(s,6,3)]; }, done:function(s){ return false; } }
     ]
   },
   {
-    id:"dispensa", season:"lodge", name:"La dispensa", tag:"Rami sott'acqua", hours:25, par:19, face:"e", inside:true, store:2, solverDig:[[4,2],[6,3]],
-    intro:{ kind:"store", title:"Novità: la dispensa", text:"I castori conservano i rami sott'acqua, così restano freschi tutto l'inverno. Porta due rami nella dispensa (i cerchi) e fai in modo che sia allagata, mentre il letto deve restare asciutto. I rami in acqua si spostano con 1 ora a passo, all'asciutto con 2." },
-    goal:"Due rami nella dispensa allagata e il letto asciutto. Sposta l'acqua dal letto alla dispensa.",
+    id:"dispensa", season:"lodge", name:"La dispensa", tag:"Rami sott'acqua", hours:16, par:10, face:"e", inside:true, store:2,
+    intro:{ kind:"store", title:"Novità: la dispensa", text:"I castori conservano i rami sott'acqua, così restano freschi tutto l'inverno. Porta due rami nella dispensa (i cerchi) e fai in modo che sia allagata, mentre il letto deve restare asciutto. In acqua un ramo galleggia e costa 1 ora a passo; all'asciutto 2." },
+    goal:"Due rami nella dispensa allagata, letto asciutto: fai scendere l'acqua del letto nella dispensa.",
     fact:"Una famiglia di castori ammucchia in autunno centinaia di rami vicino all'ingresso della tana: d'inverno, sotto il ghiaccio, nuota fino alla dispensa e mangia la corteccia.",
-    h:["99999999999","92229222229","92224222229","99999939999","99900000009","99900000009","99999999999"],
-    o:["###########","#ZZ.#.l...#","#Z.B....l.#","######.####","###......K#","###.....KK#","###########"],
-    water:["...........",".444.......",".444.......","...........","...........","...........","..........."],
-    solution:"E E e e e NE q e E w q SE se NW q NW se q NW e q W e q W q",
+    o:["%%%%%%%S%%%","%%%%%%%.%%%","%ZZZ%.Bll%%","%%%%%.%%%%%","%%%KKK%%%%%","%%%KKK%%%%%","%%%%%%%%%%%"],
+    water:["","","~~~~","","","",""],
+    solution:"w W e e E q SW SE SE SW SE",
     coach:[
-      { t:"Scava le due soglie: l'acqua del letto scende fino alla dispensa. Se apri prima quella del letto, la sala si allaga e i rami galleggiano.", at:function(s){ return [X(s,4,2),X(s,6,3)]; }, done:function(s){ return s.h[X(s,4,2)]<=2 && s.h[X(s,6,3)]<=2; } },
-      { t:"Porta i due rami nei cerchi della dispensa e posali sott'acqua.", at:function(s){ return [X(s,9,4),X(s,8,5),X(s,9,5)]; }, done:function(s){ return false; } }
+      { t:"Scava la parete del letto: l'acqua passa nel corridoio e scende nella dispensa.", at:function(s){ return X(s,4,2); }, done:function(s){ return s.obj[X(s,4,2)]!=="earth"; } },
+      { t:"Ora porta i due rami nella dispensa allagata. Puoi anche scavare una via più corta verso il basso.", at:function(s){ return [X(s,7,2),X(s,8,2)]; }, done:function(s){ return false; } }
+    ]
+  },
+  {
+    id:"piena", season:"lodge", name:"La piena", tag:"I cuccioli", hours:20, par:12, face:"e", inside:true, inflow:1, flood:10, solverDig:[],
+    intro:{ kind:"kits", title:"Novità: i cuccioli", text:"Arriva la piena e i cuccioli dormono nella stanza più bassa. Non devono bagnarsi: portali uno alla volta nel letto in alto (con un cucciolo in bocca non puoi nuotare). Se scavi una via per l'acqua verso il pozzo, la stanza dei cuccioli si allaga più tardi. Si vince quando la piena è finita e i cuccioli sono all'asciutto." },
+    goal:"Porta i due cuccioli nel letto in alto, all'asciutto, e aspetta che la piena finisca.",
+    fact:"I piccoli di castoro nascono in primavera, già con il pelo e gli occhi aperti. Per le prime settimane non escono dalla tana: sanno nuotare, ma il pelo non è ancora impermeabile.",
+    o:["%%%%%%%S%%%%","%%%%%%%.%%%%","%ZZ.%%%.%%%%","%%%.%%%.%%%%","%%%.%%....%%","%%%Bkk%...%%","%%%%%%%...%%","%%%%%%%...%%","%%%%%%%%%%%%"],
+    water:[],
+    solution:"e E w q E nw q SE ne q SW nw q SE w q E q",
+    coach:[
+      { t:"La pioggia riempie la stanza a destra; quando trabocca arriva ai cuccioli. Portali su, nel letto in alto.", at:function(s){ return [X(s,4,5),X(s,1,2)]; }, done:function(s){ return kitsSafe(s)>0; } },
+      { t:"Ora il secondo, prima che arrivi l'acqua. Puoi anche posarli a metà strada, dove è asciutto.", at:function(s){ return X(s,2,2); }, done:function(s){ return kitsSafe(s)>=2; } }
+    ]
+  },
+  {
+    id:"verdure", season:"lodge", name:"Rami e verdure", tag:"Due dispense", hours:33, par:25, face:"e", inside:true, store:1, veg:2, solverDig:[[1,5],[2,5],[3,5],[4,5],[5,5]],
+    intro:{ kind:"veg", title:"Novità: le verdure", text:"D'estate i castori mangiano anche piante tenere: radici di ninfea, giunchi, erba. Queste vanno tenute all'asciutto, nella dispensa in alto (i quadrati verdi). I rami invece vanno sott'acqua, nella dispensa in basso. Le verdure non galleggiano: posate in acqua vanno a fondo." },
+    goal:"Due verdure nella dispensa asciutta in alto, un ramo nella dispensa allagata in basso, letto asciutto.",
+    fact:"Un castoro mangia fino a un chilo di cibo al giorno. D'estate preferisce erbe, foglie e piante acquatiche; d'inverno vive della corteccia dei rami messi da parte.",
+    o:["%%%%%%S%%%%","%%%%%%.%%%%","%...GGB%%%%","%%%%%.%%%%%","%lZvv.%%%%%","%%%%%%%%%%%","%%%KKKKK%%%","%%%KKKKK%%%","%%%%%%%%%%%"],
+    water:["","","","","~~~~~~","","","",""],
+    solution:"sw sw W ne nw q se sw w W e ne nw w q e se sw w w w W e e e q SW SE",
+    coach:[
+      { t:"L'acqua ha bagnato il letto e le verdure. Prima porta le verdure in alto, nei quadrati verdi.", at:function(s){ return [X(s,4,2),X(s,5,2)]; }, done:function(s){ return vegCount(s)>=2; } },
+      { t:"Poi scava verso la dispensa in basso: l'acqua scende, e lì va anche il ramo.", at:function(s){ return [X(s,1,4),X(s,4,5)]; }, done:function(s){ return false; } }
     ]
   }
 ];

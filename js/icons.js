@@ -46,6 +46,8 @@ var BTN_ART = {
        '<rect x="5.2" y="6" width="6.3" height="14.5" rx="2.6" fill="#f2a43a" stroke="#fff" stroke-width="1.4"/>'+
        '<rect x="12.5" y="6" width="6.3" height="14.5" rx="2.6" fill="#f2a43a" stroke="#fff" stroke-width="1.4"/>'+
        '<path d="M7 9v8M14.3 9v8" stroke="#ffd79a" stroke-width="1.3" stroke-linecap="round"/>',
+  pickkit:'<ellipse cx="12" cy="14" rx="8" ry="6" fill="#9a6438" stroke="#fff" stroke-width="1.2"/><circle cx="17" cy="10" r="4" fill="#a86f40" stroke="#fff" stroke-width="1.2"/><circle cx="18.2" cy="9.4" r="0.9" fill="#111"/><circle cx="15.6" cy="6.8" r="1.4" fill="#7a4a28"/>',
+  pickveg:'<path d="M12 21c-1-4-1-8 0-12" stroke="#e08a3a" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M12 10C8 9 5 6 5 3c4 0 7 3 7 7zM12 10c4-1 7-4 7-7-4 0-7 3-7 7zM12 12c-3 1-6 0-8-2 3-2 6-1 8 2z" fill="#5fbf4a" stroke="#fff" stroke-width="1"/>',
   pick:'<rect x="2.5" y="12.5" width="16" height="6.5" rx="3.2" fill="#8a5a2e" stroke="#fff" stroke-width="1.2"/><ellipse cx="18.5" cy="15.75" rx="2.4" ry="3.25" fill="#e0b47a" stroke="#fff" stroke-width="1.2"/>'+
        '<rect x="4.5" y="5" width="16" height="6.5" rx="3.2" fill="#9c6634" stroke="#fff" stroke-width="1.2"/><ellipse cx="20.5" cy="8.25" rx="2.4" ry="3.25" fill="#e0b47a" stroke="#fff" stroke-width="1.2"/>'+
        '<path d="M6 15.7h8M8 8.2h8" stroke="#5e3b1c" stroke-width="1" stroke-linecap="round"/>',

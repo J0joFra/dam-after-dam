@@ -47,7 +47,7 @@ class Heap {
 function solve(Lv){
   E.WATER_CACHE.clear();
   E.SOLVER_DIG = null;
-  if (Lv.solverDig){ const W=Lv.h[0].length, m=new Uint8Array(W*Lv.h.length); Lv.solverDig.forEach(([x,y])=>{ m[y*W+x]=1; }); E.SOLVER_DIG=m; }
+  if (Lv.solverDig){ const W=Lv.o[0].length, m=new Uint8Array(W*Lv.o.length); Lv.solverDig.forEach(([x,y])=>{ m[y*W+x]=1; }); E.SOLVER_DIG=m; }
   const big = Object.assign({}, Lv, { hours: 999 });
   const s0 = E.newState(big); let w0 = E.calcWater(s0);
   if (PREFIX){ for (const t of PREFIX){ const c=E.applyToken(s0,w0,t); if (c<0) return { cost:null, expanded:0, prefixFail:t }; const r=E.advance(s0,c); w0=r.w; if (r.end) return { cost:null, expanded:0, prefixFail:t+" ("+r.end+")" }; } }
@@ -67,7 +67,7 @@ function solve(Lv){
     if (E.WATER_CACHE.size > 50000) E.WATER_CACHE.clear();
     const tryNext = (s2, cost, tok) => {
       const r = E.advance(s2, cost);
-      if (r.end === "caught" || r.end === "dawn") return;
+      if (r.end === "caught" || r.end === "dawn" || r.end === "wet") return;
       const ng = g + cost;
       if (r.end === "win"){
         const wk = "WIN#" + key + "#" + tok;
@@ -84,7 +84,8 @@ function solve(Lv){
       const a = E.actionFor(s, w, dir);
       if (a){ const s2 = E.cloneState(s); E.applyAction(s2, a, dir); tryNext(s2, a.cost, dir.toUpperCase()); }
     }
-    if (E.dropFor(s, w).ok && s.carry==="log"){ const s2 = E.cloneState(s); E.applyDrop(s2, w); tryNext(s2, 0, "q"); }
+    if (E.dropFor(s, w).ok && (s.carry==="log" || (s.inside && s.carry))){ const s2 = E.cloneState(s); E.applyDrop(s2, w); tryNext(s2, 0, "q"); }
+    if (s.inside && !s.wolves.length && s.flood>0){ const s3 = E.cloneState(s); E.applyWait(s3); tryNext(s3, 1, "z"); }
     if (s.wolves.length){
       if (E.tailFor(s, w).ok){ const s2 = E.cloneState(s); E.applyTail(s2); tryNext(s2, 1, "c"); }
       const s3 = E.cloneState(s); E.applyWait(s3); tryNext(s3, 1, "z");

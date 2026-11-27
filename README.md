@@ -7,7 +7,7 @@ l'acqua al livello giusto per la tana prima dell'alba, tenendo d'occhio il lupo.
 
 ## Livelli
 
-Trentatré livelli: quattro stagioni, "Il grande fiume", "La valle dei lupi" e "La tana". La stagione cambia i colori della mappa e l'atmosfera
+Trentacinque livelli: quattro stagioni, "Il grande fiume", "La valle dei lupi" e "La tana". La stagione cambia i colori della mappa e l'atmosfera
 (lucciole, foglie, neve).
 
 | # | Stagione | Nome | Novità |
@@ -42,39 +42,30 @@ Trentatré livelli: quattro stagioni, "Il grande fiume", "La valle dei lupi" e "
 | 28 | La valle dei lupi | Il canale di fuga | Il lupo si mette davanti al canale |
 | 29 | La valle dei lupi | Due lupi, una valle | Due lupi liberi, il fiume come muro |
 | 30 | La valle dei lupi | La valle allagata | Gran finale: due dighe a livelli diversi |
-| 31 | La tana | La stanza bagnata | Vasi comunicanti: scavare una soglia sposta l'acqua |
-| 32 | La tana | Vasi comunicanti | Tappare l'ingresso collegato allo stagno |
+| 31 | La tana | La stanza bagnata | L'acqua cade e si livella: scavare verso una stanza più grande |
+| 32 | La tana | Piove nella tana | La piena entra dall'ingresso: tappare con un ramo |
 | 33 | La tana | La dispensa | Rami sott'acqua, letto all'asciutto |
+| 34 | La tana | La piena | Portare i cuccioli all'asciutto prima che arrivi l'acqua |
+| 35 | La tana | Rami e verdure | Verdure in alto all'asciutto, rami in basso sott'acqua |
 
 ### Dentro la tana
 
-Si gioca nelle stanze della tana. Qui l'acqua non arriva da una sorgente: ogni casella ne contiene
-una quantità e il volume totale si conserva. L'acqua collegata sta allo stesso livello (vasi
-comunicanti) e passa una soglia solo se la sua superficie è più alta. Scavare una soglia o
-smontare un tappo la fa scendere verso le stanze più basse; un tronco (diga) fa da tappo.
-Se c'è un ingresso, è collegato allo stagno fuori, che tiene fisso il livello: finché è aperto,
-tutto ciò che è collegato all'ingresso resta a quel livello.
+La tana si vede in sezione, tagliata a metà: in alto il prato con l'ingresso, sotto terra le stanze.
+Ogni casella vuota contiene da 0 a 1 d'acqua e il volume totale si conserva. L'acqua cade verso
+il basso, riempie prima le caselle più basse e, nelle stanze collegate, sale allo stesso livello
+(vasi comunicanti); non scavalca una soglia più alta della sua superficie.
 
+- **Scavare** apre la terra; un **ramo** posato in una galleria la tappa (si può togliere).
+- **Il castoro** cammina solo dove poggia su qualcosa (le gallerie a zig-zag si risalgono) e nuota
+  nell'acqua alta almeno mezza casella; se il pavimento sparisce, cade.
+- **Piena:** in alcuni livelli ogni ora entra acqua dall'ingresso (il numero sull'ingresso dice
+  quanta ne manca). Si vince solo quando è finita, oppure quando non può più arrivare ai letti.
 - **Letto** (trucioli chiari, bollino zZ): deve restare asciutto.
-- **Dispensa** (cerchi tratteggiati, bollino con il conto): i rami contano solo se stanno sott'acqua.
-- In una casella si possono ammucchiare più tronchi; se ne trasporta uno alla volta.
-
-### Il lupo
-
-Il lupo si muove ovunque sulla terra asciutta e sul ghiaccio. Nell'acqua bassa che scorre entra
-solo per attraversarla o per prenderti; nell'acqua profonda (laghi, stagni, canali allagati) mai.
-Ogni ora fa un passo lungo la strada più breve verso il castoro; se il castoro è al sicuro (acqua
-profonda o sotto il ghiaccio), va sulla riva asciutta più vicina e lo aspetta. Se ti è accanto e non
-sei al sicuro, sei preso. Il colpo di coda (dall'acqua, costa 1 ora) lo rimanda nella sua tana per 3 ore. Dove c'è il lupo non si scava.
-I lupi non si sovrappongono: un lupo non entra nella casella di un altro, e ognuno ha la sua tana.
-
-### Regole dell'acqua
-
-- **Corrente:** un tronco posato dove l'acqua scorre va a valle di 2 caselle all'ora.
-  Si ferma in acqua ferma (stagni, laghetti), contro una diga o un altro tronco.
-  Se esce dalla mappa è perso. Posare (F) non costa ore.
-- **Laghetti** (ninfee): muoversi dentro un laghetto costa 0 ore, anche con un tronco.
-  Se non passano ore, anche i lupi restano fermi.
+- **Cuccioli:** vanno portati uno alla volta su un letto asciutto; non devono mai bagnarsi
+  (con un cucciolo in bocca non si nuota).
+- **Dispensa dei rami** (cerchi): i rami contano solo sott'acqua.
+- **Dispensa delle verdure** (quadrati verdi): le verdure contano solo all'asciutto; in acqua vanno a fondo.
+- In una casella si possono ammucchiare più oggetti; se ne trasporta uno alla volta.
 
 ## Comandi
 
