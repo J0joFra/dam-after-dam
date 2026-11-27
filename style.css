@@ -201,3 +201,11 @@ kbd{font-family:ui-monospace,Menlo,monospace;font-size:11px;border:1px solid var
 .hero .btn.snd.muted{color:#9fb0a4}
 .hero .row{align-items:center}
 @media (max-height:520px){.hero .btn.snd{padding:7px 10px;font-size:13px}.hero .btn.snd span{display:none}}
+
+/* suggerimento */
+.btn.hint{display:inline-flex;align-items:center;gap:5px;border-color:#e2b93b;color:#8a6200;background:#fff6d6}
+:root[data-theme="dark"] .btn.hint{background:#3a2f0e;color:#ffd84a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn.hint{background:#3a2f0e;color:#ffd84a}}
+.btn.flash{animation:flash .4s ease-in-out 4}
+@keyframes flash{50%{background:var(--accent);color:var(--accent-fg)}}
+@media (max-height:520px){.touch .topbar .btn.hint .lbl{display:none}}

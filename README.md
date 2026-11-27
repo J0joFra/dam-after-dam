@@ -50,7 +50,16 @@ Venticinque livelli: quattro stagioni e il gruppo "Il grande fiume". La stagione
 - **Telefono:** croce direzionale a sinistra, tasto Azione al centro. Puoi anche
   toccare una casella vicina per girarti o muoverti, e il castoro per l'azione.
 - **Tastiera:** frecce o WASD (la prima pressione gira, la seconda muove),
-  Spazio/E azione, Q posa, C coda, X aspetta, Z annulla, R ricomincia, M musica.
+  Spazio/E azione, Q posa, C coda, X aspetta, Z annulla, R ricomincia, M musica, H suggerimento.
+
+## Aiuti
+
+- **Fumetti passo passo** in tutti i livelli: spiegano l'idea chiave e cerchiano le caselle giuste.
+- **Suggerimento** (lampadina o tasto H): disegna sulla mappa le prossime 4 mosse numerate.
+  Segue la soluzione scritta del livello; se hai fatto mosse diverse cerca come ricollegarti.
+  Se le ore rimaste non bastano più, dice quante mosse annullare.
+- **Freccia bianca** sul punto da cui l'acqua esce da ogni lago.
+- **Anteprima dello scavo**: quota prima e dopo, e come cambia il lago.
 
 ## Audio
 

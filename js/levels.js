@@ -99,7 +99,11 @@ var LEVELS = [
     h:["5555555555555","5444433333335","5424433133335","2222211110000","5444433333335","5444433333335","5555555555555"],
     o:[".............","........T....","..L....L.....","S............","....T.B......",".............","............."],
     ranges:[[3,3],[2,2]],
-    solution:"L l l U l R R R U u u d"
+    solution:"L l l U l R R R U u u d",
+    coach:[
+      { t:"Ogni gradino del torrente ha la sua diga. Per la tana in alto costruisci sul gradino alto (quota 2), più a valle della tana: l'albero a sinistra è il più vicino.", at:function(s){ return [X(s,4,4),X(s,4,3)]; }, done:function(s){ return damCount(s)>0; } },
+      { t:"Ora la tana in mezzo: un'altra diga sul gradino medio (quota 1), più a valle di lei. Usa l'albero in alto.", at:function(s){ return [X(s,8,1),X(s,8,3)]; }, done:function(s){ return false; } }
+    ]
   },
   {
     id:"lupo", season:"summer", name:"Il lupo", tag:"Il lupo", hours:13, par:9, face:"up",
@@ -128,7 +132,9 @@ var LEVELS = [
     wolves:[{ path:[[1,6],[1,5],[2,5],[3,5],[4,5],[5,5],[6,5],[7,5],[8,5],[9,5],[10,5]], start:9, dir:-1 }],
     solution:"R R R R R r r D D L L l L D D d U u",
     coach:[
-      { t:"Il colpo di coda tiene il lupo nella tana per 3 ore. Battila vicino al punto dove devi lavorare, non lontano.", at:function(s){ return X(s,4,6); }, done:function(s){ return s.flags.slapped; } }
+      { t:"Prima la diga: rosicchia l'albero in alto e costruisci nel fiume, più a valle della tana.", at:function(s){ return X(s,8,1); }, done:function(s){ return damCount(s)>0; } },
+      { t:"Il fango è sulla riva del lupo. I quadrati tratteggiati rossi sono il suo prossimo passo: esci quando si allontana, oppure batti la coda dall'acqua vicino al fango.", at:function(s){ return X(s,4,6); }, done:function(s){ return s.carry==="mud"||damMax(s)>=2; } },
+      { t:"Torna alla diga e sigillala col fango.", at:function(s){ return firstDam(s); }, done:function(s){ return damMax(s)>=2; } }
     ]
   },
   {
@@ -139,7 +145,12 @@ var LEVELS = [
     h:["444444444444","433333333334","433333333334","433313333334","000000000000","433333333334","433333333334","444444444444"],
     o:["............",".T.....R....",".......R..B.","....L..R....","S......R....","...R........",".M.R........","............"],
     ranges:[[2,3]],
-    solution:"L L U U L L L L L L D l l D D D R r L L D d R U R r"
+    solution:"L L U U L L L L L L D l l D D D R r L L D d R U R r",
+    coach:[
+      { t:"I massi bloccano la riva nord: per arrivare all'albero passa a nuoto lungo il fiume.", at:function(s){ return X(s,1,1); }, done:function(s){ return s.obj[X(s,1,1)]!=="tree"; } },
+      { t:"Costruisci la diga nel fiume, più a valle della tana (a destra).", at:function(s){ return X(s,5,4); }, done:function(s){ return damCount(s)>0; } },
+      { t:"Il fango è a sud-ovest, oltre i massi: raggiungilo dal fiume, poi sigilla la diga.", at:function(s){ return X(s,1,6); }, done:function(s){ return damMax(s)>=2; } }
+    ]
   },
   {
     id:"due-lupi", season:"summer", name:"Due lupi", tag:"Due lupi", hours:29, par:22, face:"right",
@@ -153,7 +164,12 @@ var LEVELS = [
       { path:[[10,1],[10,2],[9,2],[8,2],[7,2],[6,2],[5,2],[4,2],[3,2],[2,2],[1,2]], start:4, dir:1 },
       { path:[[10,6],[10,5],[9,5],[8,5],[7,5],[6,5],[5,5],[4,5],[3,5],[2,5],[1,5]], start:7, dir:1 }
     ],
-    solution:"R U U R u u D D L L L l L D L L d U R r"
+    solution:"R U U R u u D D L L L l L D L L d U R r",
+    coach:[
+      { t:"I quadrati tratteggiati rossi sono il prossimo passo di ogni lupo. Esci dall'acqua quando il lupo della tua riva si sta allontanando.", at:function(s){ return X(s,8,1); }, done:function(s){ return s.obj[X(s,8,1)]!=="tree"; } },
+      { t:"Una diga proprio sotto la tana basta: l'acqua sale anche nella sua baia.", at:function(s){ return X(s,4,4); }, done:function(s){ return damCount(s)>0; } },
+      { t:"Il fango è sulla riva sud, dove passa il secondo lupo. Aspetta il momento giusto, poi sigilla la diga.", at:function(s){ return X(s,2,6); }, done:function(s){ return damMax(s)>=2; } }
+    ]
   },
   {
     id:"notte-corta", season:"summer", name:"Notte corta", tag:"Poche ore", hours:30, par:26, face:"right",
@@ -164,7 +180,12 @@ var LEVELS = [
     o:[".............","..........T..","....L........","S............","......B......",".............","..T..........","............."],
     ranges:[[1,2]],
     wolves:[{ path:[[11,1],[11,2],[10,2],[9,2],[8,2],[7,2],[6,2],[5,2]], start:3, dir:1 }],
-    solution:"L L L L D d d U U R R c R R R R R R d U u u d"
+    solution:"L L L L D d d U U R R c R R R R R R d U u u d",
+    coach:[
+      { t:"Le ore sono poche. Comincia dall'albero sulla riva sud, dove non c'è il lupo.", at:function(s){ return X(s,2,6); }, done:function(s){ return s.obj[X(s,2,6)]!=="tree"; } },
+      { t:"Per l'albero a nord batti la coda dall'acqua: il lupo resta nella tana per 3 ore.", at:function(s){ return X(s,10,1); }, done:function(s){ return s.obj[X(s,10,1)]!=="tree"; } },
+      { t:"Il ruscello è largo due: servono due dighe una sopra l'altra, più a valle della tana.", at:function(s){ return -1; }, done:function(s){ return false; } }
+    ]
   },
   {
     id:"canale", season:"autumn", name:"Il canale", tag:"I canali", hours:64, par:59, face:"right", dig:true, stock:3,
@@ -207,7 +228,12 @@ var LEVELS = [
     o:[".............",".............","..........T..","S.L.B........","..........T..",".............","............."],
     ranges:[null],
     wolves:[{ path:[[11,1],[10,1],[9,1],[9,2],[9,3],[9,4],[9,5],[10,5],[11,5]], start:3, dir:1 }],
-    solution:"L r R r R r R r R r R r r r R R u u L L L L L L L l R R R R R R R d d L L L L L L L l"
+    solution:"L r R r R r R r R r R r r r R R u u L L L L L L L l R R R R R R R d d L L L L L L L l",
+    coach:[
+      { t:"Scava il canale dritto verso est partendo dallo stagno. Ogni casella di quota 1 si scava in un'ora e poi si riempie.", at:function(s){ return [X(s,4,3),X(s,8,3)]; }, done:function(s){ return s.h[X(s,8,3)]===0||s.stock>0; } },
+      { t:"La prima casella dell'altopiano (quota 3) costa tre scavi, ma ne vale la pena: il canale taglia il sentiero del lupo e lui deve tornare indietro.", at:function(s){ return X(s,9,3); }, done:function(s){ return s.h[X(s,9,3)]===0||s.stock>0; } },
+      { t:"Dal canale fai un passo a est: tra i due alberi il lupo non ti raggiunge. Rosicchia, raccogli e torna nel canale.", at:function(s){ return X(s,10,3); }, done:function(s){ return s.stock>=2; } }
+    ]
   },
   {
     id:"recupero", season:"autumn", name:"Legno di recupero", tag:"Riciclare", hours:26, par:20, face:"up",
@@ -217,7 +243,11 @@ var LEVELS = [
     h:["4444444444444","4333333333334","4313333303304","1111100000000","4333333333334","4333333333334","4444444444444"],
     o:[".............",".............","..L.....L..L.","SD..E....E...","..........B..",".............","............."],
     ranges:[[3,3],[2,2],[1,1]],
-    solution:"L L L L L L L L U l R R R R R R R R r"
+    solution:"L L L L L L L L U l R R R R R R R R r",
+    coach:[
+      { t:"Le due dighe sigillate tengono le prime due tane al livello giusto: non toccarle. Il legno buono è nella vecchia diga sommersa in alto a sinistra: smontala.", at:function(s){ return X(s,1,3); }, done:function(s){ return s.carry==="log"||s.dam[X(s,1,3)]===0; } },
+      { t:"Porta il tronco fino alla tana a destra e costruisci la diga subito a valle di lei.", at:function(s){ return [X(s,10,3),X(s,11,3)]; }, done:function(s){ return false; } }
+    ]
   },
   {
     id:"tre-famiglie", season:"autumn", name:"Tre famiglie", tag:"Tre gradini", hours:30, par:23, face:"up",
@@ -227,7 +257,12 @@ var LEVELS = [
     h:["5555555555555","5444444444445","5244414444045","2222111100000","5444444444445","5444444444445","5555555555555"],
     o:[".............",".........M...",".L...L....L..","S............","........B....","..T...T....T.","............."],
     ranges:[[3,3],[3,3],[1,1]],
-    solution:"L L d d U r U R R U r D D l R R R D d d u"
+    solution:"L L d d U r U R R U r D D l R R R D d d u",
+    coach:[
+      { t:"Tre tane su tre gradini. Comincia dalla tana in alto: una diga sul gradino alto, più a valle di lei.", at:function(s){ return X(s,3,3); }, done:function(s){ return damCount(s)>0; } },
+      { t:"La tana in mezzo vuole livello 3: la sua diga sul gradino medio va sigillata col fango (in alto a destra).", at:function(s){ return [X(s,7,3),X(s,9,1)]; }, done:function(s){ return damMax(s)>=2; } },
+      { t:"Per la tana in basso basta una diga semplice in fondo al fiume.", at:function(s){ return X(s,11,3); }, done:function(s){ return false; } }
+    ]
   },
   {
     id:"inverno", season:"winter", name:"Inverno", tag:"Il ghiaccio", hours:38, par:31, face:"up", winter:true, stock:2,
@@ -258,7 +293,12 @@ var LEVELS = [
       { path:[[11,6],[10,6],[10,5],[10,4],[10,3],[10,2],[10,1]], start:3, dir:1 },
       { path:[[1,6],[2,6],[2,5],[2,4],[2,3],[2,2],[2,1]], start:2, dir:1 }
     ],
-    solution:"L U U w U U L L l l R D R R U R d R R R c R r r L L L D l"
+    solution:"L U U w U U L L l l R D R R U R d R R R c R r r L L L D l",
+    coach:[
+      { t:"Sotto il ghiaccio sei al sicuro. Entra dal buco in basso e nuota fino al buco a ovest.", at:function(s){ return [X(s,5,5),X(s,3,3)]; }, done:function(s){ return s.obj[X(s,1,2)]!=="tree"||s.stock>0; } },
+      { t:"I lupi camminano sul ghiaccio. Esci quando i quadrati rossi sono lontani, oppure aspetta nel buco con Aspetta.", at:function(s){ return X(s,1,2); }, done:function(s){ return s.stock>0; } },
+      { t:"Per l'albero a est batti la coda dal buco vicino prima di uscire.", at:function(s){ return X(s,9,2); }, done:function(s){ return s.stock>1; } }
+    ]
   },
   {
     id:"dispensa-lontana", season:"winter", name:"La dispensa lontana", tag:"Lunghe nuotate", hours:68, par:60, face:"up", winter:true, stock:2,
@@ -269,7 +309,12 @@ var LEVELS = [
     o:["...............","...............",".T.............","...O......L....","S..............",".T.........O...","............B..","..............."],
     ranges:[null],
     wolves:[{ path:[[2,1],[2,2],[2,3],[2,4],[2,5],[2,6]], start:3, dir:1 }],
-    solution:"L L L L L L L L L L L L U r U U U r R R l R D R R R R R R r L L L L L L c L D D l R R U U L R R R R R R r"
+    solution:"L L L L L L L L L L L L U r U U U r R R l R D R R R R R R r L L L L L L c L D D l R R U U L R R R R R R r",
+    coach:[
+      { t:"Il lago è lungo: dal buco in basso a destra nuota sotto il ghiaccio fino al buco a ovest, vicino agli alberi.", at:function(s){ return [X(s,11,5),X(s,3,3)]; }, done:function(s){ return s.bx<=3||s.stock>0; } },
+      { t:"Gli alberi sono accanto al sentiero del lupo: dal buco batti la coda prima di uscire.", at:function(s){ return X(s,3,3); }, done:function(s){ return s.stock>0; } },
+      { t:"Porta i tronchi sotto il ghiaccio fino alla tana e consegnali girato verso di lei.", at:function(s){ return s.lodges[0].i; }, done:function(s){ return s.stock>1; } }
+    ]
   },
   {
     id:"notte-artica", season:"winter", name:"Notte artica", tag:"Aspettare", hours:31, par:27, face:"up", winter:true, stock:2,
@@ -283,7 +328,12 @@ var LEVELS = [
       { path:[[5,1],[4,1],[3,1],[2,1]], start:1, dir:1 },
       { path:[[5,1],[6,1],[7,1],[8,1]], start:2, dir:1 }
     ],
-    solution:"L U U L U L L u u R R R R d R R R R u u L L D L l"
+    solution:"L U U L U L L u u R R R R d R R R R u u L L D L l",
+    coach:[
+      { t:"I due lupi partono dal centro della riva nord e vanno verso gli angoli. Entra dal buco centrale.", at:function(s){ return X(s,5,4); }, done:function(s){ return s.bx!==5||s.by!==5; } },
+      { t:"Esci dal buco d'angolo quando il lupo di quel lato è lontano. Guarda i quadrati tratteggiati e, se serve, usa Aspetta.", at:function(s){ return [X(s,2,2),X(s,8,2)]; }, done:function(s){ return s.stock>0; } },
+      { t:"Consegna il tronco dall'acqua, poi fai lo stesso dall'altro lato.", at:function(s){ return s.lodges[0].i; }, done:function(s){ return s.stock>1; } }
+    ]
   },
   {
     id:"disgelo", season:"spring", name:"Il disgelo", tag:"Gran finale", hours:50, par:39, face:"right", stock:2,
@@ -297,7 +347,12 @@ var LEVELS = [
       { path:[[11,1],[11,2],[11,3],[10,3],[9,3],[8,3],[7,3],[6,3],[5,3],[4,3],[3,3],[2,3]], start:4, dir:1 },
       { path:[[1,6],[1,5],[2,5],[3,5],[4,5],[5,5],[6,5],[7,5],[8,5],[9,5],[10,5]], start:6, dir:1 }
     ],
-    solution:"c L D d U R R R R R R d U U l l L L L L L L L l R R R R R u u L L L L L l"
+    solution:"c L D d U R R R R R R d U U l l L L L L L L L l R R R R R u u L L L L L l",
+    coach:[
+      { t:"Prima la diga. Il fango è sulla riva sud: dall'acqua batti la coda, così il lupo di quella riva scappa.", at:function(s){ return X(s,5,6); }, done:function(s){ return s.carry==="mud"||damMax(s)>=2; } },
+      { t:"Sigilla la vecchia diga: l'acqua sale e il prato si allaga.", at:function(s){ return X(s,11,5); }, done:function(s){ return damMax(s)>=2; } },
+      { t:"Ora gli alberi si raggiungono a nuoto: rosicchiali dall'acqua e porta i tronchi alla tana.", at:function(s){ return s.lodges[0].i; }, done:function(s){ return s.stock>=2; } }
+    ]
   },
   {
     id:"fiume", season:"spring", name:"Il fiume tortuoso", tag:"La corrente", hours:42, par:32, face:"up", stock:2,
@@ -307,7 +362,12 @@ var LEVELS = [
     h:["6666666666666","3333355555556","6555255555556","6555222115556","6555555515056","6555555500006","6555555555516","6666666666616"],
     o:[".............","S............",".T.T.........",".............",".........BL..",".............",".............","............."],
     ranges:[null],
-    solution:"L L L L U L U l l q L L l l R R D R R R R D D R R u L l R u"
+    solution:"L L L L U L U l l q L L l l R R D R R R R D D R R u L l R u",
+    coach:[
+      { t:"Risali il fiume fino agli alberi in alto a sinistra.", at:function(s){ return [X(s,1,2),X(s,3,2)]; }, done:function(s){ return s.obj[X(s,1,2)]!=="tree"||s.obj[X(s,3,2)]!=="tree"; } },
+      { t:"Raccogli il tronco, entra nel fiume e premi Posa: la corrente lo porterà da sola fino allo stagno. Intanto vai all'altro albero.", at:function(s){ return X(s,1,1); }, done:function(s){ return s.stock>0||s.item.some(function(v,i){ return v && s.h[i]===0; }); } },
+      { t:"Scendi allo stagno, raccogli i tronchi fermi e consegnali alla tana.", at:function(s){ return s.lodges[0].i; }, done:function(s){ return s.stock>=2; } }
+    ]
   },
   {
     id:"laghetti", season:"summer", name:"Laghetti", tag:"Le ninfee", hours:18, par:13, face:"up", stock:2,
@@ -318,7 +378,12 @@ var LEVELS = [
     o:[".............",".....T...T...",".............","..PPPPPPPPP..","S.PLPPPPPPP..","..PPPPPPPPP..",".............","......B......","............."],
     ranges:[null],
     wolves:[{ path:[[11,1],[11,2],[10,2],[9,2],[8,2],[7,2],[6,2],[5,2],[4,2],[3,2],[2,2],[1,2]], start:4, dir:1 }],
-    solution:"U U L U U c U u u D L D l R R R R R U c U u u D D L L L L L l"
+    solution:"U U L U U c U u u D L D l R R R R R U c U u u D D L L L L L l",
+    coach:[
+      { t:"Nel laghetto muoversi costa 0 ore e, se non passa tempo, il lupo resta fermo. Avvicinati all'albero passando dal laghetto.", at:function(s){ return X(s,5,3); }, done:function(s){ return s.obj[X(s,5,1)]!=="tree"; } },
+      { t:"Prima di uscire batti la coda dal laghetto: il lupo scappa e hai 3 ore per rosicchiare e tornare.", at:function(s){ return X(s,5,2); }, done:function(s){ return s.stock>0; } },
+      { t:"Fai lo stesso con l'altro albero.", at:function(s){ return X(s,9,1); }, done:function(s){ return s.stock>=2; } }
+    ]
   },
   {
     id:"rete", season:"autumn", name:"La rete", tag:"Fermare il legno", hours:62, par:52, face:"up", stock:2,
@@ -328,7 +393,12 @@ var LEVELS = [
     h:["5555555555555","5444444444445","5441111144445","5441444040445","5442444000000","5442444444445","2222444444445","5555555555555"],
     o:[".............","......T......",".............","....T....L...",".....B.......","..T..........","S............","............."],
     ranges:[[1,1]],
-    solution:"U l l U R R D D R R R r L L L U U L u u q L L L D D D l l q U U U R R R R r D D R R u L L U u D R R u"
+    solution:"U l l U R R D D R R R r L L L U U L u u q L L L D D D l l q U U U R R R R r D D R R u L L U u D R R u",
+    coach:[
+      { t:"Prima la diga! Senza diga i tronchi lasciati nel fiume scivolano fuori dalla mappa. Usa l'albero qui vicino e costruisci a valle della tana.", at:function(s){ return [X(s,4,3),X(s,11,4)]; }, done:function(s){ return damCount(s)>0; } },
+      { t:"Ora risali il fiume: rosicchia gli altri alberi, entra in acqua e posa i tronchi. Arriveranno da soli allo stagno.", at:function(s){ return [X(s,6,1),X(s,2,5)]; }, done:function(s){ return s.stock>0; } },
+      { t:"Raccogli i tronchi fermi nello stagno e consegnali alla tana.", at:function(s){ return s.lodges[0].i; }, done:function(s){ return s.stock>=2; } }
+    ]
   },
   {
     id:"ansa", season:"summer", name:"L'ansa del lupo", tag:"Corrente e lupo", hours:18, par:13, face:"up", stock:2,
@@ -339,7 +409,12 @@ var LEVELS = [
     o:[".............",".............","S............","......T......","..T..........","...PPPPPPP...","...PLPPPPP...",".......B.....","............."],
     ranges:[null],
     wolves:[{ path:[[8,4],[7,4],[6,4],[5,4],[4,4],[3,4]], start:2, dir:1 }],
-    solution:"U U L c U u D L L L L u u R R R D l R U c U u D D L l"
+    solution:"U U L c U u D L L L L u u R R R D l R U c U u D D L l",
+    coach:[
+      { t:"Il lupo pattuglia la penisola. Batti la coda dal fiume, poi rosicchia l'albero vicino all'acqua.", at:function(s){ return X(s,6,3); }, done:function(s){ return s.obj[X(s,6,3)]!=="tree"; } },
+      { t:"Posa il tronco nel fiume: la corrente lo porta fino al laghetto.", at:function(s){ return X(s,9,4); }, done:function(s){ return s.stock>0; } },
+      { t:"Nel laghetto muoversi costa 0 ore: raccogli i tronchi e consegnali alla tana.", at:function(s){ return s.lodges[0].i; }, done:function(s){ return s.stock>=2; } }
+    ]
   },
   {
     id:"grande-fiume", season:"spring", name:"Il grande fiume", tag:"Gran finale", hours:68, par:55, face:"up", stock:2,
@@ -350,6 +425,12 @@ var LEVELS = [
     o:["...............","S..............","...T....PPPT...","........PPP....","....T...B..L...","...............","...............","......M........","..............."],
     ranges:[[2,2]],
     wolves:[{ path:[[10,6],[9,6],[8,6],[7,6],[6,6],[5,6],[4,6],[3,6],[2,6],[1,6]], start:5, dir:1 }],
-    solution:"U R R U r r D L L D D R R R r L L L L L L L u u q L L U U R u u q L D D R R R R c D d U R R R R R r L l R u L L l R R u"
+    solution:"U R R U r r D L L D D R R R r L L L L L L L u u q L L U U R u u q L D D R R R R c D d U R R R R R r L l R u L L l R R u",
+    coach:[
+      { t:"Prima la diga, a valle della tana, dove il fiume gira verso il basso. L'albero accanto al laghetto è il più comodo: nel laghetto ti muovi gratis.", at:function(s){ return [X(s,11,2),X(s,12,5)]; }, done:function(s){ return damCount(s)>0; } },
+      { t:"Con la diga i tronchi posati a monte scendono fino allo stagno. Rosicchia gli alberi lungo il fiume e posali in acqua.", at:function(s){ return [X(s,4,4),X(s,3,2)]; }, done:function(s){ return damMax(s)>=2||s.stock>0; } },
+      { t:"Prendi il fango sulla riva del lupo (batti la coda prima di uscire) e sigilla la diga.", at:function(s){ return X(s,6,7); }, done:function(s){ return damMax(s)>=2; } },
+      { t:"Consegna i due tronchi alla tana.", at:function(s){ return s.lodges[0].i; }, done:function(s){ return s.stock>=2; } }
+    ]
   }
 ];

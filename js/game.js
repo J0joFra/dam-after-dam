@@ -77,6 +77,7 @@ function act(kind, dir){
     game.undo.push(cloneState(s)); msg=applyDrop(s,w); cost=0;
     Sound.play(w.wet[hereIdx(s)] ? "plop" : "drop");
   }
+  game.hint=null;
   say(msg);
   var wetBefore=countWet(w), lostBefore=s.flags.lost;
   DRIFT_TRACE=[]; var r=advance(s,cost); game.w=r.w; logDrift(DRIFT_TRACE); DRIFT_TRACE=null;
@@ -100,11 +101,100 @@ function logDrift(trace){
   game.logAnim=trails;
   if (trace.length) Sound.play("flow");
 }
+// =================== SUGGERIMENTI ===================
+// La soluzione del livello è una strada: se sei su un suo punto ti mostra le prossime mosse,
+// altrimenti cerca (con un limite) la via più corta per tornarci.
+var hintPlan=null;
+function prepareHint(){
+  var L=game.L, toks=(L.solution||"").trim().split(/\s+/).filter(Boolean), s=newState(L), w=calcWater(s), keys=new Map();
+  keys.set(stateKey(s),0);
+  for (var k=0;k<toks.length;k++){
+    var c=applyToken(s,w,toks[k]); if (c<0) break;
+    var r=advance(s,c); w=r.w;
+    var key=stateKey(s); if (!keys.has(key)) keys.set(key,k+1);
+    if (r.end) break;
+  }
+  hintPlan={ keys:keys, toks:toks };
+}
+function findHint(){
+  if (!hintPlan) return null;
+  var s0=game.st, k0=stateKey(s0);
+  if (hintPlan.keys.has(k0)) return hintPlan.toks.slice(hintPlan.keys.get(k0));
+  var saved=WATER_CACHE; WATER_CACHE=new Map();
+  var buckets=[[{ s:cloneState(s0), w:game.w, path:[] }]], seen=new Set([k0]), expanded=0, found=null;
+  for (var cost=0; cost<buckets.length && !found && expanded<6000; cost++){
+    var q=buckets[cost]; if (!q) continue;
+    for (var qi=0; qi<q.length && !found && expanded<6000; qi++){
+      var nd=q[qi]; expanded++;
+      var toks=tokensFrom(nd.s,nd.w);
+      for (var ti=0; ti<toks.length; ti++){
+        var s2=cloneState(nd.s), c=applyToken(s2,nd.w,toks[ti]); if (c<0) continue;
+        var r=advance(s2,c); if (r.end==="caught" || r.end==="dawn") continue;
+        var path=nd.path.concat([toks[ti]]);
+        if (r.end==="win"){ found=path; break; }
+        var key=stateKey(s2);
+        if (hintPlan.keys.has(key)){ found=path.concat(hintPlan.toks.slice(hintPlan.keys.get(key))); break; }
+        if (seen.has(key)) continue; seen.add(key);
+        (buckets[cost+c]=buckets[cost+c]||[]).push({ s:s2, w:r.w, path:path });
+      }
+    }
+  }
+  WATER_CACHE=saved;
+  return found;
+}
+// Verifica che una sequenza di mosse porti davvero alla vittoria con le ore rimaste.
+function pathWins(st,w,path){
+  var s=cloneState(st);
+  for (var k=0;k<path.length;k++){ var c=applyToken(s,w,path[k]); if (c<0) return false; var r=advance(s,c); w=r.w; if (r.end) return r.end==="win"; }
+  return false;
+}
+// Cosa suggerire: le prossime mosse, oppure quante mosse annullare per tornare dove la strada funzionava ancora.
+function planHint(){
+  var path=findHint();
+  if (path && path.length && pathWins(game.st,game.w,path)) return { path:path };
+  for (var k=game.undo.length-1, n=1; k>=0; k--, n++){
+    var snap=game.undo[k], key=stateKey(snap);
+    if (hintPlan.keys.has(key) && pathWins(snap,calcWater(cloneState(snap)),hintPlan.toks.slice(hintPlan.keys.get(key)))) return { undo:n };
+  }
+  return { reset:true };
+}
+var DIR_WORD={ up:"in alto", down:"in basso", left:"a sinistra", right:"a destra" };
+function showHint(){
+  if (game.ended || game.modal) return;
+  var plan=planHint(), path=plan.path;
+  if (!path){
+    var btn=plan.undo ? $("btnUndo") : $("btnReset");
+    say(plan.undo ? "Da qui le ore non bastano. Annulla "+(plan.undo===1?"l'ultima mossa":"le ultime "+plan.undo+" mosse")+" (↶): lì eri ancora sulla strada giusta." : "Da qui le ore non bastano: ricomincia il livello.", true);
+    Sound.play("bump"); btn.classList.add("flash"); setTimeout(function(){ btn.classList.remove("flash"); },1700);
+    game.hintUndo=plan.undo||0; return;
+  }
+  // simula le prossime 4 mosse per disegnarle sulla mappa
+  var s=cloneState(game.st), w=game.w, marks=[], text="";
+  for (var k=0;k<Math.min(4,path.length);k++){
+    var t=path[k], dir=TOKEN_DIR[t], m={ n:k+1, cell:hereIdx(s), label:"" };
+    if (t==="c"){ m.label="Coda"; if (!k) text="Batti la coda dall'acqua: i lupi scappano nella loro tana."; }
+    else if (t==="w"){ m.label="Aspetta"; if (!k) text="Aspetta un'ora: lascia passare il lupo."; }
+    else if (t==="q"){ m.label="Posa"; if (!k) text="Posa il tronco qui (non costa ore)."; }
+    else if (t===t.toUpperCase()){
+      var mv=moveFor(s,w,dir); m.cell=mv.ok?mv.t:m.cell; m.move=true;
+      if (!k) text=(s.face!==dir ? "Vai "+DIR_WORD[dir]+" (premi due volte: la prima gira il castoro)." : "Vai "+DIR_WORD[dir]+".");
+    } else {
+      var a=actionFor(s,w,dir); if (a){ m.cell=a.target; m.label=a.label.replace(/ (l'albero|il tronco|la diga|un canale|il fango)$/,""); }
+      if (!k) text=(s.face!==dir ? "Girati "+DIR_WORD[dir]+" e poi: " : "")+(a?a.label:"azione")+".";
+    }
+    marks.push(m);
+    var c=applyToken(s,w,t); if (c<0) break;
+    var r=advance(s,c); w=r.w; if (r.end) break;
+  }
+  game.hint={ marks:marks, t0:performance.now() };
+  say("Suggerimento: "+text);
+  Sound.play("ui");
+}
 function countWet(w){ var n=0; for (var i=0;i<w.wet.length;i++) n+=w.wet[i]; return n; }
 function doUndo(){
   if (game.modal==="intro") return;
   if (!game.undo.length){ say("Niente da annullare.",true); return; }
-  game.st=game.undo.pop(); game.ended=null; closeModal(); Sound.play("undo"); game.logAnim={}; game.lostLogs=[]; game.w=calcWater(game.st); say("Mossa annullata."); updateUI();
+  game.st=game.undo.pop(); game.ended=null; closeModal(); Sound.play("undo"); game.hint=null; game.logAnim={}; game.lostLogs=[]; game.w=calcWater(game.st); say("Mossa annullata."); updateUI();
 }
 function stars(){ var used=game.L.hours-game.st.hours, p=game.L.par; return used<=p?3:used<=p+Math.max(3,Math.ceil(p*0.2))?2:1; }
 function win(){
@@ -186,6 +276,7 @@ function load(n){
   $("par").textContent="3 stelle se usi al massimo "+game.L.par+" ore.";
   $("btnTail").hidden=$("btnWait").hidden=!game.st.wolves.length;
   document.body.dataset.season=game.L.season;
+  game.hint=null; game.splash=0; prepareHint();
   showScreen("game"); resize(); updateUI(); showIntro(); Sound.music(game.L.season);
 }
 function coachStep(){
@@ -453,6 +544,7 @@ function drawScene(view, s, w, d, t, dt, o){
     dw.x+=ddx2*kk; dw.y+=ddy2*kk;
     drawWolf(g, dw.x*c+c/2, dw.y*c+c/2, c, dw.a, f.rest, t, Math.hypot(ddx2,ddy2));
   });
+  if (o.hint) drawHint(g,c,s,d,o.hint,t);
   // particelle
   drawParticles(g,c,dt,game.parts);
   // notte → alba
@@ -516,6 +608,34 @@ function drawOutlets(g,c,s,w,t){
     }
     a=b;
   }
+}
+function drawHint(g,c,s,d,h,t){
+  var W=s.W, pulse=reduce?0.5:(Math.sin((t-h.t0)/220)+1)/2, px=d.rx*c+c/2, py=d.ry*c+c/2;
+  g.save();
+  // percorso tratteggiato dal castoro attraverso le caselle in cui si muove
+  g.strokeStyle="rgba(255,226,120,0.9)"; g.lineWidth=Math.max(2,c*0.07); g.setLineDash([c*0.12,c*0.1]); g.lineDashOffset=reduce?0:-(t/40); g.lineCap="round";
+  g.beginPath(); g.moveTo(px,py);
+  h.marks.forEach(function(m){ if (m.move){ g.lineTo((m.cell%W)*c+c/2, ((m.cell/W)|0)*c+c/2); } });
+  g.stroke(); g.setLineDash([]);
+  // più mosse sulla stessa casella diventano un solo segno ("1·2")
+  var groups=[]; h.marks.forEach(function(m){ var gr=groups.filter(function(x){ return x.cell===m.cell; })[0];
+    if (gr){ gr.nums.push(m.n); if (m.label && gr.label.indexOf(m.label)<0) gr.label=gr.label?gr.label+" · "+m.label:m.label; }
+    else groups.push({ cell:m.cell, n:m.n, nums:[m.n], label:m.label||"" }); });
+  groups.reverse().forEach(function(m){
+    var cx=(m.cell%W)*c+c/2, cy=((m.cell/W)|0)*c+c/2, first=m.n===1, r=c*(first?0.24+0.05*pulse:0.18)*(m.nums.length>1?1.25:1);
+    if (first){ g.fillStyle="rgba(255,226,120,"+(0.18+0.15*pulse)+")"; g.fillRect((m.cell%W)*c,((m.cell/W)|0)*c,c,c); }
+    g.fillStyle=first?"#ffd84a":"rgba(255,226,120,0.85)"; g.strokeStyle="#5a3d00"; g.lineWidth=2;
+    g.beginPath(); g.arc(cx,cy,r,0,7); g.fill(); g.stroke();
+    g.fillStyle="#3a2600"; g.font="800 "+Math.max(10,Math.round(r*(m.nums.length>1?0.8:1.2)))+"px system-ui, sans-serif"; g.textAlign="center"; g.textBaseline="middle";
+    g.fillText(m.nums.join("·"),cx,cy+1);
+    if (m.label){
+      g.font="700 "+Math.max(10,Math.round(c*0.2))+"px system-ui, sans-serif";
+      var tw=g.measureText(m.label).width+10, ty=cy+r+c*0.16;
+      g.fillStyle="rgba(58,38,0,0.9)"; g.beginPath(); g.roundRect(cx-tw/2,ty-c*0.13,tw,c*0.26,c*0.13); g.fill();
+      g.fillStyle="#ffe9a8"; g.fillText(m.label,cx,ty+1);
+    }
+  });
+  g.restore();
 }
 function drawParticles(g,c,dt,arr){
   for (var k=arr.length-1;k>=0;k--){
@@ -732,7 +852,7 @@ function loop(t){
       var a=(game.ended||game.modal)?null:actionFor(game.st,game.w,game.st.face);
       drawScene(view, game.st, game.w, game.disp, t, dt, {
         season:game.L.season, quote:game.quote, coachAt:game.modal?-1:game.coachAt, action:a?a.target:null, actionKind:a?a.kind:null, hover:game.hover,
-        splash:game.splash, fx:game.fx, amb:game.amb, logAnim:game.logAnim, lostLogs:game.lostLogs, night:1-Math.max(0,game.st.hours)/game.L.hours
+        splash:game.splash, fx:game.fx, amb:game.amb, logAnim:game.logAnim, lostLogs:game.lostLogs, hint:(game.modal||game.ended)?null:game.hint, night:1-Math.max(0,game.st.hours)/game.L.hours
       });
     } else if (!$("home").hidden){
       if (t-home.last>1100){ home.last=t; home.s.wolves.forEach(function(f){ wolfStep(home.s,home.w,f); }); }
@@ -748,6 +868,7 @@ document.addEventListener("keydown",function(e){
   var k=e.key.toLowerCase();
   if (game.modal==="intro"){ if (k===" "||k==="enter"||k==="escape"){ e.preventDefault(); closeModal(); Sound.play("start"); } return; }
   if (k==="m"){ Sound.setMusic(!Sound.musicOn); syncAudioButtons(); return; }
+  if (k==="h"){ showHint(); return; }
   var map={ arrowup:"up", w:"up", arrowdown:"down", s:"down", arrowleft:"left", a:"left", arrowright:"right", d:"right" };
   if (map[k]){ e.preventDefault(); act("move",map[k]); }
   else if (k===" "||k==="e"||k==="enter"){ if (e.target.tagName==="BUTTON" && k!=="e") return; e.preventDefault(); act("action"); }
@@ -777,6 +898,7 @@ $("btnDrop").addEventListener("click",function(){ act("drop"); });
 $("btnTail").addEventListener("click",function(){ act("tail"); });
 $("btnWait").addEventListener("click",function(){ act("wait"); });
 $("btnUndo").addEventListener("click",doUndo);
+$("btnHint").addEventListener("click",showHint);
 // Audio: si sblocca al primo tocco o tasto; due interruttori (musica, suoni) in home e nel gioco
 ["pointerdown","keydown"].forEach(function(ev){ document.addEventListener(ev,function(){ Sound.unlock(); },true); });
 function syncAudioButtons(){
@@ -817,7 +939,7 @@ addEventListener("resize",function(){ resize(); homeResize(); });
 document.addEventListener("visibilitychange",function(){ lastT=0; });
 
 window.game=game;
-window.__api={ load:load, act:act };
+window.__api={ load:load, act:act }; window.__hint=planHint;
 showScreen("home");
 requestAnimationFrame(loop);
 })();

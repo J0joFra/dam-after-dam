@@ -277,6 +277,25 @@ function advance(s,cost){
   return { w:w, end:null };
 }
 
+// Applica un singolo simbolo di soluzione allo stato. Restituisce le ore spese, oppure -1 se non è possibile.
+var TOKEN_DIR = { U:"up", D:"down", L:"left", R:"right", u:"up", d:"down", l:"left", r:"right" };
+function applyToken(s,w,t){
+  if (t==="c"){ if (!tailFor(s,w).ok || s.hours<1) return -1; applyTail(s); return 1; }
+  if (t==="w"){ if (s.hours<1) return -1; applyWait(s); return 1; }
+  if (t==="q"){ if (!dropFor(s,w).ok) return -1; applyDrop(s,w); return 0; }
+  var dir=TOKEN_DIR[t]; if (!dir) return -1;
+  if (t===t.toUpperCase()){ var m=moveFor(s,w,dir); if (!m.ok || s.hours<m.cost) return -1; applyMove(s,m,dir); return m.cost; }
+  var a=actionFor(s,w,dir); if (!a || s.hours<a.cost) return -1; applyAction(s,a,dir); return a.cost;
+}
+// Tutte le mosse possibili da uno stato, come simboli (le usa la ricerca dei suggerimenti).
+function tokensFrom(s,w){
+  var out=[], M={ up:"U", down:"D", left:"L", right:"R" };
+  DIR_NAMES.forEach(function(dir){ if (moveFor(s,w,dir).ok) out.push(M[dir]); if (actionFor(s,w,dir)) out.push(M[dir].toLowerCase()); });
+  if (s.carry==="log" && dropFor(s,w).ok) out.push("q");
+  if (s.wolves.length){ if (tailFor(s,w).ok) out.push("c"); out.push("w"); }
+  return out;
+}
+
 // Esegue una soluzione scritta come sequenza di simboli:
 // U D L R = muovi in quella direzione · u d l r = azione guardando in quella direzione · c = coda · w = aspetta · q = posa
 function replay(Lv, tokens){
