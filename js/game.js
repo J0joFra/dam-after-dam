@@ -330,7 +330,7 @@ function updateUI(){
     if (!lg.range) return; var st=lodgeStatus(s,w,lg);
     html+='<span class="chip '+(st.ok?'ok':'bad')+'" title="'+st.text+'">'+icon("lodge",18)+icon("water",13)+(st.lvl===null?'0':st.lvl)+(st.ok?icon("check",15):' → '+st.need)+'</span>';
   });
-  if (s.need>0) html+='<span class="chip '+(s.stock>=s.need?'ok':'')+'" title="Tronchi nella dispensa">'+icon("log",18)+s.stock+'<span class="of">/'+s.need+'</span>'+(s.carry==="log"?' <span class="of">+1</span>':'')+'</span>';
+  if (s.need>0) html+='<span class="chip '+(s.stock>=s.need?'ok':'')+'" title="Tronchi e verdure nella dispensa">'+icon("log",18)+s.stock+'<span class="of">/'+s.need+'</span>'+(s.carry==="log"||s.carry==="veg"?' <span class="of">+1</span>':'')+'</span>';
   if (s.wolves.length){
     var resting=s.wolves.filter(function(f){ return f.rest>0; }), safe=beaverSafe(s,w), nearW=false;
     s.wolves.forEach(function(f){ if (f.rest===0 && dist(s,wolfCell(f),hereIdx(s))<=3) nearW=true; });
@@ -474,6 +474,12 @@ function drawInsideGoals(g,G,s,w,t){
     g.fillStyle=ok?"#2b8a4a":"#b8372a"; g.beginPath(); g.arc(x,y,r,0,7); g.fill(); g.strokeStyle="#fff"; g.lineWidth=2; g.stroke();
     g.fillStyle="#fff"; g.font="800 "+Math.round(r*(text.length>2?0.8:1))+"px system-ui, sans-serif"; g.textAlign="center"; g.textBaseline="middle"; g.fillText(text,x,y+1);
   }
+  for (i=0;i<s.W*s.H;i++) if (s.ent && s.ent[i]){
+    var ok=s.wa[i]>=0.5, ux=CX(G,s,i), uy=CY(G,s,i);
+    g.save(); g.setLineDash([R*0.2,R*0.12]); g.lineWidth=Math.max(2,R*0.08); g.strokeStyle=ok?"rgba(120,200,255,0.95)":"rgba(255,140,110,0.95)"; hexPath(g,ux,uy,R*0.8); g.stroke(); g.restore();
+    var bx5=ux+R*0.6, by5=uy-R*0.7, r5=Math.max(10,R*0.36); g.fillStyle=ok?"#2b8a4a":"#b8372a"; g.beginPath(); g.arc(bx5,by5,r5,0,7); g.fill(); g.strokeStyle="#fff"; g.lineWidth=2; g.stroke();
+    g.strokeStyle="#fff"; g.lineWidth=2; g.beginPath(); g.moveTo(bx5-r5*0.45,by5+r5*0.4); g.lineTo(bx5-r5*0.45,by5-r5*0.05); g.arc(bx5,by5-r5*0.05,r5*0.45,Math.PI,0); g.lineTo(bx5+r5*0.45,by5+r5*0.4); g.stroke();
+  }
   if (firstBed>=0) badge(firstBed, s.kits ? kitsSafe(s)>=s.kits : bedsDry(s), s.kits ? kitsSafe(s)+"/"+s.kits : "zZ");
   if (firstK>=0 && s.storeNeed>0) badge(firstK, storeCount(s)>=s.storeNeed, storeCount(s)+"/"+s.storeNeed);
   if (firstG>=0 && s.vegNeed>0) badge(firstG, vegCount(s)>=s.vegNeed, vegCount(s)+"/"+s.vegNeed);
@@ -497,20 +503,36 @@ function buildBgInside(g,G,s){
   sky.addColorStop(0,"#1b2c46"); sky.addColorStop(1,"#3e5b70"); g.fillStyle=sky; g.fillRect(0,0,G.w,Math.max(0,top));
   g.fillStyle="#6a4529"; g.fillRect(0,top,G.w,G.h-top);
   var x0=Math.floor(-G.ox/(SQ3*R))-2, x1=Math.ceil((G.w-G.ox)/(SQ3*R))+2, y1=Math.ceil((G.h-G.oy)/(1.5*R))+2;
-  for (y=0;y<=y1;y++) for (x=x0;x<=x1;x++){ if (x>=0&&x<W&&y<H) continue; var hx=((x%97)+97)%97; earthCell(g,GX(G,x,y),GY(G,y),R,hx,y,y>=H); }
+  function skyCell(cx,cy){ hexPath(g,cx,cy,R+0.6); var sg=g.createLinearGradient(0,cy-R,0,cy+R); sg.addColorStop(0,"#2a4058"); sg.addColorStop(1,"#3e5b70"); g.fillStyle=sg; g.fill(); }
+  for (y=0;y<=y1;y++) for (x=x0;x<=x1;x++){ if (x>=0&&x<W&&y<H) continue; var hx=((x%97)+97)%97;
+    var edge=y<H ? (x<0?y*W:y*W+W-1) : -1; // fuori dai lati: cielo se la casella di bordo è cielo
+    if (edge>=0 && s.sky[edge]) skyCell(GX(G,x,y),GY(G,y)); else earthCell(g,GX(G,x,y),GY(G,y),R,hx,y,y>=H); }
   for (y=0;y<H;y++) for (x=0;x<W;x++){
     i=y*W+x; var cx=GX(G,x,y), cy=GY(G,y);
     if (s.obj[i]==="earth" || s.obj[i]==="wall"){ earthCell(g,cx,cy,R,x,y,s.obj[i]==="wall"); continue; }
+    if (s.sky[i]){ skyCell(cx,cy); if (s.sink[i]){ g.strokeStyle="rgba(200,235,255,0.8)"; g.lineWidth=2; g.beginPath(); g.moveTo(cx-R*0.3,cy); g.lineTo(cx+R*0.3,cy); g.lineTo(cx+R*0.12,cy-R*0.18); g.moveTo(cx+R*0.3,cy); g.lineTo(cx+R*0.12,cy+R*0.18); g.stroke(); } continue; }
     // stanza scavata: buio caldo
     hexPath(g,cx,cy,R+0.6); var rg=g.createRadialGradient(cx,cy-R*0.3,R*0.1,cx,cy,R*1.2); rg.addColorStop(0,"#4a3220"); rg.addColorStop(1,"#2a1a0e"); g.fillStyle=rg; g.fill();
     if (s.bed[i]) drawBedding(g,cx,cy+R*0.35,R*0.75,x,y);
     if (i===s.src){ g.fillStyle="rgba(150,190,215,0.35)"; hexPath(g,cx,cy,R*0.9); g.fill(); }
   }
-  // erba lungo la superficie (bordo alto della prima riga)
-  g.strokeStyle="#4f7a34"; g.lineWidth=Math.max(3,R*0.18); g.lineCap="round";
-  g.beginPath(); g.moveTo(0,top+2); g.lineTo(G.w,top+2); g.stroke();
-  g.strokeStyle="#6f9a45"; g.lineWidth=1.5;
-  for (x=0;x<G.w;x+=7){ var gh=R*(0.15+0.2*hash(x,3,9)); g.beginPath(); g.moveTo(x,top+2); g.lineTo(x+2,top-gh); g.stroke(); }
+  // erba lungo la superficie: sopra la prima riga e sopra la terra che ha il cielo addosso
+  var openTop = !s.sky.some(function(v){ return v; });
+  if (openTop){
+    g.strokeStyle="#4f7a34"; g.lineWidth=Math.max(3,R*0.18); g.lineCap="round";
+    g.beginPath(); g.moveTo(0,top+2); g.lineTo(G.w,top+2); g.stroke();
+    g.strokeStyle="#6f9a45"; g.lineWidth=1.5;
+    for (x=0;x<G.w;x+=7){ var gh=R*(0.15+0.2*hash(x,3,9)); g.beginPath(); g.moveTo(x,top+2); g.lineTo(x+2,top-gh); g.stroke(); }
+  } else for (i=0;i<W*H;i++){
+    if (s.obj[i]!=="earth") continue; var yy=(i/W)|0;
+    var up=nbrs(s,i).filter(function(n){ return ((n/W)|0)<yy && s.sky[n]; }); if (!up.length && yy>0) continue; if (!up.length && yy===0 && !s.sky[i]) { }
+    if (!up.length) continue;
+    var ex2=CX(G,s,i), ey2=CY(G,s,i)-R*0.55; g.strokeStyle="#5f8a3c"; g.lineWidth=Math.max(2,R*0.12); g.lineCap="round";
+    g.beginPath(); g.moveTo(ex2-R*0.85,ey2+R*0.05); g.lineTo(ex2+R*0.85,ey2+R*0.05); g.stroke();
+    g.strokeStyle="#79a64c"; g.lineWidth=1.3; for (var q2=0;q2<6;q2++){ var gx2=ex2-R*0.75+q2*R*0.3; g.beginPath(); g.moveTo(gx2,ey2); g.lineTo(gx2+R*0.05,ey2-R*(0.15+0.15*hash(i,q2,3))); g.stroke(); }
+  }
+  // sorgente sul fondo dello stagno
+  (s.fonts||[]).forEach(function(f){ var fx=CX(G,s,f), fy=CY(G,s,f); g.strokeStyle="rgba(190,235,255,0.7)"; g.lineWidth=1.5; for (var q3=0;q3<3;q3++){ g.beginPath(); g.arc(fx,fy+R*0.4,R*(0.2+q3*0.18),Math.PI*1.15,Math.PI*1.85); g.stroke(); } });
   // ingresso: apertura nel prato
   if (s.src>=0){ var ex=CX(G,s,s.src); g.fillStyle="#2a1a0e"; g.beginPath(); g.ellipse(ex,top+2,R*0.7,R*0.28,0,0,7); g.fill(); }
 }
@@ -529,6 +551,31 @@ function drawInsideWater(g,G,s,d,t){
     var ex=CX(G,s,s.src), ey=CY(G,s,s.src); g.strokeStyle="rgba(170,215,240,0.8)"; g.lineWidth=1.5;
     for (var q=0;q<6;q++){ var ph=reduce?q/6:((t/500+q/6)%1); g.beginPath(); g.moveTo(ex+(q-2.5)*R*0.18, ey-R+ph*R*1.6); g.lineTo(ex+(q-2.5)*R*0.18, ey-R+ph*R*1.6+R*0.25); g.stroke(); }
   }
+}
+function drawDamSide(g,cx,cy,R){
+  g.save(); hexPath(g,cx,cy,R*0.95); g.clip(); g.fillStyle="#4a3524"; g.fillRect(cx-R,cy-R,2*R,2*R);
+  for (var k=0;k<5;k++){ var yy=cy-R*0.7+k*R*0.34; g.fillStyle=k%2?"#8a5d33":"#7a5230"; g.beginPath(); g.roundRect(cx-R*0.95+(k%2)*R*0.2,yy,R*1.7,R*0.26,R*0.12); g.fill(); g.fillStyle="#e0b47a"; g.beginPath(); g.ellipse(cx+R*0.75+(k%2)*R*0.2,yy+R*0.13,R*0.07,R*0.12,0,0,7); g.fill(); }
+  g.restore();
+}
+function drawTreeSide(g,cx,cy,R,x,y,t){
+  var sway=reduce?0:Math.sin(t/1400+x)*R*0.04;
+  g.fillStyle="#6b4a2b"; g.fillRect(cx-R*0.12,cy-R*0.2,R*0.24,R*1.05);
+  g.fillStyle="#2f6b33"; g.beginPath(); g.arc(cx+sway,cy-R*0.55,R*0.55,0,7); g.fill();
+  g.fillStyle="#3d8040"; g.beginPath(); g.arc(cx-R*0.25+sway,cy-R*0.35,R*0.35,0,7); g.arc(cx+R*0.28+sway,cy-R*0.4,R*0.32,0,7); g.fill();
+}
+function drawPlantSide(g,cx,cy,R,t){
+  var sw=reduce?0:Math.sin(t/900)*R*0.05;
+  g.strokeStyle="#5fa83f"; g.lineWidth=Math.max(1.5,R*0.08); g.lineCap="round";
+  for (var k=-2;k<=2;k++){ g.beginPath(); g.moveTo(cx+k*R*0.15,cy+R*0.8); g.quadraticCurveTo(cx+k*R*0.2,cy,cx+k*R*0.28+sw,cy-R*0.7); g.stroke(); }
+  g.fillStyle="#7a4a28"; [-1,1].forEach(function(k){ g.beginPath(); g.roundRect(cx+k*R*0.18-R*0.06+sw,cy-R*0.6,R*0.12,R*0.4,R*0.06); g.fill(); });
+}
+// Giunchi visti dall'alto: ciuffo verde con le spighe marroni
+function drawReeds(g,cx,cy,c,x,y,t){
+  g.fillStyle="rgba(0,0,0,0.2)"; g.beginPath(); g.ellipse(cx+c*0.05,cy+c*0.08,c*0.36,c*0.28,0,0,7); g.fill();
+  for (var k=0;k<9;k++){ var a=k*0.7+hash(x,y,k)*0.5, r=c*(0.12+0.18*hash(x,y,k+9)), sw=reduce?0:Math.sin(t/900+k)*c*0.02;
+    g.strokeStyle=k%2?"#5fa83f":"#4b8f33"; g.lineWidth=Math.max(1.5,c*0.05); g.lineCap="round";
+    g.beginPath(); g.moveTo(cx,cy); g.lineTo(cx+Math.cos(a)*r+sw,cy+Math.sin(a)*r); g.stroke(); }
+  g.fillStyle="#7a4a28"; for (var q=0;q<3;q++){ g.beginPath(); g.ellipse(cx+(q-1)*c*0.13,cy-c*0.06+(q%2)*c*0.1,c*0.05,c*0.09,0.4,0,7); g.fill(); }
 }
 function drawVeg(g,cx,cy,c){
   g.strokeStyle="#e08a3a"; g.lineWidth=Math.max(2,c*0.06); g.lineCap="round"; g.beginPath(); g.moveTo(cx,cy+c*0.25); g.lineTo(cx,cy-c*0.05); g.stroke();
@@ -641,7 +688,7 @@ function drawScene(view, s, w, d, t, dt, o){
   // ---- oggetti ----
   for (i=0;i<W*H;i++){
     var ox2=i%W, oy2=(i/W)|0, ccx=CX(G,s,i), ccy=CY(G,s,i), ob=s.obj[i];
-    if (s.dam[i]) drawDam(g,ccx,ccy,c,s.dam[i],ox2,oy2,w.wet[i],t);
+    if (s.dam[i] && !s.inside) drawDam(g,ccx,ccy,c,s.dam[i],ox2,oy2,w.wet[i],t);
     if (ob==="stump") drawStump(g,ccx,ccy,c,season);
     if (ob==="mud") drawMud(g,ccx,ccy,c,ox2,oy2);
     if (s.item[i]>0){
@@ -654,11 +701,15 @@ function drawScene(view, s, w, d, t, dt, o){
       if (nl>1){ var bx4=ccx+c*0.3, by4=ccy-c*0.3; g.fillStyle="rgba(40,26,14,0.92)"; g.beginPath(); g.arc(bx4,by4,c*0.15,0,7); g.fill(); g.strokeStyle="#e0b47a"; g.lineWidth=1.5; g.stroke();
         g.fillStyle="#fff"; g.font="800 "+Math.round(c*0.18)+"px system-ui, sans-serif"; g.textAlign="center"; g.textBaseline="middle"; g.fillText(nl,bx4,by4+1); }
     }
+    if (s.inside && s.dam[i]){ drawDamSide(g,ccx,ccy,G.R); }
+    if (s.inside && ob==="tree"){ drawTreeSide(g,ccx,ccy,G.R,ox2,oy2,t); continue; }
+    if (s.inside && ob==="plant"){ drawPlantSide(g,ccx,ccy,G.R,t); continue; }
     if (s.inside){
       for (var kv=0; kv<(s.veg[i]||0); kv++) drawVeg(g,ccx+(kv-0.5*(s.veg[i]-1))*c*0.28,ccy+c*0.12,c*0.9);
       for (var kk=0; kk<(s.kit[i]||0); kk++) drawKit(g,ccx+(kk-0.5*(s.kit[i]-1))*c*0.4,ccy+c*0.12,c,t+kk*700);
     }
     if (ob==="tree") drawTree(g,ccx,ccy,c,ox2,oy2,P,season,t);
+    if (ob==="plant" && !s.inside) drawReeds(g,ccx,ccy,c,ox2,oy2,t);
     if (ob==="lodge"){
       var lg=s.lodges.filter(function(l){ return l.i===i; })[0], info=null;
       if (lg && lg.range){ var ls=lodgeStatus(s,w,lg); info={ ok:ls.ok }; }
@@ -973,6 +1024,7 @@ function drawBeaver(g,cx,cy,c,t,face,swim,carry,under,moving){
   g.fillStyle="#fff"; g.beginPath(); g.arc(c*0.27,-c*0.06,c*0.025,0,7); g.arc(c*0.27,c*0.06,c*0.025,0,7); g.fill();
   g.fillStyle="#111"; g.beginPath(); g.arc(c*0.275,-c*0.06,c*0.012,0,7); g.arc(c*0.275,c*0.06,c*0.012,0,7); g.fill();
   if (carry==="log"){ g.fillStyle="#7d4f27"; g.beginPath(); g.roundRect(c*0.38,-c*0.32,c*0.11,c*0.64,c*0.05); g.fill(); g.fillStyle="#d0a66e"; g.beginPath(); g.ellipse(c*0.435,-c*0.32,c*0.055,c*0.03,0,0,7); g.fill(); }
+  if (carry==="veg"){ g.strokeStyle="#5fbf4a"; g.lineWidth=Math.max(1.5,c*0.04); for (var vk=-2;vk<=2;vk++){ g.beginPath(); g.moveTo(c*0.38,0); g.lineTo(c*0.62,vk*c*0.08); g.stroke(); } g.fillStyle="#7a4a28"; g.beginPath(); g.ellipse(c*0.6,0,c*0.05,c*0.08,0,0,7); g.fill(); }
   if (carry==="mud"){ g.fillStyle="#4b3726"; g.beginPath(); g.arc(c*0.42,0,c*0.1,0,7); g.fill(); g.fillStyle="rgba(255,240,210,0.25)"; g.beginPath(); g.arc(c*0.4,-c*0.03,c*0.03,0,7); g.fill(); }
   g.restore();
 }

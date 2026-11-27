@@ -7,46 +7,47 @@ l'acqua al livello giusto per la tana prima dell'alba, tenendo d'occhio il lupo.
 
 ## Livelli
 
-Trentacinque livelli: quattro stagioni, "Il grande fiume", "La valle dei lupi" e "La tana". La stagione cambia i colori della mappa e l'atmosfera
+Trentasei livelli in sei gruppi: quattro stagioni, "Il grande fiume" e "La valle dei lupi". Dal livello 5, in ogni gruppo c'è un livello dentro la tana; l'ultimo, "Dentro e fuori", mostra insieme lo stagno e la tana. La stagione cambia i colori della mappa e l'atmosfera
 (lucciole, foglie, neve).
 
-| # | Stagione | Nome | Novità |
-|---|----------|------|--------|
-| 1 | Primavera | La prima diga | La diga alza l'acqua |
-| 2 | Primavera | Sigillare col fango | Il fango porta la diga da +1 a +2 |
-| 3 | Primavera | Il legno galleggia | In acqua un tronco costa 1 ora a passo, sulla terra 2 |
-| 4 | Primavera | Due famiglie | Abbassare l'acqua togliendo il fango |
-| 5 | Primavera | Gradini | Una diga per ogni gradino del torrente |
-| 6 | Estate | Il lupo | Pattuglia la riva; il colpo di coda lo fa scappare |
-| 7 | Estate | Fango e zanne | Tutto insieme |
-| 8 | Estate | Sassi nel fiume | Massi che non si possono attraversare |
-| 9 | Estate | Due lupi | Un lupo per riva |
-| 10 | Estate | Notte corta | Poche ore: conta l'ordine delle mosse |
-| 11 | Autunno | Il canale | Scavare canali per far galleggiare il legno |
-| 12 | Autunno | La pozza | Scavare per abbassare un lago |
-| 13 | Autunno | Canale e lupo | Il canale come via di fuga |
-| 14 | Autunno | Legno di recupero | Niente alberi: il legno viene dalle vecchie dighe |
-| 15 | Autunno | Tre famiglie | Tre tane su tre gradini |
-| 16 | Inverno | Inverno | Ghiaccio: sopra si cammina, sotto si nuota |
-| 17 | Inverno | Lupi sul ghiaccio | Due lupi sul lago gelato |
-| 18 | Inverno | La dispensa lontana | Lunghe nuotate sotto il ghiaccio |
-| 19 | Inverno | Notte artica | Aspettare il momento giusto |
-| 20 | Inverno | Il disgelo | Gran finale |
-| 21 | Il grande fiume | Il fiume tortuoso | La corrente porta i tronchi a valle |
-| 22 | Il grande fiume | Laghetti | Nei laghetti muoversi costa 0 ore |
-| 23 | Il grande fiume | La rete | Senza diga il legno scivola via |
-| 24 | Il grande fiume | L'ansa del lupo | Corrente, laghetto e lupo |
-| 25 | Il grande fiume | Il grande fiume | Gran finale |
-| 26 | La valle dei lupi | Il lupo affamato | Il lupo ti insegue ovunque sulla terra |
-| 27 | La valle dei lupi | Il lago dell'esca | Attirare il lupo dalla parte sbagliata del lago |
-| 28 | La valle dei lupi | Il canale di fuga | Il lupo si mette davanti al canale |
-| 29 | La valle dei lupi | Due lupi, una valle | Due lupi liberi, il fiume come muro |
-| 30 | La valle dei lupi | La valle allagata | Gran finale: due dighe a livelli diversi |
-| 31 | La tana | La stanza bagnata | L'acqua cade e si livella: scavare verso una stanza più grande |
-| 32 | La tana | Piove nella tana | La piena entra dall'ingresso: tappare con un ramo |
-| 33 | La tana | La dispensa | Rami sott'acqua, letto all'asciutto |
-| 34 | La tana | La piena | Portare i cuccioli all'asciutto prima che arrivi l'acqua |
-| 35 | La tana | Rami e verdure | Verdure in alto all'asciutto, rami in basso sott'acqua |
+| # | Gruppo | Nome | Novità |
+|---|--------|------|--------|
+| 1 | Primavera | La prima diga | La diga |
+| 2 | Primavera | Sigillare col fango | Il fango |
+| 3 | Primavera | Il legno galleggia | Galleggiare |
+| 4 | Primavera | Due famiglie | Il livello giusto |
+| 5 | Primavera (tana) | La stanza bagnata | L'acqua scende |
+| 6 | Primavera | Gradini | Due dighe |
+| 7 | Estate | Il lupo | Il lupo |
+| 8 | Estate | Fango e zanne | Tutto insieme |
+| 9 | Estate | Sassi nel fiume | I massi |
+| 10 | Estate (tana) | Piove nella tana | Il tappo |
+| 11 | Estate | Due lupi | Due lupi |
+| 12 | Estate | Notte corta | Poche ore |
+| 13 | Autunno | Il canale | I canali |
+| 14 | Autunno | La pozza | Abbassare il lago |
+| 15 | Autunno (tana) | La dispensa | Rami sott'acqua |
+| 16 | Autunno | Canale e lupo | Canali e lupo |
+| 17 | Autunno | Legno di recupero | Riciclare |
+| 18 | Autunno | Tre famiglie | Tre gradini |
+| 19 | Inverno | Inverno | Il ghiaccio |
+| 20 | Inverno | Lupi sul ghiaccio | Due lupi |
+| 21 | Inverno (tana) | La piena | I cuccioli |
+| 22 | Inverno | La dispensa lontana | Lunghe nuotate |
+| 23 | Inverno | Notte artica | Aspettare |
+| 24 | Inverno | Il disgelo | Gran finale |
+| 25 | Il grande fiume | Il fiume tortuoso | La corrente |
+| 26 | Il grande fiume | Laghetti | Le ninfee |
+| 27 | Il grande fiume (tana) | Rami e verdure | Due dispense |
+| 28 | Il grande fiume | La rete | Fermare il legno |
+| 29 | Il grande fiume | L'ansa del lupo | Corrente e lupo |
+| 30 | Il grande fiume | Il grande fiume | Gran finale |
+| 31 | La valle dei lupi | Il lupo affamato | Il lupo libero |
+| 32 | La valle dei lupi | Il lago dell'esca | Attirare il lupo |
+| 33 | La valle dei lupi | Il canale di fuga | Canale e lupo libero |
+| 34 | La valle dei lupi | Due lupi, una valle | Due lupi liberi |
+| 35 | La valle dei lupi | La valle allagata | Gran finale |
+| 36 | La valle dei lupi (tana) | Dentro e fuori | Gran finale |
 
 ### Dentro la tana
 
@@ -66,6 +67,14 @@ il basso, riempie prima le caselle più basse e, nelle stanze collegate, sale al
 - **Dispensa dei rami** (cerchi): i rami contano solo sott'acqua.
 - **Dispensa delle verdure** (quadrati verdi): le verdure contano solo all'asciutto; in acqua vanno a fondo.
 - In una casella si possono ammucchiare più oggetti; se ne trasporta uno alla volta.
+- **Dentro e fuori:** nell'ultimo livello si vedono insieme lo stagno e la tana. La sorgente sul fondo
+  tiene pieno lo stagno, il ruscello porta via l'acqua in più; una diga sul ruscello alza lo stagno.
+  L'ingresso della tana (arco tratteggiato) deve stare sott'acqua, il letto all'asciutto.
+
+### Verdure
+
+In alcuni livelli all'aperto ci sono ciuffi di giunchi: si raccolgono in 1 ora, si trasportano senza
+fatica e si consegnano in tana come i tronchi (contano per le scorte), ma non servono per le dighe.
 
 ## Comandi
 

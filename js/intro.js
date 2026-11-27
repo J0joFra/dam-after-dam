@@ -52,7 +52,7 @@ function drawIntro(g,kind,ms){
   const sky=g.createLinearGradient(0,0,0,H); sky.addColorStop(0,"#1f3350"); sky.addColorStop(1,"#3c5a6b"); g.fillStyle=sky; g.fillRect(0,0,W,H);
   g.fillStyle="#f3eccb"; g.beginPath(); g.arc(286,22,9,0,7); g.fill();
   const base=146;
-  if (kind==="vessels" || kind==="plug" || kind==="store" || kind==="kits" || kind==="veg"){ drawInside(g,kind,ms,W,H); return; }
+  if (kind==="vessels" || kind==="plug" || kind==="store" || kind==="kits" || kind==="veg" || kind==="both"){ drawInside(g,kind,ms,W,H); return; }
   if (kind==="dam" || kind==="mud" || kind==="level"){
     const p=(ms%6000)/6000, damX=232;
     let damH, wl, mud=false, step=0, lodgeBase=base;
@@ -240,6 +240,24 @@ function drawInside(g,kind,ms,W,H){
     sideBeaver(g, 160, Math.min(hall,102)-4, 9, -1, p>0.12 && p<0.25);
     label(g, !plug ? "Ingresso aperto: lo stagno tiene piena la sala" : drain<1 ? "Tappo nella galleria…" : "Ora la sala si svuota nel pozzo", 8, H-50, drain>=1 ? true : !plug ? false : undefined);
     label(g, "Prima tappa l'ingresso, poi apri il pozzo", 8, H-26);
+    return;
+  }
+  if (kind==="both"){
+    // stagno a destra con diga sul ruscello, tana a sinistra: la stanza sopra l'acqua, l'ingresso sotto
+    const dam=ramp(p,0.25,0.4), lv=104-dam*20;
+    const sky=g.createLinearGradient(0,0,0,80); sky.addColorStop(0,"#1f3350"); sky.addColorStop(1,"#3c5a6b"); g.fillStyle=sky; g.fillRect(0,0,W,84);
+    g.fillStyle="#5a3d24"; g.beginPath(); g.moveTo(0,84); g.lineTo(40,84); g.quadraticCurveTo(80,20,130,84); g.lineTo(150,84); g.lineTo(160,124); g.lineTo(250,124); g.lineTo(256,84); g.lineTo(W,84); g.lineTo(W,H); g.lineTo(0,H); g.fill();
+    g.fillStyle="#2a1b10"; g.beginPath(); g.roundRect(64,50,44,22,8); g.fill(); bedding(g,66,104,72);
+    g.fillStyle="#2a1b10"; g.fillRect(104,64,10,48); g.fillRect(104,104,50,10);
+    sideWaterI(g,150,256,lv,124); sideWaterI(g,104,154,Math.max(lv,104),114); if (lv<104) sideWaterI(g,104,114,lv,104);
+    if (dam>0){ g.fillStyle="#7a5230"; for (let y=84;y>84-dam*22;y-=7){ g.beginPath(); g.roundRect(256,y-6,18,6,3); g.fill(); } }
+    g.fillStyle="#78bcd9"; g.fillRect(274,80,W-274,4);
+    g.fillStyle="#6f9a45"; g.fillRect(0,82,40,3); g.fillRect(274,82,W-274,3);
+    const entOk=lv<106;
+    g.setLineDash([3,3]); g.strokeStyle=entOk?"#8fd0ff":"#ff8c6e"; g.lineWidth=2; g.strokeRect(120,102,16,14); g.setLineDash([]);
+    sideBeaver(g, p<0.25?230:p<0.4?250:160, p<0.4?78:Math.min(lv,110)-4, 9, p<0.4?1:-1, p<0.25);
+    label(g, entOk ? "Ingresso sott'acqua, letto asciutto" : "Ingresso all'asciutto: entra il predatore", 8, H-50, entOk ? true : false);
+    label(g, "La diga alza lo stagno: non troppo!", 8, H-26);
     return;
   }
   if (kind==="kits"){

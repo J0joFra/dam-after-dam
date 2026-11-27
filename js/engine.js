@@ -25,7 +25,8 @@ function newState(Lv){
     inside:!!Lv.inside, wa:null, bed:null, store:null, pantry:null, veg:null, kit:null,
     storeNeed:Lv.store||0, vegNeed:Lv.veg||0, kits:0, inflow:Lv.inflow||0, flood:Lv.flood||0
   };
-  if (s.inside){ s.wa=new Float64Array(N); s.bed=new Uint8Array(N); s.store=new Uint8Array(N); s.pantry=new Uint8Array(N); s.veg=new Uint8Array(N); s.kit=new Uint8Array(N); s.dig=true; }
+  if (s.inside){ s.wa=new Float64Array(N); s.bed=new Uint8Array(N); s.store=new Uint8Array(N); s.pantry=new Uint8Array(N); s.veg=new Uint8Array(N); s.kit=new Uint8Array(N);
+    s.sky=new Uint8Array(N); s.sink=new Uint8Array(N); s.ent=new Uint8Array(N); s.fonts=[]; s.dig=true; }
   var li = 0;
   for (var y=0;y<H;y++) for (var x=0;x<W;x++){
     var i=y*W+x, ch=Lv.o[y][x];
@@ -42,6 +43,11 @@ function newState(Lv){
     else if (ch==="O") s.hole[i]=1;
     else if (ch==="P") s.pond[i]=1;
     else if (ch==="#") s.obj[i]="wall";
+    else if (ch==="V") s.obj[i]="plant";
+    else if (s.inside && ch===","){ s.sky[i]=1; }
+    else if (s.inside && ch==="F"){ s.sky[i]=1; s.fonts.push(i); }
+    else if (s.inside && ch==="X"){ s.sky[i]=1; s.sink[i]=1; }
+    else if (s.inside && ch==="U"){ s.ent[i]=1; }
     else if (ch==="%") s.obj[i]="earth";
     else if (ch==="Z") s.bed[i]=1;
     else if (ch==="K") s.store[i]=1;
@@ -49,6 +55,7 @@ function newState(Lv){
     else if (ch==="v") s.veg[i]=1;
     else if (ch==="k"){ s.kit[i]=1; s.kits++; }
   }
+  if (s.inside) for (i=0;i<N;i++) if ((s.obj[i]==="tree"||s.obj[i]==="plant") ) s.sky[i]=1;
   // dentro la tana: "~" casella piena d'acqua, "-" mezza
   if (s.inside){
     if (Lv.water) for (y=0;y<H;y++) for (x=0;x<W;x++){ var cw=(Lv.water[y]||"")[x]; i=y*W+x; if (cw==="~") s.wa[i]=1; else if (cw==="-") s.wa[i]=0.5; }
@@ -70,7 +77,7 @@ function cloneState(s){
   return c;
 }
 function stateKey(s){
-  var trees=""; for (var i=0;i<s.obj.length;i++) trees += s.obj[i]==="tree" ? "1" : "0";
+  var trees=""; for (var i=0;i<s.obj.length;i++) trees += s.obj[i]==="tree" ? "1" : s.obj[i]==="plant" ? "2" : "0";
   var items=""; for (i=0;i<s.item.length;i++) items += s.item[i];
   return [s.bx, s.by, s.carry||"-", s.under?1:0, s.stock, s.dam.join(""), trees, items, s.dig ? s.h.join("") : "",
     s.wolves.map(function(f){ return f.pos+","+f.rest; }).join(";"), s.wa ? waterKey(s)+"/"+s.obj.map(function(o){ return o==="earth"?1:0; }).join("")+"/"+s.veg.join("")+"/"+s.kit.join("")+"/"+s.flood : ""].join("|");
@@ -162,6 +169,7 @@ function pourInside(s,seed,V){
     }
     var minS=1e9; cand.forEach(function(c){ minS=Math.min(minS,surfAt(s,c)); });
     var G=cand.filter(function(c){ return surfAt(s,c)<minS+EPSW; });
+    if (G.some(function(c){ return s.sink && s.sink[c]; })) return; // esce dalla mappa con il ruscello
     var t=minS+V/G.length;
     cand.forEach(function(c){ var sc=surfAt(s,c); if (sc>minS+EPSW) t=Math.min(t,sc); });
     G.forEach(function(c){ t=Math.min(t,floorAt(s,c)+1); });
@@ -181,6 +189,8 @@ function settleInside(s){
   for (i=0;i<N;i++){ if (wa[i]>EPSW && !solidAt(s,i)) list.push([i,wa[i]]); wa[i]=0; }
   list.sort(function(a,b){ return s.h[a[0]]-s.h[b[0]] || a[0]-b[0]; });
   list.forEach(function(e){ pourInside(s,e[0],e[1]); });
+  // il ruscello che entra da un lato non si esaurisce mai
+  if (s.fonts) s.fonts.forEach(function(f){ pourInside(s,f,200); });
   for (i=0;i<N;i++) if (wa[i]<1e-9) wa[i]=0; else if (wa[i]>1) wa[i]=1;
 }
 // Gravità: castoro, verdure e cuccioli cadono finché poggiano su qualcosa o galleggiano (castoro e tronchi in acqua).
@@ -255,11 +265,11 @@ function rainReachesBeds(s){
   return false;
 }
 function insideGoals(s){
-  return { beds: s.kits ? kitsSafe(s)>=s.kits : bedsDry(s), store: !s.storeNeed || storeCount(s)>=s.storeNeed, veg: !s.vegNeed || vegCount(s)>=s.vegNeed, flood: s.flood<=0 || !rainReachesBeds(s) };
+  return { ent: !s.ent || s.ent.every(function(e,i){ return !e || s.wa[i]>=0.5; }), beds: s.kits ? kitsSafe(s)>=s.kits : bedsDry(s), store: !s.storeNeed || storeCount(s)>=s.storeNeed, veg: !s.vegNeed || vegCount(s)>=s.vegNeed, flood: s.flood<=0 || !rainReachesBeds(s) };
 }
 function isWon(s,w){
   if (s.need>0 && s.stock<s.need) return false;
-  if (s.inside){ var gl=insideGoals(s); if (!gl.beds || !gl.store || !gl.veg || !gl.flood || s.carry) return false; }
+  if (s.inside){ var gl=insideGoals(s); if (!gl.ent || !gl.beds || !gl.store || !gl.veg || !gl.flood || s.carry) return false; }
   for (var k=0;k<s.lodges.length;k++) if (!lodgeStatus(s,w,s.lodges[k]).ok) return false;
   return true;
 }
@@ -309,7 +319,7 @@ function dangerCells(s,w){
 }
 
 // ---------- Regole delle azioni ----------
-function isBlocked(s,i){ var o=s.obj[i]; return o==="tree"||o==="lodge"||o==="mud"||o==="rock"||o==="wall"||o==="earth"||(s.inside&&s.dam[i]>0); }
+function isBlocked(s,i){ var o=s.obj[i]; return o==="tree"||o==="plant"||o==="lodge"||o==="mud"||o==="rock"||o==="wall"||o==="earth"||(s.inside&&s.dam[i]>0); }
 function canBuild(s,i){ return i>=0 && !s.winter && !isBlocked(s,i) && i!==s.src && s.dam[i]===0 && !s.item[i]; }
 // Si scava terra libera (anche sott'acqua, per approfondire un canale), mai sul bordo della mappa né sotto il ghiaccio.
 function canDig(s,w,i){
@@ -324,6 +334,8 @@ function canDig(s,w,i){
 var SOLVER_DIG = null;
 // L'azione possibile guardando nella direzione `face`. Null se non c'è niente da fare.
 function insideAction(s,w,f,h){
+  if (f>=0 && s.obj[f]==="tree") return { kind:"gnaw", cost:2, label:"Rosicchia l'albero", target:f };
+  if (!s.carry && f>=0 && s.obj[f]==="plant") return { kind:"harvest", cost:1, label:"Raccogli le verdure", target:f };
   if (s.carry==="log" && f>=0 && !solidAt(s,f) && !s.kit[f] && !s.bed[f] && f!==s.src+0*0 && s.dam[f]===0 && !s.item[f] && !s.veg[f] && (f!==hereIdx(s))) return { kind:"build", cost:1, label:"Tappa la galleria", target:f };
   if (s.carry==="log" && f===s.src && s.dam[f]===0) return { kind:"build", cost:1, label:"Tappa l'ingresso", target:f };
   if (s.carry) return null;
@@ -340,9 +352,10 @@ function insideAction(s,w,f,h){
 function actionFor(s,w,face){
   var f=facingIdx(s,face), h=hereIdx(s);
   if (s.inside) return insideAction(s,w,f,h);
-  if (s.need>0 && s.carry==="log" && f>=0 && s.obj[f]==="lodge" && inWater(s,w)) return { kind:"deliver", cost:1, label:"Porta il tronco in tana", target:f };
+  if (s.need>0 && (s.carry==="log"||s.carry==="veg") && f>=0 && s.obj[f]==="lodge" && inWater(s,w)) return { kind:"deliver", cost:1, label: s.carry==="veg" ? "Porta le verdure in tana" : "Porta il tronco in tana", target:f };
   if (s.under) return null;
   if (f>=0 && s.obj[f]==="tree") return { kind:"gnaw", cost:2, label:"Rosicchia l'albero", target:f };
+  if (!s.carry && f>=0 && s.obj[f]==="plant") return { kind:"harvest", cost:1, label:"Raccogli le verdure", target:f };
   if (s.carry==="mud" && f>=0 && s.dam[f]===1) return { kind:"seal", cost:1, label:"Sigilla la diga", target:f };
   if (s.carry==="log" && canBuild(s,f)) return { kind:"build", cost:1, label:"Costruisci la diga", target:f };
   if (!s.carry && f>=0 && s.item[f]>0) return { kind:"pick", cost:1, label:"Raccogli il tronco", target:f };
@@ -369,7 +382,7 @@ function moveFor(s,w,dir){
   if (t<0) return { ok:false, msg:"Bordo della mappa." };
   if (isBlocked(s,t)){
     var o=s.obj[t];
-    return { ok:false, msg: o==="tree" ? "C'è un albero: rosicchialo." : o==="lodge" ? "Nella tana si entra solo da sott'acqua." : o==="rock" ? "Un masso: non si passa." : o==="wall" ? "Parete della tana." : "Banco di fango: prendine un po' con Azione." };
+    return { ok:false, msg: o==="tree" ? "C'è un albero: rosicchialo." : o==="lodge" ? "Nella tana si entra solo da sott'acqua." : o==="rock" ? "Un masso: non si passa." : o==="wall" ? "Parete della tana." : o==="earth" ? "Terra: scavala." : o==="plant" ? "Verdure: raccoglile con Azione." : "Banco di fango: prendine un po' con Azione." };
   }
   if (s.inside){
     if (!swimAt(s,t) && !restsOn(s,t)) return { ok:false, msg:"Lì non c'è niente su cui appoggiarsi." };
@@ -386,6 +399,7 @@ function moveFor(s,w,dir){
 function dropFor(s,w){
   if (!s.carry) return { ok:false, msg:"Non stai trasportando niente." };
   if (s.inside && s.carry==="kit" && swimAt(s,hereIdx(s))) return { ok:false, msg:"Non posare il cucciolo in acqua." };
+  if (!s.inside && s.carry==="veg") return { ok:false, msg:"Le verdure portale in tana." };
   if (s.under) return { ok:false, msg:"Sotto il ghiaccio non puoi posare niente." };
   return { ok:true, cost:0 };
 }
@@ -399,7 +413,7 @@ function tailFor(s,w){
 // Applicano la mossa allo stato (che cambia). Le ore si scalano qui.
 function applyAction(s,a,face){
   var msg=applyActionRaw(s,a,face);
-  if (s.inside){ if (a.kind==="build"||a.kind==="dismantle"||a.kind==="dig") settleInside(s); gravityInside(s); }
+  if (s.inside){ if (a.kind==="build"||a.kind==="dismantle"||a.kind==="dig"||a.kind==="gnaw"||a.kind==="harvest") settleInside(s); gravityInside(s); }
   return msg;
 }
 function applyActionRaw(s,a,face){
@@ -411,6 +425,8 @@ function applyActionRaw(s,a,face){
     case "pick": s.item[a.target]--; s.carry="log"; return "Hai il ramo tra i denti.";
     case "pickveg": s.veg[a.target]--; s.carry="veg"; return "Hai le verdure.";
     case "pickkit": s.kit[a.target]--; s.carry="kit"; return "Hai il cucciolo: portalo all'asciutto.";
+    case "gnaw": s.obj[a.target]=null; s.item[a.target]++; return "Albero abbattuto: il ramo cade.";
+    case "harvest": s.obj[a.target]=null; s.carry="veg"; return "Hai le verdure.";
   }
   switch (a.kind){
     case "gnaw": s.obj[a.target]="stump"; s.item[a.target]++; return "Albero abbattuto: il tronco è sul ceppo.";
@@ -422,6 +438,7 @@ function applyActionRaw(s,a,face){
       if (s.dam[a.target]===2){ s.dam[a.target]=1; return "Fango tolto: la diga scende a +1."; }
       s.dam[a.target]=0; s.carry="log"; return "Diga smontata: hai ripreso il tronco.";
     case "dig": s.h[a.target]--; return "Hai scavato: la quota scende a "+s.h[a.target]+".";
+    case "harvest": s.obj[a.target]=null; s.carry="veg"; return "Hai le verdure: portale in tana.";
     case "deliver": s.carry=null; s.stock++; return "Tronco nella dispensa: "+s.stock+" di "+s.need+".";
   }
   return "";
