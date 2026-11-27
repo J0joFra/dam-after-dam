@@ -136,7 +136,7 @@ kbd{font-family:ui-monospace,Menlo,monospace;font-size:11px;border:1px solid var
   .touch .topbar .lbl{display:none}
   .touch .topbar .ico{display:inline}
   .touch .padcol{justify-content:flex-end;gap:8px;min-height:0;overflow:hidden}
-  .padcol .coach{position:static;transform:none;width:calc(var(--k,40px)*3 + 10px);max-width:none;flex:0 1 auto;min-height:0;overflow-y:auto;margin-bottom:auto;font-size:12px;box-shadow:none}
+
   .status-list .sub{display:none}
   .side{gap:5px}
   .card{padding:6px 8px}
@@ -211,3 +211,68 @@ kbd{font-family:ui-monospace,Menlo,monospace;font-size:11px;border:1px solid var
 @media (max-height:520px){.touch .topbar .btn.hint .lbl{display:none}}
 
 .btn .cost{font-size:11px;color:var(--muted);font-weight:400}
+
+/* ================= Interfaccia a icone (mobile prima di tutto) ================= */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[data-ic]{display:inline-flex}
+.btn.ib{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:38px;min-height:36px;padding:6px 9px}
+.topbar .ttl small{font-family:var(--font-display);font-size:13px;color:var(--accent);letter-spacing:0;text-transform:none;display:inline;margin-right:6px}
+.topbar .ttl b{display:inline}
+.side{gap:8px}
+.chip{display:flex;align-items:center;gap:7px;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:7px 11px;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;line-height:1}
+.chip .of{color:var(--muted);font-weight:400;font-size:12px}
+.chip.night{flex-wrap:wrap;color:var(--fg)}
+.chip.night b{font-family:var(--font-display);font-size:22px}
+.chip.night .star3{margin-left:auto;color:var(--accent);font-size:12px;display:inline-flex;align-items:center;gap:3px}
+.chip.night .bar{flex-basis:100%;margin-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips .chip{padding:6px 9px;font-size:14px}
+.chip.ok{border-color:var(--ok);color:var(--ok)}
+.chip.bad{border-color:var(--bad);color:var(--bad)}
+.chip.wolf.near{background:var(--bad);border-color:var(--bad);color:#fff;animation:pulse 1s ease-in-out infinite}
+.chip.wolf.sleep{color:var(--muted)}
+.chip.safe{border-color:var(--water);color:var(--water)}
+@keyframes pulse{50%{transform:scale(1.05)}}
+.action{display:flex;align-items:center;gap:10px;min-height:54px;font-size:17px;border-radius:14px;box-shadow:0 3px 0 rgba(0,0,0,.15)}
+.action .lb{flex:1;text-align:left}
+.action .cost{font-size:13px;font-weight:700;opacity:.9;background:rgba(0,0,0,.14);border-radius:999px;padding:2px 8px}
+.action:disabled{box-shadow:none}
+.iconrow{display:flex;gap:6px}
+.btn.round{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 4px;border-radius:12px;min-height:48px}
+.btn.round small{font-size:11px;color:var(--muted);font-weight:700}
+.btn.round:disabled{opacity:.4}
+.pad .mid{display:flex;align-items:center;justify-content:center}
+.pad .mid svg{width:26px;height:26px}
+.toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-6px);background:rgba(16,28,22,.9);color:#fff;padding:7px 14px;border-radius:999px;font-size:14px;font-weight:700;pointer-events:none;opacity:0;transition:opacity .18s, transform .18s;max-width:92%;text-align:center;z-index:4;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.warn{background:rgba(184,55,42,.94)}
+/* aiuto: etichetta + testo; su telefono il testo si apre toccando l'etichetta */
+.coach{align-items:center}
+.coach .coach-tag{display:inline-flex;align-items:center;gap:4px;border:0;background:var(--accent);color:var(--accent-fg);border-radius:999px;padding:3px 9px;font-weight:800;font-size:12px;flex:none}
+.coach-text{flex:1;min-width:0}
+.coach-x{border:0;background:none;color:var(--muted);font-size:18px;line-height:1;padding:0 2px}
+.touch .coach.mini .coach-text,.touch .coach.mini .coach-x{display:none}
+.touch .coach.mini{width:auto;padding:0;border-width:0;background:transparent;box-shadow:none;left:6px;top:6px;bottom:auto;transform:none}
+.touch .coach:not(.mini){left:50%;transform:translateX(-50%);max-width:94%;font-size:13px}
+/* finestre più asciutte */
+.goalchips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.dialog .lead{font-weight:700;color:var(--fg);margin:2px 0 4px}
+.dialog details{margin:4px 0 8px;color:var(--muted);font-size:14px}
+.dialog details summary{cursor:pointer;font-weight:700;color:var(--fg);font-size:13px}
+.dialog .bigicon{color:var(--accent);margin:2px auto 4px;display:flex;justify-content:center}
+.dialog .row .action, .dialog .row .btn{display:inline-flex;align-items:center;gap:6px}
+.dialog .stat{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--fg);margin:2px 0 12px}
+@media (max-height:520px){
+  .chip{padding:5px 8px;font-size:13px}
+  .chip.night b{font-size:18px}
+  .action{min-height:46px;font-size:15px;padding:6px 10px}
+  .btn.round{min-height:40px;padding:4px 2px}
+  .touch .topbar .btn.ib{min-width:0;min-height:30px;padding:4px 0}
+  .touch .topbar .ttl b{font-size:14px}
+  .toast{font-size:12px;top:6px}
+  .hero p{display:none}
+}
+
+.touch .coach.mini .coach-tag{box-shadow:0 2px 8px rgba(0,0,0,.3);padding:5px 10px;font-size:13px}
+
+.boardbox canvas{touch-action:none}

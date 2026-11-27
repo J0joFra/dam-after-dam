@@ -40,53 +40,52 @@
 <!-- GIOCO -->
 <section class="screen game" id="game" hidden>
   <div class="topbar">
-    <button class="btn" id="btnHome" aria-label="Menu"><span class="ico">‹</span><span class="lbl">Menu</span></button>
-    <div class="ttl"><small id="lvNum">Livello 1</small><b id="lvName">La prima diga</b></div>
-    <button class="btn" id="btnHelp" aria-label="Aiuto"><span class="ico">?</span><span class="lbl">Aiuto</span></button>
-    <button class="btn hint" id="btnHint" aria-label="Suggerimento" title="Suggerimento (H)"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lbl">Suggerimento</span> <kbd>H</kbd></button>
-    <button class="btn snd" data-audio="music" aria-label="Musica" title="Musica (M)"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/><path class="x" d="M3 3l18 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
-    <button class="btn snd" data-audio="sfx" aria-label="Effetti sonori" title="Effetti sonori"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M3 3l18 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
-    <button class="btn" id="btnUndo" aria-label="Annulla"><span class="ico">↶</span><span class="lbl">Annulla</span> <kbd>Z</kbd></button>
-    <button class="btn" id="btnReset" aria-label="Da capo"><span class="ico">⟲</span><span class="lbl">Da capo</span> <kbd>R</kbd></button>
+    <button class="btn ib" id="btnHome" aria-label="Menu" title="Menu"><span data-ic="back"></span><span class="lbl">Menu</span></button>
+    <div class="ttl"><small id="lvNum">1</small><b id="lvName">La prima diga</b></div>
+    <button class="btn ib hint" id="btnHint" aria-label="Suggerimento" title="Suggerimento (H)"><span data-ic="bulb"></span><span class="lbl">Suggerimento</span></button>
+    <button class="btn ib" id="btnHelp" aria-label="Regole del livello" title="Regole del livello"><span data-ic="help"></span></button>
+    <button class="btn ib snd" data-audio="music" aria-label="Musica" title="Musica (M)"><span data-ic="music"></span></button>
+    <button class="btn ib snd" data-audio="sfx" aria-label="Effetti sonori" title="Effetti sonori"><span data-ic="sound"></span></button>
+    <button class="btn ib" id="btnUndo" aria-label="Annulla" title="Annulla (Z)"><span data-ic="undo"></span></button>
+    <button class="btn ib" id="btnReset" aria-label="Ricomincia" title="Ricomincia (R)"><span data-ic="reset"></span></button>
   </div>
     <div class="padcol">
       <div class="pad" aria-label="Movimento">
         <button class="up" data-dir="up" aria-label="Su">▲</button>
         <button class="left" data-dir="left" aria-label="Sinistra">◀</button>
-        <button class="mid" id="padAct" aria-label="Azione">AZIONE</button>
+        <button class="mid" id="padAct" aria-label="Azione"></button>
         <button class="right" data-dir="right" aria-label="Destra">▶</button>
         <button class="down" data-dir="down" aria-label="Giù">▼</button>
       </div>
     </div>
     <div class="boardbox" id="box">
       <canvas id="cv" aria-label="Mappa del livello"></canvas>
-      <div class="coach" id="coach" hidden><div><span class="step" id="coachStep"></span><span id="coachText"></span></div><button id="coachX" aria-label="Nascondi aiuto">×</button></div>
+      <div class="toast" id="toast" aria-hidden="true"></div>
+      <div class="coach" id="coach" hidden><button class="coach-tag" id="coachTag" aria-label="Mostra aiuto"><span data-ic="bulb"></span><span id="coachStep"></span></button><span class="coach-text" id="coachText"></span><button class="coach-x" id="coachX" aria-label="Nascondi aiuto">×</button></div>
     </div>
     <aside class="side">
-      <div class="card">
-        <h3>Ore di notte</h3>
-        <div class="hours"><b id="hoursLeft">0</b><span class="small" id="hoursOf"></span></div>
+      <div class="chip night" title="Ore di notte rimaste">
+        <span data-ic="moon"></span><b id="hoursLeft">0</b><span class="of" id="hoursOf"></span>
+        <span class="star3" id="par" title="Ore massime per 3 stelle"></span>
         <div class="bar"><i id="hoursBar"></i></div>
-        <p class="small desk-only" id="par" style="margin-top:4px"></p>
       </div>
-      <div class="card"><ul class="status-list" id="statusList"></ul></div>
-      <div class="acts">
-        <button class="action" id="btnAction"></button>
-        <div class="row">
-          <button class="btn" id="btnTail" hidden>Batti la coda <small class="cost">1 ora</small> <kbd>C</kbd></button>
-          <button class="btn" id="btnWait" hidden>Aspetta <small class="cost">1 ora</small> <kbd>X</kbd></button>
-          <button class="btn" id="btnDrop">Posa <small class="cost">0 ore</small> <kbd>Q</kbd></button>
-        </div>
-        <p class="status" id="status" aria-live="polite"></p>
+      <div class="chips" id="goalChips"></div>
+      <button class="action" id="btnAction"></button>
+      <div class="iconrow">
+        <button class="btn round" id="btnTail" hidden aria-label="Batti la coda, 1 ora" title="Batti la coda (C)"><span data-ic="tail"></span><small>1h</small></button>
+        <button class="btn round" id="btnWait" hidden aria-label="Aspetta un'ora" title="Aspetta (X)"><span data-ic="wait"></span><small>1h</small></button>
+        <button class="btn round" id="btnDrop" aria-label="Posa" title="Posa (Q)"><span data-ic="drop"></span><small>0h</small></button>
       </div>
+      <p class="sr" id="status" aria-live="polite"></p>
       <div class="card desk-only"><h3>Obiettivo</h3><p class="small" id="goal" style="color:var(--fg)"></p></div>
-      <div class="card desk-only"><h3>Casella</h3><p class="small" id="cellInfo">Passa sopra una casella per vedere quota e acqua.</p></div>
       <div class="card desk-only"><h3>Lo sapevi?</h3><p class="small" id="fact" style="color:var(--fg)"></p></div>
+      <p class="small desk-only" id="cellInfo"></p>
     </aside>
 </section>
 
 <div class="modal" id="modal" hidden><div class="dialog" id="dialog"></div></div>
 
+<script src="js/icons.js"></script>
 <script src="js/levels.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/intro.js"></script>

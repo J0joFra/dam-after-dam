@@ -61,8 +61,8 @@ I lupi non si sovrappongono: un lupo non entra nella casella di un altro, e ognu
 
 ## Comandi
 
-- **Telefono:** croce direzionale a sinistra, tasto Azione al centro. Puoi anche
-  toccare una casella vicina per girarti o muoverti, e il castoro per l'azione.
+- **Telefono:** scorri il dito sulla mappa per fare un passo, tocca il castoro per l'azione.
+  C'è anche la croce direzionale a sinistra, con l'azione al centro (l'icona mostra cosa farà).
 - **Tastiera:** frecce o WASD (la prima pressione gira, la seconda muove),
   Spazio/E azione, Q posa, C coda, X aspetta, Z annulla, R ricomincia, M musica, H suggerimento.
 
