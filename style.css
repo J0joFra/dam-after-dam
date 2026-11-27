@@ -50,7 +50,7 @@ kbd{font-family:ui-monospace,Menlo,monospace;font-size:11px;border:1px solid var
 .season{margin-bottom:12px}
 .season h3{font-family:var(--font-body);font-size:12px;text-transform:uppercase;letter-spacing:.12em;margin:0 0 6px;color:#c3d3c6;display:flex;align-items:center;gap:8px}
 .season h3::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--sc,#7aa144)}
-.season[data-season="summer"]{--sc:#d9b44a}.season[data-season="autumn"]{--sc:#d0702a}.season[data-season="winter"]{--sc:#cfe3ef}.season[data-season="river"]{--sc:#5fb0dc}
+.season[data-season="summer"]{--sc:#d9b44a}.season[data-season="autumn"]{--sc:#d0702a}.season[data-season="winter"]{--sc:#cfe3ef}.season[data-season="river"]{--sc:#5fb0dc}.season[data-season="wolf"]{--sc:#9aa0a8}
 .lv-card.next{border-color:#f08a33;box-shadow:0 0 0 1px #f08a33 inset}
 .lv-panel h2{font-size:14px;text-transform:uppercase;letter-spacing:.1em;color:#c3d3c6;font-family:var(--font-body);font-weight:700;margin-bottom:10px}
 .lv-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}

@@ -18,7 +18,9 @@ E.WATER_CACHE = new Map();
 
 const args = process.argv.slice(2);
 const showPath = args.includes("--path");
-const only = args.filter(a => /^\d+$/.test(a)).map(Number);
+// --prefix "U U L ..." : la ricerca parte dopo queste mosse (utile nei livelli troppo grandi); la soluzione stampata le include
+const pi = args.indexOf("--prefix"), PREFIX = pi>=0 ? args[pi+1].trim().split(/\s+/) : null;
+const only = args.filter((a,i) => /^\d+$/.test(a) && args[i-1]!=="--prefix").map(Number);
 const CAP = 600000; // stati ricordati al massimo: oltre, il livello si controlla solo con la soluzione scritta
 
 class Heap {
@@ -44,8 +46,12 @@ class Heap {
 
 function solve(Lv){
   E.WATER_CACHE.clear();
+  E.SOLVER_DIG = null;
+  if (Lv.solverDig){ const W=Lv.h[0].length, m=new Uint8Array(W*Lv.h.length); Lv.solverDig.forEach(([x,y])=>{ m[y*W+x]=1; }); E.SOLVER_DIG=m; }
   const big = Object.assign({}, Lv, { hours: 999 });
-  const s0 = E.newState(big), w0 = E.calcWater(s0);
+  const s0 = E.newState(big); let w0 = E.calcWater(s0);
+  if (PREFIX){ for (const t of PREFIX){ const c=E.applyToken(s0,w0,t); if (c<0) return { cost:null, expanded:0, prefixFail:t }; const r=E.advance(s0,c); w0=r.w; if (r.end) return { cost:null, expanded:0, prefixFail:t+" ("+r.end+")" }; } }
+  const pre = PREFIX ? 999 - s0.hours : 0;
   const best = new Map(), parent = new Map(), heap = new Heap();
   const k0 = E.stateKey(s0); best.set(k0, 0); heap.push([0, s0, w0, k0]);
   let expanded = 0;
@@ -55,7 +61,7 @@ function solve(Lv){
     if (key === "WIN"){ // ricostruisci il percorso
       const toks = []; let k = s;
       while (parent.has(k)){ const p = parent.get(k); toks.push(p.t); k = p.k; }
-      return { cost: g, path: toks.reverse(), expanded };
+      return { cost: g + pre, path: (PREFIX||[]).concat(toks.reverse()), expanded };
     }
     if (g > best.get(key)) continue;
     if (++expanded > CAP || best.size > CAP*2) return { cost: null, expanded, capped: true };
@@ -94,11 +100,12 @@ E.LEVELS.forEach((Lv, n) => {
   const label = String(n+1).padStart(2) + " " + Lv.name.padEnd(24);
   const rp = Lv.solution ? E.replay(Lv, Lv.solution) : { ok:false, why:"nessuna soluzione scritta" };
   const t0 = Date.now();
-  const sv = solve(Lv);
+  const sv = solve(Lv); E.SOLVER_DIG = null;
   const ms = Date.now() - t0;
   const opt = sv.cost ?? rp.used;
   const notes = [];
   if (!rp.ok) notes.push("soluzione scritta NON funziona (" + rp.why + (rp.at!=null ? " al passo " + (rp.at+1) : "") + ")");
+  if (sv.prefixFail) notes.push("il prefisso non funziona alla mossa " + sv.prefixFail);
   if (sv.capped) notes.push("ricerca interrotta dopo " + CAP + " stati");
   else if (sv.cost === null) notes.push("IRRISOLVIBILE");
   if (opt != null && Lv.par !== opt) notes.push("3 stelle: " + Lv.par + " → dovrebbe essere " + opt);

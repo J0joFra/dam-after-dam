@@ -303,8 +303,8 @@ function updateUI(){
   });
   if (s.wolves.length){
     var resting=s.wolves.filter(function(f){ return f.rest>0; });
-    var label=resting.length===s.wolves.length ? "Nella tana: esc"+(s.wolves.length>1?"ono":"e")+" tra "+resting[0].rest+" or"+(resting[0].rest===1?"a":"e") : "Di pattuglia";
-    html+='<li><span class="pill wolf">'+(s.wolves.length>1?s.wolves.length+' LUPI':'LUPO')+'</span><span><b>'+label+'</b></span><span class="sub">'+(s.under?"Sei sotto il ghiaccio: al sicuro":inWater(s,w)?"Sei in acqua: al sicuro":"Sei all'asciutto: evita le caselle rosse")+'</span></li>';
+    var label=resting.length===s.wolves.length ? "Nella tana: esc"+(s.wolves.length>1?"ono":"e")+" tra "+resting[0].rest+" or"+(resting[0].rest===1?"a":"e") : "A caccia";
+    html+='<li><span class="pill wolf">'+(s.wolves.length>1?s.wolves.length+' LUPI':'LUPO')+'</span><span><b>'+label+'</b></span><span class="sub">'+(s.under?"Sei sotto il ghiaccio: al sicuro":inWater(s,w)?"Sei in acqua: al sicuro":"Sei all'asciutto: il lupo ti viene incontro")+'</span></li>';
   }
   $("statusList").innerHTML=html;
   var near=false;
@@ -330,7 +330,7 @@ function showCell(i){
   if (s.item[i]) p.push("tronco"); if (i===s.src) p.push("sorgente");
   if (s.pond[i]) p.push("laghetto: muoversi qui non costa ore");
   else if (w.wet[i] && w.depth[i]<=0 && !frozenAt(s,i) && !s.dam[i]) p.push("la corrente trascina i tronchi");
-  s.wolves.forEach(function(f){ var k=f.path.indexOf(i); if (k===0) p.push("tana del lupo"); else if (k>0) p.push("sentiero del lupo"); });
+  s.wolves.forEach(function(f){ if (f.den===i) p.push("tana del lupo"); });
   $("cellInfo").textContent=p.join(" · ");
 }
 function showScreen(name){ $("home").hidden = name!=="home"; $("game").hidden = name!=="game"; if (name==="home") homeEnter(); }
@@ -457,8 +457,8 @@ function drawScene(view, s, w, d, t, dt, o){
   // ---- lupi: sentieri, tane, pericolo ----
   s.wolves.forEach(function(f){
     g.save(); g.strokeStyle="rgba(60,40,30,0.4)"; g.lineWidth=Math.max(2,c*0.06); g.setLineDash([2,c*0.16]); g.lineCap="round";
-    g.beginPath(); f.path.forEach(function(p,k){ var px=(p%W)*c+c/2, py=((p/W)|0)*c+c/2; if (k) g.lineTo(px,py); else g.moveTo(px,py); }); g.stroke(); g.restore();
-    var den=f.path[0], ddx=(den%W)*c+c/2, ddy=((den/W)|0)*c+c/2;
+    g.restore();
+    var den=f.den, ddx=(den%W)*c+c/2, ddy=((den/W)|0)*c+c/2;
     g.fillStyle="#5b5650"; for (q=0;q<5;q++){ g.beginPath(); g.arc(ddx+Math.cos(q*1.26)*c*0.3, ddy+Math.sin(q*1.26)*c*0.3, c*0.12,0,7); g.fill(); }
     g.fillStyle="#1d1712"; g.beginPath(); g.ellipse(ddx,ddy,c*0.22,c*0.17,0,0,7); g.fill();
   });
@@ -466,7 +466,7 @@ function drawScene(view, s, w, d, t, dt, o){
     var dz=dangerCells(s,w), pulse=reduce?0.3:0.24+0.08*Math.sin(t/260);
     g.fillStyle="rgba(225,45,35,"+pulse+")";
     for (i=0;i<W*H;i++) if (dz[i]) g.fillRect((i%W)*c,((i/W)|0)*c,c,c);
-    s.wolves.forEach(function(f){ var nx=wolfNext(s,w,f); if (nx && nx.pos!==f.pos){ var pc=f.path[nx.pos]; g.save(); g.strokeStyle="rgba(255,90,70,0.9)"; g.lineWidth=2; g.setLineDash([4,3]); g.strokeRect((pc%W)*c+4,((pc/W)|0)*c+4,c-8,c-8); g.restore(); } });
+    s.wolves.forEach(function(f){ var nx=wolfNext(s,w,f); if (nx && nx.pos!==f.pos){ var pc=nx.pos; g.save(); g.strokeStyle="rgba(255,90,70,0.9)"; g.lineWidth=2; g.setLineDash([4,3]); g.strokeRect((pc%W)*c+4,((pc/W)|0)*c+4,c-8,c-8); g.restore(); } });
   }
   // ---- oggetti ----
   for (y=0;y<H;y++) for (x=0;x<W;x++){

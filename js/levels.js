@@ -2,7 +2,7 @@
    h: quote del terreno (una cifra per casella).
    o: oggetti. T albero, L tana, B castoro, S sorgente, M fango, D diga, E diga sigillata, l tronco, O buco nel ghiaccio, R masso, P laghetto.
    ranges: per ogni tana (in ordine di lettura) il livello d'acqua accettato [min,max], oppure null se non conta.
-   stock: tronchi da portare nella tana. wolves: sentieri dei lupi (il primo punto è la loro tana).
+   stock: tronchi da portare nella tana. wolves: lupi, con la tana (den) e la posizione di partenza (at). Si muovono ovunque sulla terra.
    solution: una soluzione valida (U D L R muovi, u d l r azione in quella direzione, c coda, w aspetta, q posa).
    Controlla sempre con:  node tools/solve.js */
 "use strict";
@@ -26,7 +26,8 @@ var GROUPS = [
   { name:"Estate", season:"summer", from:5, to:9 },
   { name:"Autunno", season:"autumn", from:10, to:14 },
   { name:"Inverno", season:"winter", from:15, to:19 },
-  { name:"Il grande fiume", season:"river", from:20, to:24 }
+  { name:"Il grande fiume", season:"river", from:20, to:24 },
+  { name:"La valle dei lupi", season:"wolf", from:25, to:29 }
 ];
 
 var LEVELS = [
@@ -107,33 +108,33 @@ var LEVELS = [
   },
   {
     id:"lupo", season:"summer", name:"Il lupo", tag:"Il lupo", hours:13, par:9, face:"up",
-    intro:{ kind:"wolf", title:"Novità: il lupo e il colpo di coda", text:"Il lupo pattuglia la riva e fa un passo per ogni ora che passa. Non entra in acqua. Se ti è accanto mentre sei a terra, sei preso. Dall'acqua batti la coda: il lupo scappa nella tana per 3 ore." },
-    goal:"La tana vuole acqua a livello 1 o 2. L'unico albero è oltre il sentiero del lupo. Spaventalo, rosicchia l'albero, porta il tronco in acqua e costruisci la diga.",
+    intro:{ kind:"wolf", title:"Novità: il lupo e il colpo di coda", text:"Il lupo si muove ovunque sulla terra e fa un passo verso di te per ogni ora che passa. Non entra in acqua. Se ti è accanto mentre sei a terra, sei preso. Dall'acqua batti la coda: il lupo scappa nella sua tana per 3 ore." },
+    goal:"La tana vuole acqua a livello 1 o 2. L'unico albero è sulla riva del lupo. Spaventalo, rosicchia l'albero, porta il tronco in acqua e costruisci la diga.",
     fact:"Quando un castoro avverte un pericolo, batte la coda piatta sull'acqua. Il colpo rimbomba e avvisa tutta la famiglia, che si tuffa. I suoi nemici principali sono lupi, linci, coyote e orsi.",
     h:["444444444444","433333333334","433333333334","433333333334","433033333334","000000000000","433333333334","444444444444"],
     o:["............","............","......T.....","............","...L........","S.....B.....","............","............"],
     ranges:[[1,2]],
-    wolves:[{ path:[[10,1],[10,2],[10,3],[9,3],[8,3],[7,3],[6,3],[5,3],[4,3],[3,3],[2,3],[1,3]], start:6, dir:1 }],
+    wolves:[{ den:[10,1], at:[6,3] }],
     solution:"c U U u u D d",
     coach:[
-      { t:"Il lupo fa un passo per ogni ora. Le caselle rosse sono pericolose, ma in acqua sei al sicuro. Batti la coda per spaventarlo.", at:function(s){ return X(s,s.bx,s.by); }, done:function(s){ return s.flags.slapped||s.obj[X(s,6,2)]!=="tree"; } },
+      { t:"Il lupo fa un passo verso di te per ogni ora. Le caselle rosse sono pericolose, ma in acqua sei al sicuro. Batti la coda per spaventarlo.", at:function(s){ return X(s,s.bx,s.by); }, done:function(s){ return s.flags.slapped||s.obj[X(s,6,2)]!=="tree"; } },
       { t:"Hai 3 ore prima che esca dalla tana. Sali sulla riva, rosicchia l'albero e prendi il tronco.", at:function(s){ return X(s,6,2); }, done:function(s){ return s.carry==="log"||damCount(s)>0; } },
       { t:"Torna in acqua e costruisci la diga a valle della tana.", at:function(s){ return X(s,7,5); }, done:function(){ return false; } }
     ]
   },
   {
-    id:"fango-zanne", season:"summer", name:"Fango e zanne", tag:"Tutto insieme", hours:26, par:20, face:"right",
+    id:"fango-zanne", season:"summer", name:"Fango e zanne", tag:"Tutto insieme", hours:28, par:21, face:"right",
     intro:{ kind:null, title:"Tutto insieme", text:"Nessuna regola nuova: diga, fango e lupo nello stesso livello. Se ti serve far passare il tempo senza muoverti, usa Aspetta." },
     goal:"La tana vuole acqua a livello 2 o 3. Costruisci la diga, poi prendi il fango sulla riva del lupo. Scegli bene da dove battere la coda.",
     fact:"Un castoro può restare sott'acqua fino a 15 minuti. Orecchie e narici si chiudono con delle valvole e una membrana trasparente gli protegge gli occhi.",
     h:["444444444444","433333333334","433313333334","000000000000","433333333334","433333333334","433333333334","444444444444"],
     o:["............","..B.....T...","....L.......","S...........","............","............","....M.......","............"],
     ranges:[[2,3]],
-    wolves:[{ path:[[1,6],[1,5],[2,5],[3,5],[4,5],[5,5],[6,5],[7,5],[8,5],[9,5],[10,5]], start:9, dir:-1 }],
-    solution:"R R R R R r r D D L L l L D D d U u",
+    wolves:[{ den:[1,6], at:[9,5] }],
+    solution:"R R R R R r r D D L L l c D D L d U u",
     coach:[
       { t:"Prima la diga: rosicchia l'albero in alto e costruisci nel fiume, più a valle della tana.", at:function(s){ return X(s,8,1); }, done:function(s){ return damCount(s)>0; } },
-      { t:"Il fango è sulla riva del lupo. I quadrati tratteggiati rossi sono il suo prossimo passo: esci quando si allontana, oppure batti la coda dall'acqua vicino al fango.", at:function(s){ return X(s,4,6); }, done:function(s){ return s.carry==="mud"||damMax(s)>=2; } },
+      { t:"Il fango è sulla riva del lupo. Batti la coda dall'acqua vicino al fango, poi esci: hai 3 ore.", at:function(s){ return X(s,4,6); }, done:function(s){ return s.carry==="mud"||damMax(s)>=2; } },
       { t:"Torna alla diga e sigillala col fango.", at:function(s){ return firstDam(s); }, done:function(s){ return damMax(s)>=2; } }
     ]
   },
@@ -153,34 +154,34 @@ var LEVELS = [
     ]
   },
   {
-    id:"due-lupi", season:"summer", name:"Due lupi", tag:"Due lupi", hours:29, par:22, face:"right",
-    intro:{ kind:null, title:"Novità: due lupi", text:"Un lupo per riva. Il colpo di coda li spaventa entrambi, ma ognuno torna dalla sua tana: guarda bene i due sentieri prima di uscire dall'acqua." },
+    id:"due-lupi", season:"summer", name:"Due lupi", tag:"Due lupi", hours:38, par:29, face:"right",
+    intro:{ kind:null, title:"Novità: due lupi", text:"Due lupi liberi, uno per riva. Il colpo di coda li spaventa entrambi, ma ognuno torna dalla sua tana: guarda dove sono le tane prima di uscire dall'acqua." },
     goal:"La tana vuole acqua a livello 2 o 3. L'albero è sulla riva nord, il fango sulla riva sud. Ogni riva ha il suo lupo.",
     fact:"Nei parchi del Nord America i castori sono una preda importante per i lupi in estate, quando passano più tempo a terra a cercare cibo.",
     h:["444444444444","433333333334","433333333334","433313333334","000000000000","433333333334","433333333334","444444444444"],
     o:["............","........T...","............","....L.......","S.....B.....","............","..M.........","............"],
     ranges:[[2,3]],
     wolves:[
-      { path:[[10,1],[10,2],[9,2],[8,2],[7,2],[6,2],[5,2],[4,2],[3,2],[2,2],[1,2]], start:4, dir:1 },
-      { path:[[10,6],[10,5],[9,5],[8,5],[7,5],[6,5],[5,5],[4,5],[3,5],[2,5],[1,5]], start:7, dir:1 }
+      { den:[10,1], at:[7,2] },
+      { den:[10,6], at:[4,5] }
     ],
-    solution:"R U U R u u D D L L L l L D L L d U R r",
+    solution:"R R c U U u D D c U U u D D L L c L L L r D D l R U u",
     coach:[
-      { t:"I quadrati tratteggiati rossi sono il prossimo passo di ogni lupo. Esci dall'acqua quando il lupo della tua riva si sta allontanando.", at:function(s){ return X(s,8,1); }, done:function(s){ return s.obj[X(s,8,1)]!=="tree"; } },
+      { t:"Il quadrato tratteggiato rosso è il prossimo passo di ogni lupo: appena esci dall'acqua ti vengono incontro. Batti la coda prima di uscire.", at:function(s){ return X(s,8,1); }, done:function(s){ return s.obj[X(s,8,1)]!=="tree"; } },
       { t:"Una diga proprio sotto la tana basta: l'acqua sale anche nella sua baia.", at:function(s){ return X(s,4,4); }, done:function(s){ return damCount(s)>0; } },
-      { t:"Il fango è sulla riva sud, dove passa il secondo lupo. Aspetta il momento giusto, poi sigilla la diga.", at:function(s){ return X(s,2,6); }, done:function(s){ return damMax(s)>=2; } }
+      { t:"Il fango è sulla riva sud, dove vive il secondo lupo. Batti la coda prima di uscire, poi sigilla la diga.", at:function(s){ return X(s,2,6); }, done:function(s){ return damMax(s)>=2; } }
     ]
   },
   {
-    id:"notte-corta", season:"summer", name:"Notte corta", tag:"Poche ore", hours:30, par:26, face:"right",
+    id:"notte-corta", season:"summer", name:"Notte corta", tag:"Poche ore", hours:32, par:28, face:"right",
     intro:{ kind:null, title:"Sfida: la notte corta", text:"D'estate la notte dura poco. Nessuna regola nuova, ma le ore bastano appena: pensa all'ordine delle mosse prima di partire." },
-    goal:"La tana vuole acqua a livello 1 o 2. Il ruscello è largo due caselle: servono due tronchi, uno per riva. Il lupo sorveglia la riva nord.",
+    goal:"La tana vuole acqua a livello 1 o 2. Il ruscello è largo due caselle: servono due tronchi, uno per riva. Il lupo vive sulla riva nord.",
     fact:"I castori sono attivi soprattutto di notte e al crepuscolo. D'estate, quando le notti sono brevi, lavorano anche nelle prime ore del giorno.",
     h:["4444444444444","4333333333334","4333033333334","0000000000000","4000000000000","4333333333334","4333333333334","4444444444444"],
     o:[".............","..........T..","....L........","S............","......B......",".............","..T..........","............."],
     ranges:[[1,2]],
-    wolves:[{ path:[[11,1],[11,2],[10,2],[9,2],[8,2],[7,2],[6,2],[5,2]], start:3, dir:1 }],
-    solution:"L L L L D d d U U R R c R R R R R R d U u u d",
+    wolves:[{ den:[11,1], at:[9,2] }],
+    solution:"D L L L L d d U u U R l R R R R R R R d U u u d",
     coach:[
       { t:"Le ore sono poche. Comincia dall'albero sulla riva sud, dove non c'è il lupo.", at:function(s){ return X(s,2,6); }, done:function(s){ return s.obj[X(s,2,6)]!=="tree"; } },
       { t:"Per l'albero a nord batti la coda dall'acqua: il lupo resta nella tana per 3 ore.", at:function(s){ return X(s,10,1); }, done:function(s){ return s.obj[X(s,10,1)]!=="tree"; } },
@@ -220,19 +221,20 @@ var LEVELS = [
     ]
   },
   {
-    id:"canale-lupo", season:"autumn", name:"Canale e lupo", tag:"Canali e lupo", hours:58, par:45, face:"right", dig:true, stock:2,
-    intro:{ kind:null, title:"Sfida: canale e lupo", text:"Il canale è anche una via di fuga: in acqua il lupo non ti prende, e se il canale taglia il suo sentiero il lupo torna indietro." },
+    id:"canale-lupo", season:"autumn", name:"Canale e lupo", tag:"Canali e lupo", hours:62, par:50, face:"right", dig:true, stock:2,
+    intro:{ kind:null, title:"Sfida: canale e lupo", text:"Il canale è anche una via di fuga: in acqua il lupo non ti prende, e l'acqua è un muro che lui non può attraversare." },
     goal:"Porta 2 tronchi nella tana. Gli alberi sono sull'altopiano del lupo: scava il canale più vicino che puoi, poi spaventalo e corri.",
     fact:"I canali servono anche come vie di fuga: un castoro sorpreso a terra corre verso l'acqua più vicina e si tuffa.",
     h:["4444444444444","4111111113334","4000111113334","0000111113334","1000111113334","4111111113334","4444444444444"],
     o:[".............",".............","..........T..","S.L.B........","..........T..",".............","............."],
     ranges:[null],
-    wolves:[{ path:[[11,1],[10,1],[9,1],[9,2],[9,3],[9,4],[9,5],[10,5],[11,5]], start:3, dir:1 }],
-    solution:"L r R r R r R r R r R r r r R R u u L L L L L L L l R R R R R R R d d L L L L L L L l",
+    wolves:[{ den:[11,1], at:[9,2] }],
+    solverDig:[[4,3],[5,3],[6,3],[7,3],[8,3],[9,3],[10,3]],
+    solution:"L r R r R r R r R c r R r r r R c r r r R u u L L L L L L L l R R R R R R R d d L L L L L L L l",
     coach:[
       { t:"Scava il canale dritto verso est partendo dallo stagno. Ogni casella di quota 1 si scava in un'ora e poi si riempie.", at:function(s){ return [X(s,4,3),X(s,8,3)]; }, done:function(s){ return s.h[X(s,8,3)]===0||s.stock>0; } },
-      { t:"La prima casella dell'altopiano (quota 3) costa tre scavi, ma ne vale la pena: il canale taglia il sentiero del lupo e lui deve tornare indietro.", at:function(s){ return X(s,9,3); }, done:function(s){ return s.h[X(s,9,3)]===0||s.stock>0; } },
-      { t:"Dal canale fai un passo a est: tra i due alberi il lupo non ti raggiunge. Rosicchia, raccogli e torna nel canale.", at:function(s){ return X(s,10,3); }, done:function(s){ return s.stock>=2; } }
+      { t:"La prima casella dell'altopiano (quota 3) costa tre scavi, ma ne vale la pena: l'acqua è un muro per il lupo.", at:function(s){ return X(s,9,3); }, done:function(s){ return s.h[X(s,9,3)]===0||s.stock>0; } },
+      { t:"Dal canale fai un passo a est per rosicchiare. Se il lupo è vicino, batti la coda prima di uscire.", at:function(s){ return X(s,10,3); }, done:function(s){ return s.stock>=2; } }
     ]
   },
   {
@@ -265,20 +267,20 @@ var LEVELS = [
     ]
   },
   {
-    id:"inverno", season:"winter", name:"Inverno", tag:"Il ghiaccio", hours:38, par:31, face:"up", winter:true, stock:2,
+    id:"inverno", season:"winter", name:"Inverno", tag:"Il ghiaccio", hours:41, par:31, face:"up", winter:true, stock:2,
     intro:{ kind:"ice", title:"Novità: il ghiaccio", text:"Il lago è gelato. Sopra il ghiaccio cammini come sulla terra, e ci cammina anche il lupo. Sotto il ghiaccio nuoti al sicuro, ma entri ed esci solo dai buchi. Le dighe non si costruiscono: il terreno è gelato." },
     goal:"Fai le scorte per l'inverno: porta 2 tronchi nella tana. Si consegnano dall'acqua, girandoti verso la tana.",
     fact:"D'inverno i castori non vanno in letargo. Restano nella tana e nuotano sotto il ghiaccio fino alla dispensa, una catasta di rami infilati nel fondo vicino all'ingresso. Dal buco in cima alla tana esce il vapore del loro respiro.",
     h:["4444444444444","4333333333334","4330000000334","4330000000334","1110000000111","4330000000334","4333333333334","4444444444444"],
     o:[".............",".............",".T.......O.T.","...O..L......","S............",".....O.......",".....B.......","............."],
     ranges:[null],
-    wolves:[{ path:[[11,6],[10,6],[10,5],[10,4],[10,3],[10,2],[10,1]], start:3, dir:1 }],
-    solution:"U L L U U L U l l D R R R r U R R R R c R r r L L L L d",
+    wolves:[{ den:[11,6], at:[10,4] }],
+    solution:"L L U U U L U l l D R R R U R d R R R c R r r L L L D l",
     coach:[
       { t:"Entra nel buco nel ghiaccio. Da lì nuoti sotto il ghiaccio, dove il lupo non può prenderti.", at:function(s){ return X(s,5,5); }, done:function(s){ return s.bx!==5||s.by!==6; } },
       { t:"Sotto il ghiaccio risali solo dai buchi. Vai al buco vicino all'albero a ovest.", at:function(s){ return X(s,3,3); }, done:function(s){ return s.obj[X(s,1,2)]!=="tree"||s.stock>0; } },
       { t:"Torna sotto il ghiaccio con il tronco, girati verso la tana e consegnalo.", at:function(s){ return s.lodges[0].i; }, done:function(s){ return s.stock>0; } },
-      { t:"Il secondo albero è sul sentiero del lupo. Batti la coda dal buco prima di uscire.", at:function(s){ return X(s,9,2); }, done:function(s){ return s.stock>1; } }
+      { t:"Il secondo albero è vicino alla tana del lupo. Batti la coda dal buco prima di uscire.", at:function(s){ return X(s,9,2); }, done:function(s){ return s.stock>1; } }
     ]
   },
   {
@@ -290,62 +292,62 @@ var LEVELS = [
     o:[".............",".............",".T.......O.T.","...O..L......","S............",".....O.......",".....B.......","............."],
     ranges:[null],
     wolves:[
-      { path:[[11,6],[10,6],[10,5],[10,4],[10,3],[10,2],[10,1]], start:3, dir:1 },
-      { path:[[1,6],[2,6],[2,5],[2,4],[2,3],[2,2],[2,1]], start:2, dir:1 }
+      { den:[11,6], at:[10,4] },
+      { den:[1,6], at:[2,5] }
     ],
-    solution:"L U U w U U L L l l R D R R U R d R R R c R r r L L L D l",
+    solution:"U U L U L c L U l l R D U R R R d R R R c R r r L D L L l",
     coach:[
       { t:"Sotto il ghiaccio sei al sicuro. Entra dal buco in basso e nuota fino al buco a ovest.", at:function(s){ return [X(s,5,5),X(s,3,3)]; }, done:function(s){ return s.obj[X(s,1,2)]!=="tree"||s.stock>0; } },
-      { t:"I lupi camminano sul ghiaccio. Esci quando i quadrati rossi sono lontani, oppure aspetta nel buco con Aspetta.", at:function(s){ return X(s,1,2); }, done:function(s){ return s.stock>0; } },
+      { t:"I lupi camminano sul ghiaccio e vanno verso il buco dove sei. Esci quando sono lontani, oppure aspetta nel buco con Aspetta.", at:function(s){ return X(s,1,2); }, done:function(s){ return s.stock>0; } },
       { t:"Per l'albero a est batti la coda dal buco vicino prima di uscire.", at:function(s){ return X(s,9,2); }, done:function(s){ return s.stock>1; } }
     ]
   },
   {
-    id:"dispensa-lontana", season:"winter", name:"La dispensa lontana", tag:"Lunghe nuotate", hours:68, par:60, face:"up", winter:true, stock:2,
+    id:"dispensa-lontana", season:"winter", name:"La dispensa lontana", tag:"Lunghe nuotate", hours:64, par:53, face:"up", winter:true, stock:2,
     intro:{ kind:null, title:"Sfida: il lago lungo", text:"Il lago è grande e i buchi sono pochi. Le nuotate sotto il ghiaccio sono lunghe: pianifica dove risalire." },
-    goal:"Porta 2 tronchi nella tana, in fondo al lago. Gli alberi sono dall'altra parte, vicino al sentiero del lupo.",
+    goal:"Porta 2 tronchi nella tana, in fondo al lago. Gli alberi sono dall'altra parte, dove gira il lupo.",
     fact:"La dispensa invernale può contenere centinaia di rami. Il legno, infilato nel fondo fangoso e freddo, resta fresco per mesi.",
     h:["444444444444444","433333333333334","433000000000334","433000000000334","111000000000111","433000000000334","433333333333334","444444444444444"],
     o:["...............","...............",".T.............","...O......L....","S..............",".T.........O...","............B..","..............."],
     ranges:[null],
-    wolves:[{ path:[[2,1],[2,2],[2,3],[2,4],[2,5],[2,6]], start:3, dir:1 }],
-    solution:"L L L L L L L L L L L L U r U U U r R R l R D R R R R R R r L L L L L L c L D D l R R U U L R R R R R R r",
+    wolves:[{ den:[13,1], at:[7,1] }],
+    solution:"L U L L L L L L L L U U c L U l l D R R R R R R R r L L L L L L c L D D l l U U R R R R R R R r",
     coach:[
       { t:"Il lago è lungo: dal buco in basso a destra nuota sotto il ghiaccio fino al buco a ovest, vicino agli alberi.", at:function(s){ return [X(s,11,5),X(s,3,3)]; }, done:function(s){ return s.bx<=3||s.stock>0; } },
-      { t:"Gli alberi sono accanto al sentiero del lupo: dal buco batti la coda prima di uscire.", at:function(s){ return X(s,3,3); }, done:function(s){ return s.stock>0; } },
+      { t:"Il lupo ti aspetta vicino al buco: battigli la coda prima di uscire.", at:function(s){ return X(s,3,3); }, done:function(s){ return s.stock>0; } },
       { t:"Porta i tronchi sotto il ghiaccio fino alla tana e consegnali girato verso di lei.", at:function(s){ return s.lodges[0].i; }, done:function(s){ return s.stock>1; } }
     ]
   },
   {
-    id:"notte-artica", season:"winter", name:"Notte artica", tag:"Aspettare", hours:31, par:27, face:"up", winter:true, stock:2,
-    intro:{ kind:null, title:"Sfida: la notte artica", text:"Due lupi si dividono la riva nord. A volte la mossa migliore è aspettare nel buco il momento giusto per uscire." },
-    goal:"Porta 2 tronchi nella tana. Gli alberi sono agli angoli della riva nord, dove passano i lupi.",
+    id:"notte-artica", season:"winter", name:"Notte artica", tag:"Aspettare", hours:33, par:29, face:"up", winter:true, stock:2,
+    intro:{ kind:null, title:"Sfida: la notte artica", text:"Due lupi girano sulla riva nord e sul ghiaccio. A volte la mossa migliore è aspettare nel buco il momento giusto per uscire." },
+    goal:"Porta 2 tronchi nella tana. Gli alberi sono agli angoli della riva nord, dove girano i lupi.",
     fact:"Nella tana d'inverno la temperatura resta sopra lo zero anche quando fuori fa -20 °C, grazie alle pareti di fango gelato e al calore della famiglia.",
     h:["44444444444","43333333334","43000000034","11000000011","43000000034","43333333334","44444444444"],
     o:["...........",".T.......T.","..O.....O..","S....L.....",".....O.....",".....B.....","..........."],
     ranges:[null],
     wolves:[
-      { path:[[5,1],[4,1],[3,1],[2,1]], start:1, dir:1 },
-      { path:[[5,1],[6,1],[7,1],[8,1]], start:2, dir:1 }
+      { den:[5,1], at:[4,1] },
+      { den:[5,1], at:[7,1] }
     ],
-    solution:"L U U L U L L u u R R R R d R R R R u u L L D L l",
+    solution:"U L U U L L c U l l D R R R d R R R c U r r D L L D l",
     coach:[
-      { t:"I due lupi partono dal centro della riva nord e vanno verso gli angoli. Entra dal buco centrale.", at:function(s){ return X(s,5,4); }, done:function(s){ return s.bx!==5||s.by!==5; } },
-      { t:"Esci dal buco d'angolo quando il lupo di quel lato è lontano. Guarda i quadrati tratteggiati e, se serve, usa Aspetta.", at:function(s){ return [X(s,2,2),X(s,8,2)]; }, done:function(s){ return s.stock>0; } },
+      { t:"I due lupi partono dalla riva nord e ti vengono incontro. Entra subito nel buco centrale.", at:function(s){ return X(s,5,4); }, done:function(s){ return s.bx!==5||s.by!==5; } },
+      { t:"Esci da un buco d'angolo solo quando i lupi sono lontani. Il colpo di coda li rimanda nella loro tana.", at:function(s){ return [X(s,2,2),X(s,8,2)]; }, done:function(s){ return s.stock>0; } },
       { t:"Consegna il tronco dall'acqua, poi fai lo stesso dall'altro lato.", at:function(s){ return s.lodges[0].i; }, done:function(s){ return s.stock>1; } }
     ]
   },
   {
     id:"disgelo", season:"spring", name:"Il disgelo", tag:"Gran finale", hours:50, par:39, face:"right", stock:2,
-    intro:{ kind:null, title:"Gran finale: il disgelo", text:"La neve si scioglie. Sigilla la vecchia diga e il prato si allagherà: il legno potrà galleggiare fino alla tana. Due lupi sorvegliano il prato e la riva del fango." },
+    intro:{ kind:null, title:"Gran finale: il disgelo", text:"La neve si scioglie. Sigilla la vecchia diga e il prato si allagherà: il legno potrà galleggiare fino alla tana. Due lupi girano sul prato e sulla riva del fango." },
     goal:"La tana vuole acqua a livello 2 e 2 tronchi nella dispensa. Il fango è sulla riva sud, gli alberi in fondo al prato.",
     fact:"In primavera lo scioglimento della neve riempie i fiumi. Le dighe dei castori rallentano la piena e trattengono l'acqua per l'estate.",
     h:["44444444444444","41111111111134","41111111111134","41111111111134","00000000000034","43333333333034","43333333333034","44444444444044"],
     o:["..............",".........T....","...L......T...","..............","S.....B.......","...........D..",".....M........",".............."],
     ranges:[[2,2]],
     wolves:[
-      { path:[[11,1],[11,2],[11,3],[10,3],[9,3],[8,3],[7,3],[6,3],[5,3],[4,3],[3,3],[2,3]], start:4, dir:1 },
-      { path:[[1,6],[1,5],[2,5],[3,5],[4,5],[5,5],[6,5],[7,5],[8,5],[9,5],[10,5]], start:6, dir:1 }
+      { den:[11,1], at:[9,3] },
+      { den:[1,6], at:[6,5] }
     ],
     solution:"c L D d U R R R R R R d U U l l L L L L L L L l R R R R R u u L L L L L l",
     coach:[
@@ -372,12 +374,12 @@ var LEVELS = [
   {
     id:"laghetti", season:"summer", name:"Laghetti", tag:"Le ninfee", hours:18, par:13, face:"up", stock:2,
     intro:{ kind:"pond", title:"Novità: i laghetti", text:"Nei laghetti con le ninfee l'acqua è calma e si nuota senza fatica: muoversi lì non costa ore. E se non passano le ore, anche il lupo resta fermo." },
-    goal:"Porta 2 tronchi nella tana in mezzo al laghetto. Gli alberi sono sulla riva nord, lungo il sentiero del lupo.",
+    goal:"Porta 2 tronchi nella tana in mezzo al laghetto. Gli alberi sono sulla riva nord, dove gira il lupo.",
     fact:"Le ninfee crescono nell'acqua calma degli stagni dei castori. Le loro radici sono uno dei cibi preferiti dei castori in estate.",
     h:["4444444444444","4222222222224","4222222222224","4200000000024","1100000000011","4200000000024","4222222222224","4222222222224","4444444444444"],
     o:[".............",".....T...T...",".............","..PPPPPPPPP..","S.PLPPPPPPP..","..PPPPPPPPP..",".............","......B......","............."],
     ranges:[null],
-    wolves:[{ path:[[11,1],[11,2],[10,2],[9,2],[8,2],[7,2],[6,2],[5,2],[4,2],[3,2],[2,2],[1,2]], start:4, dir:1 }],
+    wolves:[{ den:[11,1], at:[8,2] }],
     solution:"U U L U U c U u u D L D l R R R R R U c U u u D D L L L L L l",
     coach:[
       { t:"Nel laghetto muoversi costa 0 ore e, se non passa tempo, il lupo resta fermo. Avvicinati all'albero passando dal laghetto.", at:function(s){ return X(s,5,3); }, done:function(s){ return s.obj[X(s,5,1)]!=="tree"; } },
@@ -401,17 +403,17 @@ var LEVELS = [
     ]
   },
   {
-    id:"ansa", season:"summer", name:"L'ansa del lupo", tag:"Corrente e lupo", hours:18, par:13, face:"up", stock:2,
-    intro:{ kind:null, title:"Sfida: l'ansa", text:"Il fiume gira intorno a una penisola dove pattuglia il lupo, e finisce in un laghetto. Lascia lavorare la corrente e muoviti dove costa meno." },
+    id:"ansa", season:"summer", name:"L'ansa del lupo", tag:"Corrente e lupo", hours:17, par:13, face:"up", stock:2,
+    intro:{ kind:null, title:"Sfida: l'ansa", text:"Il fiume gira intorno a una penisola dove vive il lupo, e finisce in un laghetto. Lascia lavorare la corrente e muoviti dove costa meno." },
     goal:"Porta 2 tronchi nella tana nel laghetto. Gli alberi sono sulla penisola del lupo.",
     fact:"Nelle anse dei fiumi la corrente rallenta: è lì che i castori costruiscono più volentieri, perché la diga regge meglio.",
     h:["5555555555555","5333333333335","2222222222335","5333333331335","5333333331335","5330000000335","1110000000335","5333333333335","5555555555555"],
     o:[".............",".............","S............","......T......","..T..........","...PPPPPPP...","...PLPPPPP...",".......B.....","............."],
     ranges:[null],
-    wolves:[{ path:[[8,4],[7,4],[6,4],[5,4],[4,4],[3,4]], start:2, dir:1 }],
-    solution:"U U L c U u D L L L L u u R R R D l R U c U u D D L l",
+    wolves:[{ den:[8,4], at:[6,4] }],
+    solution:"U U L c U u D L L L L u u R D r U R R R c U u D D L l",
     coach:[
-      { t:"Il lupo pattuglia la penisola. Batti la coda dal fiume, poi rosicchia l'albero vicino all'acqua.", at:function(s){ return X(s,6,3); }, done:function(s){ return s.obj[X(s,6,3)]!=="tree"; } },
+      { t:"Il lupo vive sulla penisola. Batti la coda dal fiume, poi rosicchia l'albero vicino all'acqua.", at:function(s){ return X(s,6,3); }, done:function(s){ return s.obj[X(s,6,3)]!=="tree"; } },
       { t:"Posa il tronco nel fiume: la corrente lo porta fino al laghetto.", at:function(s){ return X(s,9,4); }, done:function(s){ return s.stock>0; } },
       { t:"Nel laghetto muoversi costa 0 ore: raccogli i tronchi e consegnali alla tana.", at:function(s){ return s.lodges[0].i; }, done:function(s){ return s.stock>=2; } }
     ]
@@ -424,13 +426,93 @@ var LEVELS = [
     h:["666666666666666","333333355555556","655555251115556","652222211115556","651555555550556","651111111000056","655555555555056","655555555555056","666666666666066"],
     o:["...............","S..............","...T....PPPT...","........PPP....","....T...B..L...","...............","...............","......M........","..............."],
     ranges:[[2,2]],
-    wolves:[{ path:[[10,6],[9,6],[8,6],[7,6],[6,6],[5,6],[4,6],[3,6],[2,6],[1,6]], start:5, dir:1 }],
+    wolves:[{ den:[10,6], at:[5,6] }],
     solution:"U R R U r r D L L D D R R R r L L L L L L L u u q L L U U R u u q L D D R R R R c D d U R R R R R r L l R u L L l R R u",
     coach:[
       { t:"Prima la diga, a valle della tana, dove il fiume gira verso il basso. L'albero accanto al laghetto è il più comodo: nel laghetto ti muovi gratis.", at:function(s){ return [X(s,11,2),X(s,12,5)]; }, done:function(s){ return damCount(s)>0; } },
       { t:"Con la diga i tronchi posati a monte scendono fino allo stagno. Rosicchia gli alberi lungo il fiume e posali in acqua.", at:function(s){ return [X(s,4,4),X(s,3,2)]; }, done:function(s){ return damMax(s)>=2||s.stock>0; } },
       { t:"Prendi il fango sulla riva del lupo (batti la coda prima di uscire) e sigilla la diga.", at:function(s){ return X(s,6,7); }, done:function(s){ return damMax(s)>=2; } },
       { t:"Consegna i due tronchi alla tana.", at:function(s){ return s.lodges[0].i; }, done:function(s){ return s.stock>=2; } }
+    ]
+  },
+  {
+    id:"affamato", season:"summer", name:"Il lupo affamato", tag:"Il lupo libero", hours:20, par:15, face:"up",
+    intro:{ kind:"hunt", title:"Novità: il lupo ti insegue", text:"Ora il lupo si muove ovunque sulla terra. Ogni ora fa un passo verso di te; se sei in acqua va sulla riva più vicina e ti aspetta. Il quadrato rosso tratteggiato è il suo prossimo passo." },
+    goal:"La tana vuole acqua a livello 1 o 2. L'unico albero è lontano dal fiume, e il lupo ti verrà incontro. La sua tana però è dall'altra parte della valle.",
+    fact:"Un lupo può percorrere decine di chilometri in una notte. I castori lo sanno: d'estate non si allontanano mai più di qualche decina di metri dall'acqua.",
+    h:["444444444444","433333333334","433333333334","433333333334","433033333334","000000000000","433333333334","444444444444"],
+    o:["............",".........T..","............","............","...L........","S.....B.....","............","............"],
+    ranges:[[1,2]],
+    wolves:[{ den:[1,1], at:[5,2] }],
+    solution:"R R c U U U R u u D D d",
+    coach:[
+      { t:"Il lupo ti viene incontro appena esci dall'acqua. La sua tana però è lontana, a nord-ovest: batti la coda e avrai il tempo di arrivare all'albero.", at:function(s){ return X(s,s.bx,s.by); }, done:function(s){ return s.flags.slapped||s.obj[X(s,9,1)]!=="tree"; } },
+      { t:"Rosicchia l'albero, prendi il tronco e torna in acqua prima che il lupo ti raggiunga.", at:function(s){ return X(s,9,1); }, done:function(s){ return s.carry==="log"||damCount(s)>0; } },
+      { t:"Costruisci la diga nel fiume, più a valle della tana.", at:function(s){ return X(s,9,5); }, done:function(s){ return false; } }
+    ]
+  },
+  {
+    id:"esca", season:"summer", name:"Il lago dell'esca", tag:"Attirare il lupo", hours:33, par:25, face:"up", stock:2,
+    intro:{ kind:null, title:"Sfida: l'esca", text:"Il lupo va sempre sulla riva più vicina a te. Fatti vedere da una parte del lago, poi attraversalo a nuoto: a lui toccherà fare tutto il giro." },
+    goal:"Porta 2 tronchi nella tana in mezzo al lago. Gli alberi sono sulla riva nord; il lupo può arrivarci solo girando dal lato est.",
+    fact:"I castori nuotano a circa 8 km/h e sott'acqua si orientano benissimo: per un predatore sulla riva è difficile prevedere dove riemergeranno.",
+    h:["44444444444","43333333334","43333333334","00000000334","40000000334","10000000334","43333333334","44444444444"],
+    o:["...........",".T....T....","...........","S..........","....L......","...........","..B........","..........."],
+    ranges:[null],
+    wolves:[{ den:[9,6], at:[5,6] }],
+    solution:"U c U U L U u u D R R R d R R c U u u D L L d",
+    coach:[
+      { t:"Il lago taglia la valle: il lupo può passare da sud a nord solo dal lato est. Entra nel lago e batti la coda: lo manderai nella sua tana, nell'angolo sud-est.", at:function(s){ return X(s,s.bx,s.by); }, done:function(s){ return s.flags.slapped; } },
+      { t:"Esci a nord-ovest e rosicchia l'albero: per raggiungerti il lupo deve fare tutto il giro.", at:function(s){ return X(s,1,1); }, done:function(s){ return s.stock>0; } },
+      { t:"Per il secondo albero batti di nuovo la coda prima di uscire.", at:function(s){ return X(s,6,1); }, done:function(s){ return s.stock>=2; } }
+    ]
+  },
+  {
+    id:"fuga", season:"autumn", name:"Il canale di fuga", tag:"Canale e lupo libero", hours:46, par:35, face:"right", stock:2, dig:true,
+    intro:{ kind:null, title:"Sfida: il canale di fuga", text:"Mentre scavi stai in acqua e il lupo non ti può prendere. Però lui si mette sulla riva proprio davanti a te, e dove c'è il lupo non si scava." },
+    goal:"Porta 2 tronchi nella tana. Scava un canale fino agli alberi: dall'acqua puoi rosicchiarli senza mai uscire.",
+    fact:"I canali dei castori possono essere lunghi centinaia di metri e profondi quasi un metro: vere e proprie strade d'acqua.",
+    h:["44444444444","41111111114","40001111114","00001111114","10001111114","41111111114","44444444444"],
+    o:["...........","...........","........T..","S.L.B......","........T..","...........","..........."],
+    ranges:[null],
+    wolves:[{ den:[9,5], at:[7,1] }],
+    solverDig:[[4,3],[5,3],[6,3],[7,3],[8,3]],
+    solution:"L r R r R r R c r R r R u u L L L L L l R R R R R d d L L L L L l",
+    coach:[
+      { t:"Scava il canale verso est partendo dallo stagno: in acqua il lupo non ti prende. Se si mette davanti a te, dove c'è lui non si scava: batti la coda e continua.", at:function(s){ return [X(s,4,3),X(s,8,3)]; }, done:function(s){ return s.h[X(s,8,3)]===0||s.stock>0; } },
+      { t:"Dalla fine del canale rosicchi entrambi gli alberi senza mai uscire dall'acqua.", at:function(s){ return X(s,8,3); }, done:function(s){ return s.stock>=2; } }
+    ]
+  },
+  {
+    id:"valle", season:"autumn", name:"Due lupi, una valle", tag:"Due lupi liberi", hours:51, par:39, face:"up",
+    intro:{ kind:null, title:"Sfida: due lupi liberi", text:"Due lupi, uno per riva, e un fiume che fa le curve. Il colpo di coda li manda entrambi nella loro tana." },
+    goal:"La tana vuole acqua a livello 2 o 3: serve una diga sigillata col fango. L'albero è a nord, il fango a sud.",
+    fact:"Lupi e castori convivono da milioni di anni. Dove tornano i lupi, i castori costruiscono più vicino all'acqua e gli stagni diventano più grandi.",
+    h:["4444444444444","4333333333334","0000033333334","4333031333334","4333000003334","4333333303334","4333333300000","4333333333334","4444444444444"],
+    o:[".............",".........T...","S............","......L......","......B......",".............",".............","..M..........","............."],
+    ranges:[[2,3]],
+    wolves:[{ den:[1,1], at:[8,2] }, { den:[11,7], at:[4,7] }],
+    solution:"c R R U U R u L D D c U U R u L D D l L L L c D L L D L d R U R U R R r",
+    coach:[
+      { t:"Ogni lupo vive sulla sua riva: il fiume è un muro per entrambi. Batti la coda: le loro tane sono lontane dall'albero e dal fango.", at:function(s){ return X(s,s.bx,s.by); }, done:function(s){ return s.flags.slapped; } },
+      { t:"Il lupo del nord è veloce. Rosicchia l'albero, torna in acqua, batti di nuovo la coda e solo allora prendi il tronco.", at:function(s){ return X(s,9,1); }, done:function(s){ return damCount(s)>0; } },
+      { t:"Diga subito a valle della tana, poi il fango a sud per sigillarla.", at:function(s){ return [X(s,7,4),X(s,2,7)]; }, done:function(s){ return damMax(s)>=2; } }
+    ]
+  },
+  {
+    id:"allagata", season:"spring", name:"La valle allagata", tag:"Gran finale", hours:72, par:60, face:"right", stock:2,
+    intro:{ kind:null, title:"Gran finale: la valle allagata", text:"Sigilla la vecchia diga e il prato si allaga: i lupi non potranno più attraversarlo. Ma prima devi prendere il fango." },
+    goal:"La tana sul prato vuole acqua a livello 2 e 2 tronchi nella dispensa. Quella a valle della vecchia diga vuole livello 1: le serve una diga tutta sua.",
+    fact:"Una famiglia di castori può trasformare una valle in pochi anni: prati allagati, stagni, boschi di salici. Per questo li chiamano ingegneri degli ecosistemi.",
+    h:["44444444444444","41111111111134","41111111111134","41111111111134","00000000000034","43333333333034","43333333333034","43333333330034","44444444444044"],
+    o:["..............",".........T....","...L......T...","..............","S.....B.......","...........D..","........T.....",".....M....L...",".............."],
+    ranges:[[2,2],[1,1]],
+    wolves:[{ den:[12,1], at:[8,2] }, { den:[1,7], at:[6,6] }],
+    solution:"c L D D d U U R R R R R R d L L L c D d d U R R R D D D d U U U U U l l L L L L L L L l R R R R R u u L L L L L l",
+    coach:[
+      { t:"Prima il fango: sigilla la vecchia diga e il prato si allaga. Dopo, i lupi non potranno più attraversarlo.", at:function(s){ return [X(s,5,7),X(s,11,5)]; }, done:function(s){ return s.dam[X(s,11,5)]>=2; } },
+      { t:"La tana a valle vuole livello 1: costruisci una diga semplice in fondo al fiume, con l'albero della riva sud.", at:function(s){ return [X(s,8,6),X(s,11,8)]; }, done:function(s){ return s.dam[X(s,11,8)]>0; } },
+      { t:"Ora porta a nuoto i due tronchi del prato nella tana.", at:function(s){ return s.lodges[0].i; }, done:function(s){ return s.stock>=2; } }
     ]
   }
 ];

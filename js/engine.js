@@ -34,15 +34,17 @@ function newState(Lv){
     else if (ch==="P") s.pond[i]=1;
   }
   s.h0 = s.h.slice();
+  // lupi: { den:[x,y], at:[x,y] } (tana e posizione iniziale)
   (Lv.wolves||[]).forEach(function(wf){
-    s.wolves.push({ path:wf.path.map(function(p){ return p[1]*W+p[0]; }), pos:wf.start||0, dir:wf.dir||1, rest:0 });
+    var den=wf.den || wf.path[0], at=wf.at || (wf.path ? wf.path[wf.start||0] : den);
+    s.wolves.push({ den:den[1]*W+den[0], pos:at[1]*W+at[0], rest:0 });
   });
   return s;
 }
 function cloneState(s){
   var c = Object.assign({}, s);
   c.h=s.h.slice(); c.dam=s.dam.slice(); c.obj=s.obj.slice(); c.item=s.item.slice();
-  c.wolves=s.wolves.map(function(f){ return { path:f.path, pos:f.pos, dir:f.dir, rest:f.rest }; });
+  c.wolves=s.wolves.map(function(f){ return { den:f.den, pos:f.pos, rest:f.rest }; });
   c.flags=Object.assign({}, s.flags);
   return c;
 }
@@ -50,7 +52,7 @@ function stateKey(s){
   var trees=""; for (var i=0;i<s.obj.length;i++) trees += s.obj[i]==="tree" ? "1" : "0";
   var items=""; for (i=0;i<s.item.length;i++) items += s.item[i] ? "1" : "0";
   return [s.bx, s.by, s.carry||"-", s.under?1:0, s.stock, s.dam.join(""), trees, items, s.dig ? s.h.join("") : "",
-    s.wolves.map(function(f){ return f.pos+","+f.dir+","+f.rest; }).join(";")].join("|");
+    s.wolves.map(function(f){ return f.pos+","+f.rest; }).join(";")].join("|");
 }
 
 // ---------- Geometria ----------
@@ -129,16 +131,26 @@ function isWon(s,w){
 }
 
 // ---------- Lupi ----------
-function wolfCell(f){ return f.path[f.pos]; }
-function wolfNext(s,w,f){
-  if (f.rest>0) return null;
-  var d=f.dir, n=f.pos+d;
-  if (n<0 || n>=f.path.length){ d=-d; n=f.pos+d; }
-  var c=f.path[n];
-  if (w.wet[c] && !frozenAt(s,c)) return { pos:f.pos, dir:-d }; // il lupo non entra in acqua: torna indietro
-  return { pos:n, dir:d };
+// Il lupo cammina ovunque sulla terra asciutta (e sul ghiaccio), mai in acqua.
+// Ogni ora fa un passo lungo la strada più breve verso il castoro; se il castoro è in acqua,
+// va verso la riva più vicina a lui e lo aspetta lì. A parità di strada sceglie su, giù, sinistra, destra.
+function wolfCell(f){ return f.pos; }
+function wolfWalkable(s,w,i){ return !isBlocked(s,i) && (!w.wet[i] || frozenAt(s,i)); }
+function wolfDistances(s,w){
+  var N=s.W*s.H, d=new Int16Array(N).fill(-1), q=[], b=hereIdx(s);
+  var goals = inWater(s,w) ? nbrs(s,b).filter(function(n){ return wolfWalkable(s,w,n); }) : [b];
+  goals.forEach(function(g){ if (d[g]<0){ d[g]=0; q.push(g); } });
+  for (var k=0;k<q.length;k++){ var c=q[k], ns=nbrs(s,c); for (var j=0;j<ns.length;j++){ var n=ns[j]; if (d[n]<0 && wolfWalkable(s,w,n)){ d[n]=d[c]+1; q.push(n); } } }
+  return d;
 }
-function wolfStep(s,w,f){ if (f.rest>0){ f.rest--; return; } var n=wolfNext(s,w,f); f.pos=n.pos; f.dir=n.dir; }
+function wolfNext(s,w,f,dmap){
+  if (f.rest>0) return null;
+  var d=dmap||wolfDistances(s,w), cur=d[f.pos], best=f.pos, bd=cur<0?1e9:cur;
+  var x=f.pos%s.W, y=(f.pos/s.W)|0, order=[[0,-1],[0,1],[-1,0],[1,0]];
+  for (var k=0;k<4;k++){ var n=idxAt(s,x+order[k][0],y+order[k][1]); if (n>=0 && d[n]>=0 && d[n]<bd && wolfWalkable(s,w,n)){ bd=d[n]; best=n; } }
+  return { pos:best };
+}
+function wolfStep(s,w,f,dmap){ if (f.rest>0){ f.rest--; return; } f.pos=wolfNext(s,w,f,dmap).pos; }
 function caught(s,w){
   if (inWater(s,w)) return false;
   var b=hereIdx(s);
@@ -161,8 +173,12 @@ function canBuild(s,i){ return i>=0 && !s.winter && !isBlocked(s,i) && i!==s.src
 function canDig(s,w,i){
   if (!s.dig || i<0) return false;
   var x=i%s.W, y=(i/s.W)|0;
+  if (SOLVER_DIG && !SOLVER_DIG[i]) return false;
+  if (s.wolves.some(function(f){ return f.pos===i; })) return false;
   return x>0 && y>0 && x<s.W-1 && y<s.H-1 && s.h[i]>0 && !frozenAt(s,i) && !s.obj[i] && !s.item[i] && !s.dam[i] && i!==s.src;
 }
+// Solo per il risolutore: se un livello ha "solverDig", la ricerca prova a scavare solo in quelle caselle.
+var SOLVER_DIG = null;
 // L'azione possibile guardando nella direzione `face`. Null se non c'è niente da fare.
 function actionFor(s,w,face){
   var f=facingIdx(s,face), h=hereIdx(s);
@@ -235,7 +251,7 @@ function applyAction(s,a,face){
   return "";
 }
 function applyMove(s,m,dir){ s.face=dir; s.hours-=m.cost; s.bx=m.x; s.by=m.y; s.under=m.under; }
-function applyTail(s){ s.hours-=1; s.wolves.forEach(function(f){ f.pos=0; f.dir=1; f.rest=TAIL_REST; }); s.flags.slapped=true; }
+function applyTail(s){ s.hours-=1; s.wolves.forEach(function(f){ f.pos=f.den; f.rest=TAIL_REST; }); s.flags.slapped=true; }
 function applyWait(s){ s.hours-=1; }
 function applyDrop(s,w){
   var h=hereIdx(s), was=s.carry; s.carry=null;
@@ -270,7 +286,7 @@ function advance(s,cost){
   if (caught(s,w)) return { w:w, end:"caught" };
   for (var k=0;k<cost;k++){
     for (var dk=0;dk<DRIFT_SPEED;dk++) driftStep(s,w);
-    for (var j=0;j<s.wolves.length;j++) wolfStep(s,w,s.wolves[j]);
+    if (s.wolves.length){ var dm=wolfDistances(s,w); for (var j=0;j<s.wolves.length;j++) wolfStep(s,w,s.wolves[j],dm); }
     if (caught(s,w)) return { w:w, end:"caught" };
   }
   if (s.hours<=0) return { w:w, end:"dawn" };

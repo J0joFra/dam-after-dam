@@ -106,6 +106,24 @@ function drawIntro(g,kind,ms){
     label(g, "Quota 1 → 0: l'acqua entra", 8, 132);
     return;
   }
+  if (kind==="hunt"){
+    var pH=(ms%6500)/6500;
+    g.fillStyle="#6d8b3d"; g.fillRect(0,60,W,44);
+    g.fillStyle="#3a8cc0"; g.fillRect(0,104,W,56); g.fillStyle="rgba(255,255,255,0.35)"; g.fillRect(0,104,W,2);
+    // il castoro corre verso destra sulla terra, poi si tuffa
+    var bx2, by2, swim=false;
+    if (pH<0.45){ bx2=60+ramp(pH,0,0.45)*170; by2=86; }
+    else if (pH<0.55){ bx2=230+ramp(pH,0.45,0.55)*20; by2=86+ramp(pH,0.45,0.55)*36; }
+    else { bx2=250; by2=122; swim=true; }
+    // il lupo lo insegue, poi si ferma sulla riva
+    var wx2 = pH<0.55 ? 10+ramp(pH,0.05,0.55)*200 : 210+ramp(pH,0.55,0.7)*30;
+    g.fillStyle="rgba(225,45,35,0.28)"; g.beginPath(); g.ellipse(wx2,84,40,18,0,0,7); g.fill();
+    sideWolf(g, wx2, 76, 10, 1, pH<0.7?ms:0);
+    if (swim){ g.strokeStyle="rgba(255,255,255,0.7)"; g.lineWidth=1.5; g.beginPath(); g.ellipse(bx2,by2+2,16,5,0,0,7); g.stroke(); }
+    sideBeaver(g, bx2, by2, 9, 1, false);
+    label(g, pH<0.45 ? "Il lupo ti segue: un passo per ogni ora" : pH<0.7 ? "In acqua sei al sicuro" : "Lui ti aspetta sulla riva", 8, 8, pH<0.45 ? false : true);
+    return;
+  }
   if (kind==="lower"){
     var pL=(ms%7000)/7000, base2=140, bankH=ramp(pL,0.3,0.4)<1 ? 40 : 40, cut=pL>0.35 ? 18 : 0, over=pL>0.75 && pL<0.95;
     var rim=base2-40+cut+(over?18:0), wl2=base2-40+cut*ramp(pL,0.35,0.55)+(over?18*ramp(pL,0.78,0.9):0);

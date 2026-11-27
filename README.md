@@ -6,7 +6,7 @@ l'acqua al livello giusto per la tana prima dell'alba, tenendo d'occhio il lupo.
 
 ## Livelli
 
-Venticinque livelli: quattro stagioni e il gruppo "Il grande fiume". La stagione cambia i colori della mappa e l'atmosfera
+Trenta livelli: quattro stagioni, "Il grande fiume" e "La valle dei lupi". La stagione cambia i colori della mappa e l'atmosfera
 (lucciole, foglie, neve).
 
 | # | Stagione | Nome | Novità |
@@ -36,6 +36,18 @@ Venticinque livelli: quattro stagioni e il gruppo "Il grande fiume". La stagione
 | 23 | Il grande fiume | La rete | Senza diga il legno scivola via |
 | 24 | Il grande fiume | L'ansa del lupo | Corrente, laghetto e lupo |
 | 25 | Il grande fiume | Il grande fiume | Gran finale |
+| 26 | La valle dei lupi | Il lupo affamato | Il lupo ti insegue ovunque sulla terra |
+| 27 | La valle dei lupi | Il lago dell'esca | Attirare il lupo dalla parte sbagliata del lago |
+| 28 | La valle dei lupi | Il canale di fuga | Il lupo si mette davanti al canale |
+| 29 | La valle dei lupi | Due lupi, una valle | Due lupi liberi, il fiume come muro |
+| 30 | La valle dei lupi | La valle allagata | Gran finale: due dighe a livelli diversi |
+
+### Il lupo
+
+Il lupo si muove ovunque sulla terra asciutta e sul ghiaccio, mai in acqua: per lui fiumi e
+canali sono muri. Ogni ora fa un passo lungo la strada più breve verso il castoro; se il castoro
+è in acqua, va sulla riva più vicina e lo aspetta. Se ti è accanto mentre sei all'asciutto, sei
+preso. Il colpo di coda (dall'acqua) lo rimanda nella sua tana per 3 ore. Dove c'è il lupo non si scava.
 
 ### Regole dell'acqua
 
@@ -95,6 +107,7 @@ bloccata in orizzontale (vedi `manifest.webmanifest`).
 - `js/intro.js`: le animazioni delle schede tutorial.
 - `js/audio.js`: musica ed effetti sonori.
 - `tools/solve.js`: controlla i livelli (vedi sotto).
+- `tools/viz.js`: mostra un livello in testo, mossa per mossa.
 - `manifest.webmanifest`, `icon.svg`: installazione come app.
 
 ## Aggiungere o modificare livelli
@@ -111,5 +124,9 @@ possibile. Segnala livelli irrisolvibili, ore insufficienti o troppo abbondanti,
 3 stelle sbagliate. Con `--path` stampa la soluzione ottima; con dei numeri controlla solo quei
 livelli (`node tools/solve.js --path 12 13`).
 
-Nei livelli con molti scavi o più lupi le combinazioni sono troppe e la ricerca si ferma:
-lì fa fede la soluzione scritta.
+Nei livelli grandi, con molti scavi o con i lupi, le combinazioni sono troppe e la ricerca si ferma:
+lì fa fede la soluzione scritta. Due aiuti per scriverla:
+
+- `node tools/viz.js 27 "U c U U L"` mostra la mappa in testo mossa per mossa (castoro, lupi, acqua).
+- `node tools/solve.js --path 13 --prefix "L r R r"` fa partire la ricerca dopo le mosse indicate.
+- Nei livelli con lo scavo, `solverDig` (solo per il risolutore) limita le caselle in cui provare a scavare.
