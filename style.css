@@ -331,3 +331,7 @@ kbd{font-family:ui-monospace,Menlo,monospace;font-size:11px;border:1px solid var
 .game .boardbox{top:0!important;bottom:0!important;left:0!important;right:0!important;display:block}
 .game .boardbox canvas{border-radius:0}
 .game:not([hidden]){position:fixed!important;inset:0;height:auto}
+
+/* fumetto d'aiuto: in basso, tra il bordo sinistro e i pulsanti tondi */
+.game .coach,.touch .game .coach:not(.mini){left:max(8px,env(safe-area-inset-left,0px));right:min(250px,34vw);bottom:max(8px,env(safe-area-inset-bottom,0px));top:auto;transform:none;width:auto;max-width:none}
+.touch .game .coach.mini{right:auto}

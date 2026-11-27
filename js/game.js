@@ -358,7 +358,7 @@ function showCell(i){
   else p.push(w.wet[i] ? (w.depth[i]>0 ? "acqua a livello "+w.S[i]+", profonda "+w.depth[i] : "ruscello che scorre") : "asciutta");
   var o=s.obj[i]; var names={ tree:"albero", stump:"ceppo", lodge:"tana", mud:"banco di fango", rock:"masso" };
   if (o) p.push(names[o]);
-  if (s.item[i]) p.push("tronco"); if (i===s.src) p.push("sorgente");
+  if (s.item[i]) p.push(s.item[i]>1 ? s.item[i]+" tronchi" : "tronco"); if (i===s.src) p.push("sorgente");
   if (s.pond[i]) p.push("laghetto: muoversi qui non costa ore");
   else if (w.wet[i] && w.depth[i]<=0 && !frozenAt(s,i) && !s.dam[i]) p.push("la corrente trascina i tronchi");
   s.wolves.forEach(function(f){ if (f.den===i) p.push("tana del lupo"); });
@@ -520,11 +520,15 @@ function drawScene(view, s, w, d, t, dt, o){
     if (s.dam[i]) drawDam(g,ccx,ccy,c,s.dam[i],ox2,oy2,w.wet[i],t);
     if (ob==="stump") drawStump(g,ccx,ccy,c,season);
     if (ob==="mud") drawMud(g,ccx,ccy,c,ox2,oy2);
-    if (s.item[i]==="log"){
-      var bob=w.wet[i]&&!frozenAt(s,i)&&!reduce?Math.sin(t/500+ox2)*c*0.03:0, lx=ccx, ly=ccy, ang=0;
+    if (s.item[i]>0){
+      var bob=w.wet[i]&&!frozenAt(s,i)&&!reduce?Math.sin(t/500+ox2)*c*0.03:0, lx=ccx, ly=ccy, ang=0, wetL=w.wet[i]&&!frozenAt(s,i);
       var an=o.logAnim && o.logAnim[i];
       if (an){ var tp=trailPos(G,s,an,t); if (tp){ lx=tp.x; ly=tp.y; ang=tp.a; } else delete o.logAnim[i]; }
-      drawLog(g,lx,ly+bob,c,w.wet[i]&&!frozenAt(s,i),ang);
+      // catasta: fino a 3 tronchi disegnati uno sull'altro, oltre un numero
+      var nl=s.item[i], shown=Math.min(3,nl);
+      for (var k2=0;k2<shown;k2++){ var sx2= shown===1?0:(k2===2?0:(k2?1:-1)*c*0.1), sy2= shown===1?0:(k2===2?-c*0.16:c*0.04); drawLog(g,(k2&&an?ccx:lx)+sx2,(k2&&an?ccy:ly)+sy2+bob,c,wetL,k2?0:ang); }
+      if (nl>1){ var bx4=ccx+c*0.3, by4=ccy-c*0.3; g.fillStyle="rgba(40,26,14,0.92)"; g.beginPath(); g.arc(bx4,by4,c*0.15,0,7); g.fill(); g.strokeStyle="#e0b47a"; g.lineWidth=1.5; g.stroke();
+        g.fillStyle="#fff"; g.font="800 "+Math.round(c*0.18)+"px system-ui, sans-serif"; g.textAlign="center"; g.textBaseline="middle"; g.fillText(nl,bx4,by4+1); }
     }
     if (ob==="tree") drawTree(g,ccx,ccy,c,ox2,oy2,P,season,t);
     if (ob==="lodge"){

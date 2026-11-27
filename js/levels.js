@@ -8,7 +8,7 @@
 "use strict";
 
 function X(s,x,y){ return y*s.W+x; }
-function findItem(s){ return s.item.findIndex(function(v){ return v==="log"; }); }
+function findItem(s){ return s.item.findIndex(function(v){ return v>0; }); }
 function damCount(s){ return s.dam.filter(function(d){ return d>0; }).length; }
 function damMax(s){ return Math.max.apply(null, s.dam); }
 function firstDam(s){ return s.dam.findIndex(function(d){ return d>0; }); }

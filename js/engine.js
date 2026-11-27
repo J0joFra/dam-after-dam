@@ -18,7 +18,7 @@ var TAIL_REST = 4; // ore in cui il lupo resta nella tana, compresa quella del c
 function newState(Lv){
   var H = Lv.h.length, W = Lv.h[0].length, N = W*H;
   var s = {
-    W:W, H:H, h:new Array(N), h0:null, dam:new Array(N).fill(0), obj:new Array(N).fill(null), item:new Array(N).fill(null),
+    W:W, H:H, h:new Array(N), h0:null, dam:new Array(N).fill(0), obj:new Array(N).fill(null), item:new Array(N).fill(0),
     lodges:[], src:-1, bx:0, by:0, face:LEGACY_FACE[Lv.face]||Lv.face||"e", carry:null, hours:Lv.hours||0,
     wolves:[], flags:{ slapped:false, lost:0 }, winter:!!Lv.winter, dig:!!Lv.dig, hole:new Uint8Array(N), pond:new Uint8Array(N), frozen:null,
     under:false, stock:0, need:Lv.stock||0
@@ -35,7 +35,7 @@ function newState(Lv){
     else if (ch==="R") s.obj[i]="rock";
     else if (ch==="D") s.dam[i]=1;
     else if (ch==="E") s.dam[i]=2;
-    else if (ch==="l") s.item[i]="log";
+    else if (ch==="l") s.item[i]=1;
     else if (ch==="O") s.hole[i]=1;
     else if (ch==="P") s.pond[i]=1;
   }
@@ -56,7 +56,7 @@ function cloneState(s){
 }
 function stateKey(s){
   var trees=""; for (var i=0;i<s.obj.length;i++) trees += s.obj[i]==="tree" ? "1" : "0";
-  var items=""; for (i=0;i<s.item.length;i++) items += s.item[i] ? "1" : "0";
+  var items=""; for (i=0;i<s.item.length;i++) items += s.item[i];
   return [s.bx, s.by, s.carry||"-", s.under?1:0, s.stock, s.dam.join(""), trees, items, s.dig ? s.h.join("") : "",
     s.wolves.map(function(f){ return f.pos+","+f.rest; }).join(";")].join("|");
 }
@@ -209,8 +209,8 @@ function actionFor(s,w,face){
   if (f>=0 && s.obj[f]==="tree") return { kind:"gnaw", cost:2, label:"Rosicchia l'albero", target:f };
   if (s.carry==="mud" && f>=0 && s.dam[f]===1) return { kind:"seal", cost:1, label:"Sigilla la diga", target:f };
   if (s.carry==="log" && canBuild(s,f)) return { kind:"build", cost:1, label:"Costruisci la diga", target:f };
-  if (!s.carry && s.item[h]==="log") return { kind:"pick", cost:1, label:"Raccogli il tronco", target:h };
-  if (!s.carry && f>=0 && s.item[f]==="log") return { kind:"pick", cost:1, label:"Raccogli il tronco", target:f };
+  if (!s.carry && s.item[h]>0) return { kind:"pick", cost:1, label:"Raccogli il tronco", target:h };
+  if (!s.carry && f>=0 && s.item[f]>0) return { kind:"pick", cost:1, label:"Raccogli il tronco", target:f };
   if (!s.carry && f>=0 && s.obj[f]==="mud") return { kind:"mud", cost:1, label:"Prendi il fango", target:f };
   if (!s.carry && f>=0 && s.dam[f]>0) return { kind:"dismantle", cost:2, label: s.dam[f]===2 ? "Togli il fango" : "Smonta la diga", target:f };
   if (!s.carry && canDig(s,w,f)) return { kind:"dig", cost:1, label:"Scava un canale", target:f };
@@ -246,7 +246,6 @@ function moveFor(s,w,dir){
 function dropFor(s,w){
   if (!s.carry) return { ok:false, msg:"Non stai trasportando niente." };
   if (s.under) return { ok:false, msg:"Sotto il ghiaccio non puoi posare niente." };
-  if (s.carry==="log" && s.item[hereIdx(s)]) return { ok:false, msg:"Qui c'è già un tronco." };
   return { ok:true, cost:0 };
 }
 function tailFor(s,w){
@@ -260,8 +259,8 @@ function tailFor(s,w){
 function applyAction(s,a,face){
   s.face=face||s.face; s.hours-=a.cost;
   switch (a.kind){
-    case "gnaw": s.obj[a.target]="stump"; s.item[a.target]="log"; return "Albero abbattuto: il tronco è sul ceppo.";
-    case "pick": s.item[a.target]=null; s.carry="log"; return "Hai il tronco tra i denti.";
+    case "gnaw": s.obj[a.target]="stump"; s.item[a.target]++; return "Albero abbattuto: il tronco è sul ceppo.";
+    case "pick": s.item[a.target]--; s.carry="log"; return "Hai il tronco tra i denti.";
     case "build": s.dam[a.target]=1; s.carry=null; return "Diga costruita: +1.";
     case "mud": s.carry="mud"; return "Hai una palla di fango.";
     case "seal": s.dam[a.target]=2; s.carry=null; return "Diga sigillata: ora tiene +2.";
@@ -279,7 +278,7 @@ function applyWait(s){ s.hours-=1; }
 function applyDrop(s,w){
   var h=hereIdx(s), was=s.carry; s.carry=null;
   if (was!=="log") return "Il fango si sbriciola.";
-  s.item[h]="log";
+  s.item[h]++;
   return w && floats(s,w,h) ? "Il tronco va con la corrente." : "Tronco posato.";
 }
 
@@ -292,11 +291,11 @@ function floats(s,w,i){ return !!w.wet[i] && w.depth[i]<=0 && !frozenAt(s,i) && 
 function driftStep(s,w){
   var moved=false, done={};
   for (var i=0;i<s.item.length;i++){
-    if (s.item[i]!=="log" || done[i] || !floats(s,w,i)) continue;
+    if (!s.item[i] || done[i] || !floats(s,w,i)) continue;
     var n=w.par[i];
-    if (n<0){ s.item[i]=null; s.flags.lost++; moved=true; if (DRIFT_TRACE) DRIFT_TRACE.push([i,-1]); continue; }
+    if (n<0){ s.item[i]--; s.flags.lost++; moved=true; if (DRIFT_TRACE) DRIFT_TRACE.push([i,-1]); continue; }
     if (s.dam[n] || s.item[n] || isBlocked(s,n)) continue;
-    s.item[i]=null; s.item[n]="log"; done[n]=1; moved=true;
+    s.item[i]--; s.item[n]++; done[n]=1; moved=true;
     if (DRIFT_TRACE) DRIFT_TRACE.push([i,n]);
   }
   return moved;
