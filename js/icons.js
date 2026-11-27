@@ -39,3 +39,34 @@ function icon(name, size){
 }
 // Etichette brevi delle azioni (una parola), per i pulsanti
 var ACTION_SHORT = { gnaw:"Rosicchia", pick:"Prendi", build:"Diga", mud:"Fango", seal:"Sigilla", dismantle:"Smonta", dig:"Scava", deliver:"Consegna" };
+
+// Disegni a colori per i pulsanti tondi in basso a destra (stile console)
+var BTN_ART = {
+  gnaw:'<path d="M4 6c0-1.7 1.3-3 3-3h10c1.7 0 3 1.3 3 3v1H4z" fill="#c96b5a"/>'+
+       '<rect x="5.2" y="6" width="6.3" height="14.5" rx="2.6" fill="#f2a43a" stroke="#fff" stroke-width="1.4"/>'+
+       '<rect x="12.5" y="6" width="6.3" height="14.5" rx="2.6" fill="#f2a43a" stroke="#fff" stroke-width="1.4"/>'+
+       '<path d="M7 9v8M14.3 9v8" stroke="#ffd79a" stroke-width="1.3" stroke-linecap="round"/>',
+  pick:'<rect x="2.5" y="12.5" width="16" height="6.5" rx="3.2" fill="#8a5a2e" stroke="#fff" stroke-width="1.2"/><ellipse cx="18.5" cy="15.75" rx="2.4" ry="3.25" fill="#e0b47a" stroke="#fff" stroke-width="1.2"/>'+
+       '<rect x="4.5" y="5" width="16" height="6.5" rx="3.2" fill="#9c6634" stroke="#fff" stroke-width="1.2"/><ellipse cx="20.5" cy="8.25" rx="2.4" ry="3.25" fill="#e0b47a" stroke="#fff" stroke-width="1.2"/>'+
+       '<path d="M6 15.7h8M8 8.2h8" stroke="#5e3b1c" stroke-width="1" stroke-linecap="round"/>',
+  build:'<path d="M2 20h20" stroke="#6ec3f0" stroke-width="2.5" stroke-linecap="round"/>'+
+        '<g stroke="#fff" stroke-width="1.1"><rect x="2.5" y="14" width="19" height="4" rx="2" fill="#8a5a2e" transform="rotate(-6 12 16)"/><rect x="3.5" y="9.5" width="17" height="4" rx="2" fill="#9c6634" transform="rotate(7 12 11.5)"/><rect x="5" y="5" width="14" height="4" rx="2" fill="#8a5a2e" transform="rotate(-5 12 7)"/></g>',
+  mud:'<path d="M3 17c0-5 4-8.5 9-8.5s9 3.5 9 8.5c0 1.7-1.3 3-3 3H6c-1.7 0-3-1.3-3-3z" fill="#5c4130" stroke="#fff" stroke-width="1.3"/><circle cx="9" cy="14" r="1.5" fill="#8a6a50"/><circle cx="14.5" cy="12.5" r="1.1" fill="#8a6a50"/><circle cx="16" cy="16.5" r="1" fill="#8a6a50"/>',
+  seal:'<g stroke="#fff" stroke-width="1.1"><rect x="2.5" y="15" width="19" height="4" rx="2" fill="#8a5a2e"/><rect x="3.5" y="10.5" width="17" height="4" rx="2" fill="#9c6634"/></g>'+
+       '<path d="M7 10.5c0-3.5 2.4-6 5-6s5 2.5 5 6z" fill="#5c4130" stroke="#fff" stroke-width="1.2"/><circle cx="11" cy="8" r="1" fill="#8a6a50"/>',
+  dismantle:'<g stroke="#fff" stroke-width="1.1"><rect x="2" y="15" width="9" height="4" rx="2" fill="#8a5a2e" transform="rotate(-18 6 17)"/><rect x="13" y="15" width="9" height="4" rx="2" fill="#8a5a2e" transform="rotate(16 18 17)"/><rect x="5" y="7" width="14" height="4" rx="2" fill="#9c6634" transform="rotate(-30 12 9)"/></g>'+
+            '<path d="M3 4l3 3M21 4l-3 3M12 2v3" stroke="#ffd84a" stroke-width="1.8" stroke-linecap="round"/>',
+  dig:'<path d="M14.5 2.5l7 7" stroke="#c8ced6" stroke-width="2.6" stroke-linecap="round"/><path d="M18 6L9.5 14.5" stroke="#9c6634" stroke-width="2.6" stroke-linecap="round"/>'+
+      '<path d="M5.5 12.5l6 6-3.5 3.5c-1.2 1.2-3 1.2-4.2 0l-1.8-1.8c-1.2-1.2-1.2-3 0-4.2z" fill="#c8ced6" stroke="#fff" stroke-width="1.2"/><path d="M2 22h8" stroke="#8a6a50" stroke-width="2" stroke-linecap="round"/>',
+  deliver:'<path d="M2 21a10 10 0 0 1 20 0z" fill="#6b4a2b" stroke="#fff" stroke-width="1.2"/><path d="M10 21v-4h4v4z" fill="#2e1f13"/>'+
+          '<rect x="7" y="3" width="10" height="4.5" rx="2.2" fill="#9c6634" stroke="#fff" stroke-width="1.1"/><path d="M12 8.5v4.5M9.5 11l2.5 2.5 2.5-2.5" stroke="#ffd84a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
+  tail:'<path d="M2.5 9.5h3l2-1.5v8l-2-1.5h-3z" fill="#e8c25a" stroke="#fff" stroke-width="1"/>'+
+       '<path d="M7.5 10h6.5c1.5 0 2.5-1.8 3.2-4 .9 3 .9 9 0 12-.7-2.2-1.7-4-3.2-4H7.5z" fill="#f2cf5f" stroke="#fff" stroke-width="1.1"/>'+
+       '<ellipse cx="17.6" cy="12" rx="1.6" ry="6.2" fill="#c99a2e" stroke="#fff" stroke-width="1.1"/><path d="M20.5 7.5l2-1.5M21 12h2M20.5 16.5l2 1.5" stroke="#6ec3f0" stroke-width="1.6" stroke-linecap="round"/>',
+  wait:'<path d="M6 2.5h12M6 21.5h12" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M7.5 3c0 5 9 6 9 9s-9 4-9 9h9c0-5-9-6-9-9s9-4 9-9z" fill="none" stroke="#fff" stroke-width="1.6"/>'+
+       '<path d="M9.5 6.5h5c-.6 1.6-2.5 2.5-2.5 4-0-1.5-1.9-2.4-2.5-4z" fill="#f2cf5f"/><path d="M8.7 19.8c.6-2.2 3.3-3.3 3.3-5 0 1.7 2.7 2.8 3.3 5z" fill="#f2cf5f"/>',
+  drop:'<rect x="3" y="3" width="15" height="6" rx="3" fill="#9c6634" stroke="#fff" stroke-width="1.1"/><ellipse cx="18" cy="6" rx="2.2" ry="3" fill="#e0b47a" stroke="#fff" stroke-width="1.1"/>'+
+       '<path d="M12 11v7M8.5 15l3.5 3.5 3.5-3.5" stroke="#ffd84a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M3 21.5c2-1.2 4-1.2 6 0s4 1.2 6 0 4-1.2 6 0" stroke="#6ec3f0" stroke-width="1.6" fill="none" stroke-linecap="round"/>',
+  none:'<circle cx="12" cy="12" r="5" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="2"/>'
+};
+function art(name, size){ var s=size||40; return '<svg viewBox="0 0 24 24" width="'+s+'" height="'+s+'" aria-hidden="true">'+(BTN_ART[name]||BTN_ART.none)+'</svg>'; }

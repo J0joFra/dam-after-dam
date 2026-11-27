@@ -256,15 +256,15 @@ function openModal(kind, html, cls){
 function closeModal(){ game.modal=null; $("modal").hidden=true; introStop(); }
 // Obiettivo del livello come piccole icone: tane con il livello d'acqua, tronchi da portare, lupi.
 function goalChipsHTML(L, s){
+  var drop=function(opt){ return '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3c3 4 6 7 6 10.5a6 6 0 0 1-12 0C6 10 9 7 12 3z" fill="'+(opt?'none':'#3a9ad6')+'" stroke="#3a9ad6" stroke-width="2"'+(opt?' stroke-dasharray="3 2"':'')+'/></svg>'; };
   var out="";
-  s.lodges.forEach(function(lg){ if (lg.range){ var r=lg.range; out+='<span class="chip">'+icon("lodge",18)+icon("water",14)+(r[0]===r[1]?r[0]:r[0]+"–"+r[1])+'</span>'; } });
-  if (s.need) out+='<span class="chip">'+icon("lodge",18)+'← '+s.need+icon("log",18)+'</span>';
-  if (s.wolves.length) out+='<span class="chip">'+s.wolves.length+'×'+icon("wolf",18)+'</span>';
+  s.lodges.forEach(function(lg){ if (lg.range){ var r=lg.range, d=""; for (var k=1;k<=Math.min(3,Math.max(r[0],r[1]));k++) d+=drop(k>r[0]); out+='<span class="chip goal-lodge">'+d+'</span>'; } });
+  if (s.need){ var l=""; for (var j=0;j<s.need;j++) l+='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="2" y="8" width="17" height="8" rx="4" fill="#9c6634"/><ellipse cx="19" cy="12" rx="2.6" ry="4" fill="#e0b47a"/></svg>'; out+='<span class="chip goal-log">'+l+'</span>'; }
   return out;
 }
 function showIntro(){
   var L=game.L, I=L.intro, n=game.lv;
-  var controls = isTouch ? "Croce a sinistra (tieni premuto per camminare), oppure tocca una casella vicina. Tocca il castoro per l'azione." : "Frecce o WASD per muoverti, Spazio per l'azione.";
+  var controls = isTouch ? "Scorri il dito sulla mappa per muoverti. Le azioni sono i pulsanti tondi in basso a destra." : "Frecce o WASD per muoverti, Spazio per l'azione (o i pulsanti tondi in basso a destra).";
   openModal("intro", (I.kind?'<canvas class="intro-cv" id="introCv" width="320" height="160" aria-hidden="true"></canvas>':'')+
     '<div><div class="eyebrow">'+(n+1)+' · '+SEASONS[L.season].name+'</div><h2 class="intro-name">'+L.name+'</h2>'+
     '<span class="new">'+(function(t){ t=t.replace(/^(Novità|Sfida|Gran finale): ?/,""); return t.charAt(0).toUpperCase()+t.slice(1); })(I.title)+'</span>'+
@@ -294,6 +294,7 @@ function load(n, opts){
   game.w=calcWater(game.st); game.disp=makeDisp(game.st,game.w); game.fx=[]; game.parts=[]; game.amb=[]; game.bgKey=""; game.logAnim={}; game.lostLogs=[];
   closeModal(); say("");
   $("lvNum").textContent=String(n+1);
+  $("btnTail").innerHTML="";
   $("lvName").textContent=game.L.name;
   $("goal").textContent=game.L.goal; $("fact").textContent=game.L.fact;
   $("hoursOf").textContent="/ "+game.L.hours;
@@ -313,12 +314,13 @@ function updateUI(){
   $("hoursLeft").textContent=s.hours;
   $("hoursBar").style.width=(100*Math.max(0,s.hours)/game.L.hours)+"%";
   var a=actionFor(s,w,s.face), btn=$("btnAction");
-  if (a){ btn.disabled=false; btn.innerHTML=icon(a.kind,26)+'<span class="lb">'+(ACTION_SHORT[a.kind]||a.label)+'</span><span class="cost">'+a.cost+'h</span>'; btn.setAttribute("aria-label",a.label+", "+a.cost+" ore"); }
-  else { btn.disabled=true; btn.innerHTML=icon("none",26)+'<span class="lb">—</span>'; btn.setAttribute("aria-label","Nessuna azione: "+hintFor(s,w)); }
+  if (a){ btn.disabled=false; btn.innerHTML=art(a.kind,56)+'<span class="cost">'+a.cost+'h</span>'; btn.setAttribute("aria-label",a.label+", "+a.cost+" ore"); }
+  else { btn.disabled=true; btn.innerHTML=art("none",56); btn.setAttribute("aria-label","Nessuna azione: "+hintFor(s,w)); }
   btn.title = a ? a.label : hintFor(s,w);
   var pa=$("padAct"); pa.innerHTML=icon(a?a.kind:"none",26); pa.classList.toggle("off",!a); pa.setAttribute("aria-label", a?a.label:"Nessuna azione");
   $("btnDrop").disabled=!dropFor(s,w).ok;
   $("btnTail").disabled=!tailFor(s,w).ok;
+  if (!$("btnTail").innerHTML){ $("btnTail").innerHTML=art("tail",36)+'<span class="cost">1h</span>'; $("btnWait").innerHTML=art("wait",34)+'<span class="cost">1h</span>'; $("btnDrop").innerHTML=art("drop",34)+'<span class="cost">0h</span>'; }
   var html="";
   s.lodges.forEach(function(lg){
     if (!lg.range) return; var st=lodgeStatus(s,w,lg);
@@ -586,7 +588,7 @@ function drawScene(view, s, w, d, t, dt, o){
     var lg2=s.lodges.filter(function(l){ return l.i===i; })[0], inf=null;
     if (lg2 && lg2.range){ var ls2=lodgeStatus(s,w,lg2); inf={ ok:ls2.ok, label:ls2.ok?"✓ "+ls2.lvl:(ls2.lvl===null?"–":ls2.lvl)+" → "+ls2.need }; }
     else if (s.need>0) inf={ ok:s.stock>=s.need, label:"Scorte "+s.stock+"/"+s.need };
-    if (inf) lodgeLabel(g,(i%W)*c+c/2,((i/W)|0)*c+c/2,c,inf);
+    if (lg2) drawLodgeBadge(g,(i%W)*c+c/2,((i/W)|0)*c+c/2,c,lg2,s,w);
   }
   if (o.quote){
     g.font="700 "+Math.max(9,Math.round(c*0.2))+"px ui-monospace, Menlo, monospace"; g.textBaseline="top"; g.textAlign="left";
@@ -748,6 +750,32 @@ function drawLodge(g,cx,cy,c,info,noLabel,season,t){
   if (noLabel || !info) return;
   g.strokeStyle=info.ok?"#4fd17a":"#ff6b57"; g.lineWidth=3; g.setLineDash(info.ok?[]:[5,4]); g.beginPath(); g.arc(cx,cy,c*0.47,0,7); g.stroke(); g.setLineDash([]);
 }
+// Sopra la tana: da 1 a 3 gocce per la profondità richiesta (piene quando l'acqua ci arriva,
+// tratteggiate quelle facoltative, rosse se l'acqua è troppa) e i tronchi da portare.
+function dropPath(g,x,y,r){ g.beginPath(); g.moveTo(x,y-r*1.35); g.bezierCurveTo(x+r*0.55,y-r*0.55,x+r,y-r*0.1,x+r,y+r*0.25); g.arc(x,y+r*0.25,r,0,Math.PI); g.bezierCurveTo(x-r,y-r*0.1,x-r*0.55,y-r*0.55,x,y-r*1.35); g.closePath(); }
+function drawLodgeBadge(g,cx,cy,c,lg,s,w){
+  var items=[], r=Math.max(4,c*0.12), gap=r*2.5;
+  if (lg.range){
+    var st=lodgeStatus(s,w,lg), lvl=st.lvl===null?0:st.lvl, hi=Math.min(3,lg.range[1]), too=lvl>lg.range[1];
+    for (var k=1;k<=Math.max(hi,lg.range[0]);k++) items.push({ t:"drop", fill: lvl>=k, opt: k>lg.range[0], red: too });
+  }
+  if (s.need>0 && s.lodges[0]===lg) for (var j=0;j<s.need;j++) items.push({ t:"log", fill: j<s.stock });
+  if (!items.length) return;
+  var wdt=items.length*gap+r*0.8, y=cy-c*0.68, x0=cx-wdt/2;
+  g.fillStyle="rgba(15,22,18,0.72)"; g.beginPath(); g.roundRect(x0,y-r*1.9,wdt,r*3.6,r*1.8); g.fill();
+  items.forEach(function(it,k){
+    var x=x0+r*0.4+gap*(k+0.5);
+    if (it.t==="drop"){
+      dropPath(g,x,y,r);
+      g.fillStyle = it.red ? "#ef5a48" : it.fill ? "#5fc0ee" : "rgba(255,255,255,0.12)"; g.fill();
+      g.lineWidth=Math.max(1.2,r*0.28); g.strokeStyle = it.red ? "#ffd2cc" : "#fff"; g.setLineDash(it.opt&&!it.fill?[r*0.5,r*0.4]:[]); g.stroke(); g.setLineDash([]);
+    } else {
+      g.fillStyle = it.fill ? "#b07a44" : "rgba(255,255,255,0.12)"; g.strokeStyle="#fff"; g.lineWidth=Math.max(1,r*0.25);
+      g.beginPath(); g.roundRect(x-r*1.05,y-r*0.45,r*2.1,r*0.9,r*0.45); g.fill(); g.stroke();
+      g.fillStyle = it.fill ? "#e0b47a" : "rgba(255,255,255,0.3)"; g.beginPath(); g.ellipse(x+r*0.95,y,r*0.25,r*0.45,0,0,7); g.fill();
+    }
+  });
+}
 function lodgeLabel(g,cx,cy,c,info){
   var fs=Math.max(10,Math.round(c*0.22)), label=info.label.replace("–","0"), water=!/Scorte/.test(label);
   if (!water) label=label.replace("Scorte ","");
@@ -834,7 +862,7 @@ function resize(){
 if (window.ResizeObserver) new ResizeObserver(function(){ resize(); }).observe(box);
 addEventListener("orientationchange",function(){ setTimeout(function(){ resize(); homeResize(); },250); });
 var shortMQ=matchMedia("(max-height: 520px)");
-function placeCoach(){ var co=$("coach"); if (co.parentNode!==box) box.appendChild(co); }
+function placeCoach(){}
 placeCoach(); if (shortMQ.addEventListener) shortMQ.addEventListener("change",placeCoach);
 
 // =================== HOME ===================

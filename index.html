@@ -39,48 +39,36 @@
 
 <!-- GIOCO -->
 <section class="screen game" id="game" hidden>
-  <div class="topbar">
-    <button class="btn ib" id="btnHome" aria-label="Menu" title="Menu"><span data-ic="back"></span><span class="lbl">Menu</span></button>
-    <div class="ttl"><small id="lvNum">1</small><b id="lvName">La prima diga</b></div>
-    <button class="btn ib hint" id="btnHint" aria-label="Suggerimento" title="Suggerimento (H)"><span data-ic="bulb"></span><span class="lbl">Suggerimento</span></button>
-    <button class="btn ib" id="btnHelp" aria-label="Regole del livello" title="Regole del livello"><span data-ic="help"></span></button>
-    <button class="btn ib snd" data-audio="music" aria-label="Musica" title="Musica (M)"><span data-ic="music"></span></button>
-    <button class="btn ib snd" data-audio="sfx" aria-label="Effetti sonori" title="Effetti sonori"><span data-ic="sound"></span></button>
-    <button class="btn ib" id="btnUndo" aria-label="Annulla" title="Annulla (Z)"><span data-ic="undo"></span></button>
-    <button class="btn ib" id="btnReset" aria-label="Ricomincia" title="Ricomincia (R)"><span data-ic="reset"></span></button>
+  <div class="boardbox" id="box">
+    <canvas id="cv" aria-label="Mappa del livello"></canvas>
   </div>
-    <div class="padcol">
-      <div class="pad" aria-label="Movimento">
-        <button class="up" data-dir="up" aria-label="Su">▲</button>
-        <button class="left" data-dir="left" aria-label="Sinistra">◀</button>
-        <button class="mid" id="padAct" aria-label="Azione"></button>
-        <button class="right" data-dir="right" aria-label="Destra">▶</button>
-        <button class="down" data-dir="down" aria-label="Giù">▼</button>
-      </div>
+  <div class="hud-l">
+    <button class="hb" id="btnHome" aria-label="Menu" title="Menu"><span data-ic="back"></span></button>
+    <div class="hours-pill" title="Ore di notte rimaste">
+      <span class="lv" id="lvNum">1</span>
+      <span data-ic="moon"></span><b id="hoursLeft">0</b>
+      <span class="bar"><i id="hoursBar"></i></span>
+      <span class="star3" id="par"></span>
     </div>
-    <div class="boardbox" id="box">
-      <canvas id="cv" aria-label="Mappa del livello"></canvas>
-      <div class="toast" id="toast" aria-hidden="true"></div>
-      <div class="coach" id="coach" hidden><button class="coach-tag" id="coachTag" aria-label="Mostra aiuto"><span data-ic="bulb"></span><span id="coachStep"></span></button><span class="coach-text" id="coachText"></span><button class="coach-x" id="coachX" aria-label="Nascondi aiuto">×</button></div>
-    </div>
-    <aside class="side">
-      <div class="chip night" title="Ore di notte rimaste">
-        <span data-ic="moon"></span><b id="hoursLeft">0</b><span class="of" id="hoursOf"></span>
-        <span class="star3" id="par" title="Ore massime per 3 stelle"></span>
-        <div class="bar"><i id="hoursBar"></i></div>
-      </div>
-      <div class="chips" id="goalChips"></div>
-      <button class="action" id="btnAction"></button>
-      <div class="iconrow">
-        <button class="btn round" id="btnTail" hidden aria-label="Batti la coda, 1 ora" title="Batti la coda (C)"><span data-ic="tail"></span><small>1h</small></button>
-        <button class="btn round" id="btnWait" hidden aria-label="Aspetta un'ora" title="Aspetta (X)"><span data-ic="wait"></span><small>1h</small></button>
-        <button class="btn round" id="btnDrop" aria-label="Posa" title="Posa (Q)"><span data-ic="drop"></span><small>0h</small></button>
-      </div>
-      <p class="sr" id="status" aria-live="polite"></p>
-      <div class="card desk-only"><h3>Obiettivo</h3><p class="small" id="goal" style="color:var(--fg)"></p></div>
-      <div class="card desk-only"><h3>Lo sapevi?</h3><p class="small" id="fact" style="color:var(--fg)"></p></div>
-      <p class="small desk-only" id="cellInfo"></p>
-    </aside>
+  </div>
+  <div class="hud-r">
+    <button class="hb hint" id="btnHint" aria-label="Suggerimento" title="Suggerimento (H)"><span data-ic="bulb"></span></button>
+    <button class="hb" id="btnHelp" aria-label="Regole del livello" title="Regole"><span data-ic="help"></span></button>
+    <button class="hb snd" data-audio="music" aria-label="Musica" title="Musica (M)"><span data-ic="music"></span></button>
+    <button class="hb snd" data-audio="sfx" aria-label="Effetti sonori" title="Effetti sonori"><span data-ic="sound"></span></button>
+    <button class="hb" id="btnUndo" aria-label="Annulla" title="Annulla (Z)"><span data-ic="undo"></span></button>
+    <button class="hb" id="btnReset" aria-label="Ricomincia" title="Ricomincia (R)"><span data-ic="reset"></span></button>
+  </div>
+  <div class="toast" id="toast" aria-hidden="true"></div>
+  <div class="coach" id="coach" hidden><button class="coach-tag" id="coachTag" aria-label="Mostra aiuto"><span data-ic="bulb"></span><span id="coachStep"></span></button><span class="coach-text" id="coachText"></span><button class="coach-x" id="coachX" aria-label="Nascondi aiuto">×</button></div>
+  <div class="pads" aria-label="Azioni">
+    <button class="fb main" id="btnAction" aria-label="Azione"></button>
+    <button class="fb small tail" id="btnTail" hidden aria-label="Batti la coda, 1 ora" title="Batti la coda (C)"></button>
+    <button class="fb small wait" id="btnWait" hidden aria-label="Aspetta un'ora" title="Aspetta (X)"></button>
+    <button class="fb small drop" id="btnDrop" aria-label="Posa" title="Posa (Q)"></button>
+  </div>
+  <p class="sr" id="status" aria-live="polite"></p>
+  <span id="lvName" hidden></span><span id="goal" hidden></span><span id="fact" hidden></span><span id="cellInfo" hidden></span><span id="hoursOf" hidden></span><span id="goalChips" hidden></span><button id="padAct" hidden></button>
 </section>
 
 <div class="modal" id="modal" hidden><div class="dialog" id="dialog"></div></div>

@@ -61,8 +61,12 @@ I lupi non si sovrappongono: un lupo non entra nella casella di un altro, e ognu
 
 ## Comandi
 
-- **Telefono:** scorri il dito sulla mappa per fare un passo, tocca il castoro per l'azione.
-  C'è anche la croce direzionale a sinistra, con l'azione al centro (l'icona mostra cosa farà).
+- **Telefono:** scorri il dito sulla mappa per fare un passo (o tocca una casella vicina).
+  Le azioni sono i pulsanti tondi in basso a destra: quello grande cambia disegno secondo
+  cosa puoi fare (incisivi, tronchi, diga, fango, pala…); attorno ci sono la tromba per
+  battere la coda, la clessidra per aspettare e il tronco per posare.
+- **Tane:** sopra ogni tana da 1 a 3 gocce indicano la profondità richiesta; si riempiono
+  di blu quando l'acqua ci arriva, diventano rosse se è troppa.
 - **Tastiera:** frecce o WASD (la prima pressione gira, la seconda muove),
   Spazio/E azione, Q posa, C coda, X aspetta, Z annulla, R ricomincia, M musica, H suggerimento.
 

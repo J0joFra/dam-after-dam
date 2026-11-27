@@ -41,8 +41,8 @@ var LEVELS = [
     ranges:[[1,2]],
     solution:"R r r D d",
     coach:[
-      { t:"Muoviti con le frecce o toccando una casella vicina. La prima pressione gira il castoro, la seconda lo sposta. Raggiungi l'albero.", at:function(s){ return X(s,6,1); }, done:function(s){ return (s.bx===6&&s.by===1)||s.obj[X(s,7,1)]!=="tree"; } },
-      { t:"Guarda verso l'albero e premi Azione per rosicchiarlo. Il tronco resta dove c'era l'albero.", at:function(s){ return X(s,7,1); }, done:function(s){ return s.obj[X(s,7,1)]!=="tree"; } },
+      { t:"Scorri il dito sulla mappa per muoverti (sul computer: frecce). Raggiungi l'albero.", at:function(s){ return X(s,6,1); }, done:function(s){ return (s.bx===6&&s.by===1)||s.obj[X(s,7,1)]!=="tree"; } },
+      { t:"Girati verso l'albero e premi il pulsante grande in basso a destra: gli incisivi lo rosicchiano.", at:function(s){ return X(s,7,1); }, done:function(s){ return s.obj[X(s,7,1)]!=="tree"; } },
       { t:"Raccogli il tronco.", at:findItem, done:function(s){ return s.carry==="log"||damCount(s)>0; } },
       { t:"Portalo sulla riva e costruisci la diga nel ruscello, più a valle della tana (a destra).", at:function(s){ return X(s,6,3); }, done:function(s){ return damCount(s)>0; } },
       { t:"Guarda l'acqua salire dietro la diga fino a coprire l'ingresso della tana.", at:function(s){ return s.lodges[0].i; }, done:function(){ return false; } }
@@ -198,7 +198,7 @@ var LEVELS = [
     ranges:[null],
     solution:"r R r R r R r R r R r R u u L L L L L L L l R R R R R R R d d L L L L L L L l R R R R R R R r r L L L L L L L l",
     coach:[
-      { t:"Davanti a te c'è terra. Premi Azione per scavare: la quota scende a 0 e l'acqua dello stagno entra nel canale.", at:function(s){ return X(s,5,3); }, done:function(s){ return s.h[X(s,5,3)]===0||s.stock>0; } },
+      { t:"Davanti a te c'è terra: premi il pulsante con la pala per scavare. L'acqua dello stagno entra nel canale.", at:function(s){ return X(s,5,3); }, done:function(s){ return s.h[X(s,5,3)]===0||s.stock>0; } },
       { t:"Entra nel canale e continua a scavare fino agli alberi.", at:function(s){ return X(s,10,3); }, done:function(s){ return s.h[X(s,10,3)]===0||s.stock>0; } },
       { t:"Rosicchia gli alberi dal canale e porta i tronchi a nuoto alla tana. Si consegnano girandosi verso di lei.", at:function(s){ return s.lodges[0].i; }, done:function(s){ return s.stock>=3; } }
     ]

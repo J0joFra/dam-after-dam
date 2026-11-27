@@ -276,3 +276,52 @@ kbd{font-family:ui-monospace,Menlo,monospace;font-size:11px;border:1px solid var
 .touch .coach.mini .coach-tag{box-shadow:0 2px 8px rgba(0,0,0,.3);padding:5px 10px;font-size:13px}
 
 .boardbox canvas{touch-action:none}
+
+/* ================= Schermata di gioco a tutto schermo (stile console) ================= */
+.game{display:block!important;position:relative;padding:0!important}
+.game[hidden]{display:none!important}
+.game .boardbox{position:absolute;top:52px;bottom:8px;left:0;right:0;display:grid;place-items:center}
+@media (min-aspect-ratio: 3/2){ .game .boardbox{right:min(240px,26vw);top:8px;left:min(70px,8vw)} }
+.hud-l,.hud-r{position:absolute;top:6px;display:flex;gap:6px;align-items:center;z-index:5}
+.hud-l{left:0}
+.hud-r{right:0}
+@media (min-aspect-ratio: 3/2){ .hud-l{flex-direction:column;align-items:flex-start} .hud-r{max-width:min(240px,26vw);flex-wrap:wrap;justify-content:flex-end} }
+.hb{width:40px;height:40px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(20,30,26,.72);color:#fff;display:grid;place-items:center;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.hb:active{transform:scale(.92)}
+.hb.hint{border-color:#ffd84a;color:#ffd84a}
+.hb.snd.muted{color:#9aa}
+.hb .x{display:none}.hb.snd.muted .x{display:inline}
+.hours-pill{display:flex;align-items:center;gap:6px;background:rgba(20,30,26,.72);color:#fff;border:2px solid rgba(255,255,255,.35);border-radius:999px;padding:4px 12px 4px 6px;font-variant-numeric:tabular-nums;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.hours-pill .lv{background:var(--accent);color:var(--accent-fg);border-radius:999px;min-width:26px;height:26px;display:grid;place-items:center;font-family:var(--font-display);font-weight:800;font-size:14px;padding:0 6px}
+.hours-pill b{font-family:var(--font-display);font-size:20px;line-height:1}
+.hours-pill .bar{width:56px;height:6px;margin:0;display:block;border-radius:3px}
+.hours-pill .star3{font-size:11px;color:#ffd84a;font-weight:700;white-space:nowrap}
+.game .toast{position:absolute;top:56px;left:50%}
+.game .coach{position:absolute;left:50%;bottom:10px;top:auto;transform:translateX(-50%);z-index:6}
+.touch .game .coach.mini{left:8px;bottom:10px;top:auto;transform:none}
+/* pulsanti tondi in basso a destra */
+.pads{position:absolute;right:max(10px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));width:210px;height:190px;pointer-events:none;z-index:5}
+.fb{position:absolute;border-radius:50%;pointer-events:auto;display:grid;place-items:center;padding:0;color:#fff;
+  background:radial-gradient(circle at 50% 35%, rgba(78,82,74,.92), rgba(24,26,22,.92) 70%);border:4px solid var(--ring,#46c46a);
+  box-shadow:0 0 0 2px rgba(0,0,0,.35), 0 0 18px -2px var(--ring,#46c46a), inset 0 2px 6px rgba(255,255,255,.12);transition:transform .08s, opacity .15s}
+.fb:active{transform:scale(.9)}
+.fb:disabled{opacity:.35;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+.fb .cost{position:absolute;bottom:6px;font-size:10px;font-weight:800;color:rgba(255,255,255,.85)}
+.fb.main{--ring:#46c46a;width:104px;height:104px;right:0;bottom:0}
+.fb.main .cost{bottom:9px;font-size:11px}
+.fb.small{width:66px;height:66px}
+.fb.tail{--ring:#3cc2d6;right:116px;bottom:4px}
+.fb.wait{--ring:#e8b43a;right:100px;bottom:96px}
+.fb.drop{--ring:#d97b3a;right:18px;bottom:116px}
+.fb[hidden]{display:none}
+@media (max-height:420px){ .pads{transform:scale(.86);transform-origin:bottom right} }
+.padcol,.side{display:none!important}
+@media (min-aspect-ratio: 3/2){
+  .hud-l{left:max(6px,env(safe-area-inset-left,0px));gap:8px}
+  .hours-pill{flex-direction:column;gap:3px;padding:6px 4px;border-radius:22px;width:56px}
+  .hours-pill .bar{width:40px}
+  .hours-pill b{font-size:18px}
+  .hours-pill .star3{font-size:9px;text-align:center;white-space:normal;line-height:1.1}
+  .hud-r{right:max(6px,env(safe-area-inset-right,0px));top:6px;max-width:min(232px,27vw)}
+}
+@media (min-aspect-ratio: 3/2) and (max-height:430px){ .hb{width:36px;height:36px} .hud-r{gap:5px} }
