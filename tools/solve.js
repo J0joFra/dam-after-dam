@@ -68,7 +68,7 @@ function solve(Lv){
     const tryNext = (s2, cost, tok) => {
       s2 = s2.root || s2; // livelli collegati: si ragiona sempre sulla coppia fuori/dentro
       const r = E.advance(s2, cost);
-      if (r.end === "caught" || r.end === "dawn" || r.end === "wet") return;
+      if (r.end === "caught" || r.end === "dawn" || r.end === "wet" || r.end === "kid") return;
       const ng = g + cost;
       if (r.end === "win"){
         const wk = "WIN#" + key + "#" + tok;
@@ -83,11 +83,13 @@ function solve(Lv){
     for (const dir of E.DIR_NAMES){
       const m = E.moveFor(s, w, dir);
       if (m.ok){ const s2 = E.cloneState(s); E.applyMove(s2, m, dir); tryNext(s2, m.cost, dir); }
-      const a = E.actionFor(s, w, dir);
+      let a = E.actionFor(s, w, dir);
+      // con "solverDig" il risolutore non scava altrove: ma se nel gioco quell'azione sarebbe uno scavo, il simbolo vuol dire altro
+      if (a && E.SOLVER_DIG && a.kind!=="dig"){ const keep=E.SOLVER_DIG; E.SOLVER_DIG=null; const real=E.actionFor(s, w, dir); E.SOLVER_DIG=keep; if (real && real.kind!==a.kind) a=null; }
       if (a){ const s2 = E.cloneState(s); E.applyAction(s2, a, dir); tryNext(s2, a.cost, dir.toUpperCase()); }
     }
     if (E.dropFor(s, w).ok && (s.carry==="log" || (s.inside && s.carry))){ const s2 = E.cloneState(s); E.applyDrop(s2, w); tryNext(s2, 0, "q"); }
-    if (s.inside && !s.wolves.length && s.flood>0){ const s3 = E.cloneState(s); E.applyWait(s3); tryNext(s3, 1, "z"); }
+    if (!s.wolves.length && ((s.inside && s.flood>0) || (s.kids && s.kids.length && !E.kidsHome(s)))){ const s3 = E.cloneState(s); E.applyWait(s3); tryNext(s3, 1, "z"); }
     if (s.wolves.length){
       if (E.tailFor(s, w).ok){ const s2 = E.cloneState(s); E.applyTail(s2); tryNext(s2, 1, "c"); }
       const s3 = E.cloneState(s); E.applyWait(s3); tryNext(s3, 1, "z");

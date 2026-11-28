@@ -23,7 +23,7 @@ var SEASONS = {
 
 // Gruppi della schermata dei livelli
 var GROUPS = [
-  { name:"", season:"spring", from:0, to:36 }
+  { name:"", season:"spring", from:0, to:40 }
 ];
 
 var LEVELS = [
@@ -127,6 +127,20 @@ var LEVELS = [
       { t:"Il lupo fa un passo verso di te per ogni ora. Le caselle rosse sono pericolose. Il ruscello qui è basso: il lupo può raggiungerti anche in acqua. Batti la coda per spaventarlo.", at:function(s){ return X(s,s.bx,s.by); }, done:function(s){ return s.flags.slapped||s.obj[X(s,6,2)]!=="tree"; } },
       { t:"Hai 3 ore prima che esca dalla tana. Sali sulla riva, rosicchia l'albero e prendi il tronco.", at:function(s){ return X(s,6,2); }, done:function(s){ return s.carry==="log"||damCount(s)>0; } },
       { t:"Torna in acqua e costruisci la diga a valle della tana.", at:function(s){ return X(s,7,5); }, done:function(){ return false; } }
+    ]
+  },
+  {
+    id:"scuola", season:"summer", name:"A scuola!", tag:"I cuccioli", hours:23, par:11, face:"w",
+    intro:{ kind:"school", title:"Novità: i cuccioli vanno a scuola", text:"I due cuccioli nuotano da soli verso la scuola (la tana con la bandierina), una casella all'ora. Nell'acqua bassa non passano vicino al lupo: si fermano e aspettano. Se l'acqua è profonda sono al sicuro. Aiutali: alza il fiume con una diga, oppure batti la coda per far scappare il lupo. Con la clessidra fai passare il tempo." },
+    goal:"Porta i due cuccioli fino alla scuola: rendi il fiume profondo o tieni lontano il lupo.",
+    fact:"I piccoli di castoro restano con i genitori per due anni: imparano a costruire guardando gli adulti e aiutando con i lavori più semplici.",
+    h:["4444444444444","4333333333334","4113333333334","2112222222222","4113333333334","4333333333334","4444444444444"],
+    o:[".............","...........T.","..L.......Y..","S...........",".........B...","......T......","............."],
+    wolves:[{ den:[3,6], at:[6,4] }],
+    kids:[{ at:[1,2], to:[10,2] },{ at:[2,4], to:[10,2] }],
+    solution:"nw c w w c sw SE SE q e z",
+    coach:[
+      { t:"Il lupo è accanto al fiume, dove l'acqua è bassa: i cuccioli non passano. Costruisci una diga a valle della scuola per rendere il fiume profondo.", at:function(s){ return [X(s,11,3),X(s,11,1)]; }, done:function(s){ return damCount(s)>0; } }
     ]
   },
   {
@@ -236,6 +250,16 @@ var LEVELS = [
     ]
   },
   {
+    id:"due-pozzi", season:"lodge", name:"Due pozzi", tag:"Vasi comunicanti", hours:10, par:6, face:"w", inside:true,
+    intro:{ kind:"vessels", title:"Sfida: due pozzi", text:"Il letto è allagato e sotto ci sono due pozzi. Il pavimento è di roccia: si scava solo nei due punti di terra. Ogni pozzo da solo è troppo piccolo per tutta l'acqua: contale." },
+    goal:"Asciuga il letto: l'acqua deve scendere nei pozzi sotto il pavimento.",
+    fact:"Le tane hanno spesso più ingressi e gallerie: se l'acqua sale, i castori scavano o tappano per tenere asciutta la stanza.",
+    o:["%%%%%S%%%%%","%%%%%.%%%%%","%ZZZ...B%%%","##%###%####","%%..%%..%%%","%%..%%..%%%","%%%%%%%%%%%"],
+    water:["","","~~~~~~~~","","","",""], solverDig:[[2,3],[6,3]],
+    solution:"w SE w w w SW",
+    coach:[ { t:"Ogni pozzo tiene 4 caselle d'acqua, ma nel letto ce ne sono 7: apri tutti e due i pozzi.", at:function(s){ return [X(s,2,3),X(s,6,3)]; }, done:function(s){ return false; } } ]
+  },
+  {
     id:"dispensa", season:"lodge", name:"La dispensa", tag:"Rami sott'acqua", hours:16, par:10, face:"e", inside:true, store:2,
     intro:{ kind:"store", title:"Novità: la dispensa", text:"I castori conservano i rami sott'acqua, così restano freschi tutto l'inverno. Porta due rami nella dispensa (i cerchi) e fai in modo che sia allagata, mentre il letto deve restare asciutto. In acqua un ramo galleggia e costa 1 ora a passo; all'asciutto 2." },
     goal:"Due rami nella dispensa allagata, letto asciutto: fai scendere l'acqua del letto nella dispensa.",
@@ -297,6 +321,20 @@ var LEVELS = [
       { t:"Sotto il ghiaccio sei al sicuro. Entra dal buco in basso e nuota fino al buco a ovest.", at:function(s){ return [X(s,5,5),X(s,3,3)]; }, done:function(s){ return s.obj[X(s,1,2)]!=="tree"||s.stock>0; } },
       { t:"I lupi camminano sul ghiaccio e vanno verso il buco dove sei. Esci quando sono lontani, oppure aspetta nel buco con Aspetta.", at:function(s){ return X(s,1,2); }, done:function(s){ return s.stock>0; } },
       { t:"Per l'albero a est batti la coda dal buco vicino prima di uscire.", at:function(s){ return X(s,9,2); }, done:function(s){ return s.stock>1; } }
+    ]
+  },
+  {
+    id:"ospiti", season:"summer", name:"Gli ospiti", tag:"Altri castori", hours:27, par:17, face:"e", dig:true, solverDig:[[7,3],[8,3],[9,3]],
+    intro:{ kind:"school", title:"Novità: castori ospiti", text:"Due castori arrivano dal fiume e vogliono entrare nella tua tana, ma lo stagno della tana è chiuso dalla riva. Scava un passaggio dal fiume allo stagno: gli ospiti nuotano da soli fino alla tana. Attento al lupo: nell'acqua bassa non gli passano vicino." },
+    goal:"Fai entrare i due ospiti nella tana: scava un canale dal fiume allo stagno e tieni lontano il lupo.",
+    fact:"Una colonia di castori è una famiglia: i genitori, i piccoli dell'anno e quelli dell'anno prima. Quando i giovani se ne vanno, a volte trovano ospitalità in una tana vicina.",
+    h:["4444444444444","4333333333334","2222222222222","4333333333334","4333333311134","4333333311134","4333333333334","4444444444444"],
+    o:[".............","...........T.","S............",".............",".............",".........L...",".....B.......","............."],
+    wolves:[{ den:[12,1], at:[11,3] }],
+    kids:[{ at:[1,2], to:[9,5] },{ at:[2,2], to:[9,5] }],
+    solution:"ne ne ne nw c se E E se e se w se nw z sw w",
+    coach:[
+      { t:"Scava la riva tra il fiume e lo stagno, due volte: la terra deve scendere sotto l'acqua.", at:function(s){ return X(s,8,3); }, done:function(s){ return s.h[X(s,8,3)]<=1; } }
     ]
   },
   {
@@ -439,6 +477,16 @@ var LEVELS = [
       { t:"L'acqua ha bagnato il letto e le verdure. Prima porta le verdure in alto, nei quadrati verdi.", at:function(s){ return [X(s,4,2),X(s,5,2)]; }, done:function(s){ return vegCount(s)>=2; } },
       { t:"Poi scava verso la dispensa in basso: l'acqua scende, e lì va anche il ramo.", at:function(s){ return [X(s,1,4),X(s,4,5)]; }, done:function(s){ return false; } }
     ]
+  },
+  {
+    id:"nido", season:"lodge", name:"Il nido", tag:"Tappa la galleria", hours:24, par:15, face:"e", inside:true, inflow:1, flood:16, solverDig:[],
+    intro:{ kind:"kits", title:"Sfida: piove sul nido", text:"Questa volta la pioggia è tanta: non fai in tempo a portare su i cuccioli prima che l'acqua arrivi. Usa il ramo per tappare la galleria da cui l'acqua trabocca verso il nido, poi porta i cuccioli nel letto." },
+    goal:"Tappa la galleria con il ramo, poi porta i due cuccioli nel letto in alto, all'asciutto.",
+    fact:"I castori ristrutturano la tana ogni anno: aggiungono rami e fango in autunno, e in primavera riparano i danni delle piene.",
+    o:["%%%%%%%S%%%%","%%%%%%%.%%%%","%ZZ.%%%.%%%%","%%%.%%%.%%%%","%%%l%%....%%","%%%Bkk%...%%","%%%%%%%...%%","%%%%%%%...%%","%%%%%%%%%%%%"],
+    water:[],
+    solution:"E q e E w q NW E nw SE q SE ne q SW nw q SE w q E q",
+    coach:[ { t:"Prendi il ramo e tappa il passaggio tra la stanza della pioggia e il nido.", at:function(s){ return [X(s,3,4),X(s,6,4)]; }, done:function(s){ return s.dam.some(function(d){ return d>0; }); } } ]
   },
   {
     id:"recupero", season:"autumn", name:"Legno di recupero", tag:"Riciclare", hours:26, par:20, face:"up",

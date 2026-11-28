@@ -7,7 +7,7 @@ l'acqua al livello giusto per la tana prima dell'alba, tenendo d'occhio il lupo.
 
 ## Livelli
 
-Trentasette livelli in un'unica lista, all'aperto e dentro la tana mescolati: si scava già dal livello 4
+Quarantuno livelli in un'unica lista, all'aperto e dentro la tana mescolati: si scava già dal livello 4
 e si entra nella tana dal 5. La stagione cambia i colori della mappa e l'atmosfera (lucciole, foglie, neve).
 
 | # | Dove | Nome | Novità |
@@ -19,36 +19,40 @@ e si entra nella tana dal 5. La stagione cambia i colori della mappa e l'atmosfe
 | 5 | Tana | La stanza bagnata | L'acqua scende |
 | 6 | Primavera | Due famiglie | Il livello giusto |
 | 7 | Estate | Il lupo | Il lupo |
-| 8 | Primavera | Gradini | Due dighe |
-| 9 | Primavera | Il fiume tortuoso | La corrente |
-| 10 | Tana | Piove nella tana | Il tappo |
-| 11 | Estate | Fango e zanne | Tutto insieme |
-| 12 | Inverno | Inverno | Il ghiaccio |
-| 13 | Estate | Laghetti | Le ninfee |
-| 14 | Autunno | Il canale | I canali |
-| 15 | Tana | La dispensa | Rami sott'acqua |
-| 16 | Estate | Sassi nel fiume | I massi |
-| 17 | Autunno | La pozza | Abbassare il lago |
-| 18 | Inverno | Lupi sul ghiaccio | Due lupi |
-| 19 | Estate | Il lupo affamato | Il lupo libero |
-| 20 | Estate | Due lupi | Due lupi |
-| 21 | Tana | La piena | I cuccioli |
-| 22 | Autunno | La rete | Fermare il legno |
-| 23 | Autunno | Canale e lupo | Canali e lupo |
-| 24 | Inverno | La dispensa lontana | Lunghe nuotate |
-| 25 | Estate | Notte corta | Poche ore |
-| 26 | Estate | Il lago dell'esca | Attirare il lupo |
-| 27 | Tana | Rami e verdure | Due dispense |
-| 28 | Autunno | Legno di recupero | Riciclare |
-| 29 | Estate | L'ansa del lupo | Corrente e lupo |
-| 30 | Inverno | Notte artica | Aspettare |
-| 31 | Autunno | Tre famiglie | Tre gradini |
-| 32 | Autunno | Il canale di fuga | Canale e lupo libero |
-| 33 | Primavera | Il disgelo | Gran finale |
-| 34 | Primavera | Il grande fiume | Gran finale |
-| 35 | Autunno | Due lupi, una valle | Due lupi liberi |
-| 36 | Primavera | La valle allagata | Gran finale |
-| 37 | Fuori e dentro | Dentro e fuori | Gran finale |
+| 8 | Estate | A scuola! | I cuccioli |
+| 9 | Primavera | Gradini | Due dighe |
+| 10 | Primavera | Il fiume tortuoso | La corrente |
+| 11 | Tana | Piove nella tana | Il tappo |
+| 12 | Estate | Fango e zanne | Tutto insieme |
+| 13 | Inverno | Inverno | Il ghiaccio |
+| 14 | Estate | Laghetti | Le ninfee |
+| 15 | Autunno | Il canale | I canali |
+| 16 | Tana | Due pozzi | Vasi comunicanti |
+| 17 | Tana | La dispensa | Rami sott'acqua |
+| 18 | Estate | Sassi nel fiume | I massi |
+| 19 | Autunno | La pozza | Abbassare il lago |
+| 20 | Inverno | Lupi sul ghiaccio | Due lupi |
+| 21 | Estate | Gli ospiti | Altri castori |
+| 22 | Estate | Il lupo affamato | Il lupo libero |
+| 23 | Estate | Due lupi | Due lupi |
+| 24 | Tana | La piena | I cuccioli |
+| 25 | Autunno | La rete | Fermare il legno |
+| 26 | Autunno | Canale e lupo | Canali e lupo |
+| 27 | Inverno | La dispensa lontana | Lunghe nuotate |
+| 28 | Estate | Notte corta | Poche ore |
+| 29 | Estate | Il lago dell'esca | Attirare il lupo |
+| 30 | Tana | Rami e verdure | Due dispense |
+| 31 | Tana | Il nido | Tappa la galleria |
+| 32 | Autunno | Legno di recupero | Riciclare |
+| 33 | Estate | L'ansa del lupo | Corrente e lupo |
+| 34 | Inverno | Notte artica | Aspettare |
+| 35 | Autunno | Tre famiglie | Tre gradini |
+| 36 | Autunno | Il canale di fuga | Canale e lupo libero |
+| 37 | Primavera | Il disgelo | Gran finale |
+| 38 | Primavera | Il grande fiume | Gran finale |
+| 39 | Autunno | Due lupi, una valle | Due lupi liberi |
+| 40 | Primavera | La valle allagata | Gran finale |
+| 41 | Fuori e dentro | Dentro e fuori | Gran finale |
 
 ### Dentro la tana
 
@@ -73,6 +77,13 @@ il basso, riempie prima le caselle più basse e, nelle stanze collegate, sale al
   una transizione. La profondità dell'acqua fuori, sulla tana, decide il livello dell'acqua dentro:
   l'ingresso (arco tratteggiato) deve stare sott'acqua e il letto all'asciutto. Rami e verdure portati dentro
   vanno nelle dispense.
+
+### Cuccioli e ospiti
+
+In alcuni livelli dei cuccioli vanno a scuola, o dei castori ospiti vogliono entrare nella tua tana.
+Nuotano da soli verso la meta, una casella all'ora, solo nell'acqua. Nell'acqua bassa non passano accanto
+a un lupo sveglio: si fermano e aspettano (tre puntini). Se vengono presi la partita finisce. Aiutali
+rendendo l'acqua profonda con una diga, scavando un passaggio o battendo la coda. La clessidra fa passare il tempo.
 
 ### Verdure
 

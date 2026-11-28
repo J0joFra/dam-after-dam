@@ -53,6 +53,7 @@ function newStateMap(Lv){
     else if (ch==="l") s.item[i]=1;
     else if (ch==="O") s.hole[i]=1;
     else if (ch==="P") s.pond[i]=1;
+    else if (ch==="Y") s.obj[i]="school";
     else if (ch==="#") s.obj[i]="wall";
     else if (ch==="V") s.obj[i]="plant";
     else if (s.inside && ch===","){ s.sky[i]=1; }
@@ -73,6 +74,8 @@ function newStateMap(Lv){
     settleInside(s); gravityInside(s);
   }
   s.h0 = s.h.slice();
+  // castori che si muovono da soli (cuccioli che vanno a scuola, ospiti che entrano in tana): { at:[x,y], to:[x,y] }
+  s.kids=(Lv.kids||[]).map(function(k){ return { pos:k.at[1]*W+k.at[0], to:k.to[1]*W+k.to[0], done:false }; });
   // lupi: { den:[x,y], at:[x,y] } (tana e posizione iniziale)
   (Lv.wolves||[]).forEach(function(wf){
     var den=wf.den || wf.path[0], at=wf.at || (wf.path ? wf.path[wf.start||0] : den);
@@ -90,6 +93,7 @@ function cloneOne(s){
   var c = Object.assign({}, s);
   c.h=s.h.slice(); c.dam=s.dam.slice(); c.obj=s.obj.slice(); c.item=s.item.slice(); if (s.wa){ c.wa=s.wa.slice(); c.veg=s.veg.slice(); c.kit=s.kit.slice(); }
   c.wolves=s.wolves.map(function(f){ return { den:f.den, pos:f.pos, rest:f.rest }; });
+  if (s.kids) c.kids=s.kids.map(function(k){ return { pos:k.pos, to:k.to, done:k.done }; });
   c.flags=Object.assign({}, s.flags);
   return c;
 }
@@ -102,7 +106,7 @@ function stateKeyOne(s){
   var trees=""; for (var i=0;i<s.obj.length;i++) trees += s.obj[i]==="tree" ? "1" : s.obj[i]==="plant" ? "2" : "0";
   var items=""; for (i=0;i<s.item.length;i++) items += s.item[i];
   return [s.bx, s.by, s.carry||"-", s.under?1:0, s.stock, s.dam.join(""), trees, items, s.dig ? s.h.join("") : "",
-    s.wolves.map(function(f){ return f.pos+","+f.rest; }).join(";"), s.wa ? waterKey(s)+"/"+s.obj.map(function(o){ return o==="earth"?1:0; }).join("")+"/"+s.veg.join("")+"/"+s.kit.join("")+"/"+s.flood : ""].join("|");
+    s.wolves.map(function(f){ return f.pos+","+f.rest; }).join(";"), (s.kids||[]).map(function(k){ return k.done?"d":k.pos; }).join(";"), s.wa ? waterKey(s)+"/"+s.obj.map(function(o){ return o==="earth"?1:0; }).join("")+"/"+s.veg.join("")+"/"+s.kit.join("")+"/"+s.flood : ""].join("|");
 }
 
 // ---------- Geometria ----------
@@ -314,6 +318,31 @@ function rainReachesBeds(s){
 function insideGoals(s){
   return { ent: !s.ent || s.ent.every(function(e,i){ return !e || s.wa[i]>=0.5; }), beds: s.kits ? kitsSafe(s)>=s.kits : bedsDry(s), store: !s.storeNeed || storeCount(s)>=s.storeNeed, veg: !s.vegNeed || vegCount(s)>=s.vegNeed, flood: s.flood<=0 || !rainReachesBeds(s) };
 }
+// ---------- Cuccioli e ospiti ----------
+// Nuotano da soli verso la meta, una casella all'ora, solo nell'acqua. Non si avvicinano a un lupo sveglio
+// se l'acqua non è profonda. In acqua bassa accanto a un lupo sveglio vengono presi.
+function kidDanger(s,w,i){
+  if (w.wet[i] && !frozenAt(s,i) && w.depth[i]>=1) return false;
+  for (var k=0;k<s.wolves.length;k++){ var f=s.wolves[k]; if (f.rest===0 && dist(s,f.pos,i)<=1) return true; }
+  return false;
+}
+function kidCanSwim(s,w,i,goal){ return i===goal || (w.wet[i] && !frozenAt(s,i) && !isBlocked(s,i)); }
+function kidNext(s,w,kid){
+  if (kid.done) return null;
+  var N=s.W*s.H, d=new Int16Array(N).fill(-1), q=[kid.to]; d[kid.to]=0;
+  for (var a=0;a<q.length;a++){ var c=q[a]; if (c!==kid.to && !kidCanSwim(s,w,c,kid.to)) continue;
+    nbrs(s,c).forEach(function(n){ if (d[n]<0 && kidCanSwim(s,w,n,kid.to) && !kidDanger(s,w,n)){ d[n]=d[c]+1; q.push(n); } }); }
+  var best=kid.pos, bd=d[kid.pos]<0?1e9:d[kid.pos];
+  nbrs(s,kid.pos).forEach(function(n){ if (d[n]>=0 && d[n]<bd){ bd=d[n]; best=n; } });
+  return best;
+}
+function kidsStep(s,w){
+  (s.kids||[]).forEach(function(k){ if (k.done) return; var n=kidNext(s,w,k); if (n!=null) k.pos=n; if (k.pos===k.to) k.done=true; });
+}
+function kidCaught(s,w){
+  return (s.kids||[]).some(function(k){ return !k.done && kidDanger(s,w,k.pos); });
+}
+function kidsHome(s){ return !s.kids || s.kids.every(function(k){ return k.done; }); }
 function linkedWon(root){
   var sub=root.sub, wo=calcWaterOut(root);
   if (root.carry || sub.carry) return false;
@@ -325,6 +354,7 @@ function isWon(s,w){
   if (s.root) return linkedWon(s.root);
   if (s.sub) return linkedWon(s);
   if (s.need>0 && s.stock<s.need) return false;
+  if (!kidsHome(s)) return false;
   if (s.inside){ var gl=insideGoals(s); if (!gl.ent || !gl.beds || !gl.store || !gl.veg || !gl.flood || s.carry) return false; }
   for (var k=0;k<s.lodges.length;k++) if (!lodgeStatus(s,w,s.lodges[k]).ok) return false;
   return true;
@@ -360,8 +390,9 @@ function wolfNext(s,w,f,dmap){
 }
 function wolfStep(s,w,f,dmap){ if (f.rest>0){ f.rest--; return; } f.pos=wolfNext(s,w,f,dmap).pos; }
 function caught(s,w){
-  if (beaverSafe(s,w)) return false;
   var b=hereIdx(s);
+  if (!s.under) for (var q=0;q<s.wolves.length;q++) if (s.wolves[q].rest===0 && s.wolves[q].pos===b) return true; // sulla casella del lupo si viene presi sempre (non sotto il ghiaccio)
+  if (beaverSafe(s,w)) return false;
   for (var k=0;k<s.wolves.length;k++){ var f=s.wolves[k]; if (f.rest===0 && dist(s,wolfCell(f),b)<=1) return true; }
   return false;
 }
@@ -375,7 +406,7 @@ function dangerCells(s,w){
 }
 
 // ---------- Regole delle azioni ----------
-function isBlocked(s,i){ var o=s.obj[i]; return o==="tree"||o==="plant"||o==="lodge"||o==="mud"||o==="rock"||o==="wall"||o==="earth"||(s.inside&&s.dam[i]>0); }
+function isBlocked(s,i){ var o=s.obj[i]; return o==="tree"||o==="plant"||o==="school"||o==="lodge"||o==="mud"||o==="rock"||o==="wall"||o==="earth"||(s.inside&&s.dam[i]>0); }
 function canBuild(s,i){ return i>=0 && !s.winter && !isBlocked(s,i) && i!==s.src && s.dam[i]===0 && !s.item[i]; }
 // Si scava terra libera (anche sott'acqua, per approfondire un canale), mai sul bordo della mappa né sotto il ghiaccio.
 function canDig(s,w,i){
@@ -554,11 +585,15 @@ function advanceOut(s,cost){
   var w=calcWater(s);
   if (isWon(s,w)) return { w:w, end:"win" };
   if (caught(s,w)) return { w:w, end:"caught" };
+  if (kidCaught(s,w)) return { w:w, end:"kid" };
   for (var k=0;k<cost;k++){
     for (var dk=0;dk<DRIFT_SPEED;dk++) driftStep(s,w);
+    if (s.kids && s.kids.length){ kidsStep(s,w); if (isWon(s,w)) return { w:w, end:"win" }; }
     if (s.wolves.length){ var dm=wolfDistances(s,w); for (var j=0;j<s.wolves.length;j++) wolfStep(s,w,s.wolves[j],dm); }
     if (caught(s,w)) return { w:w, end:"caught" };
+    if (kidCaught(s,w)) return { w:w, end:"kid" };
   }
+  if (isWon(s,w)) return { w:w, end:"win" };
   if (s.hours<=0) return { w:w, end:"dawn" };
   return { w:w, end:null };
 }
@@ -595,7 +630,7 @@ function tokensFrom(s,w){
   DIR_NAMES.forEach(function(dir){ if (moveFor(s,w,dir).ok) out.push(dir); if (actionFor(s,w,dir)) out.push(dir.toUpperCase()); });
   if ((s.carry==="log" || (s.inside && s.carry)) && dropFor(s,w).ok) out.push("q");
   if (s.wolves.length){ if (tailFor(s,w).ok) out.push("c"); out.push("z"); }
-  else if (s.inside && s.flood>0) out.push("z");
+  else if ((s.inside && s.flood>0) || (s.kids && s.kids.length && !kidsHome(s))) out.push("z");
   return out;
 }
 

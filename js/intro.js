@@ -53,6 +53,19 @@ function drawIntro(g,kind,ms){
   g.fillStyle="#f3eccb"; g.beginPath(); g.arc(286,22,9,0,7); g.fill();
   const base=146;
   if (kind==="vessels" || kind==="plug" || kind==="store" || kind==="kits" || kind==="veg" || kind==="both"){ drawInside(g,kind,ms,W,H); return; }
+  if (kind==="school"){
+    const p=(ms%7000)/7000, deep=ramp(p,0.2,0.32), kx=40+ramp(p,0.35,0.9)*210;
+    g.fillStyle="#6d8b3d"; g.fillRect(0,96,W,H-96);
+    g.fillStyle=deep>0.5?"#2f7fb5":"#78bcd9"; g.fillRect(0,108-deep*10,W,30+deep*10);
+    g.fillStyle="#5e3f22"; g.beginPath(); g.arc(280,100,16,Math.PI,0); g.fill(); g.strokeStyle="#e9e2cc"; g.lineWidth=2; g.beginPath(); g.moveTo(280,98); g.lineTo(280,62); g.stroke(); g.fillStyle="#f08a33"; g.beginPath(); g.moveTo(280,62); g.lineTo(298,68); g.lineTo(280,74); g.fill();
+    sideWolf(g,150,86,12,-1,ms);
+    if (deep>0.5){ sideBeaver(g,kx,118,6,1,false); sideBeaver(g,kx-22,120,6,1,false); }
+    else { sideBeaver(g,60,118,6,1,false); sideBeaver(g,38,120,6,1,false); g.fillStyle="#fff"; g.fillRect(56,104,3,3); g.fillRect(62,104,3,3); g.fillRect(68,104,3,3); }
+    sideDam(g,306,140,deep*30,false);
+    label(g, deep>0.5 ? "Acqua profonda: i cuccioli passano" : "Acqua bassa vicino al lupo: aspettano", 8, 8, deep>0.5 ? true : false);
+    label(g, "Diga o colpo di coda: aiutali ad arrivare", 8, 32);
+    return;
+  }
   if (kind==="dam" || kind==="mud" || kind==="level"){
     const p=(ms%6000)/6000, damX=232;
     let damH, wl, mud=false, step=0, lodgeBase=base;

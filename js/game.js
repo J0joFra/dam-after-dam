@@ -151,7 +151,7 @@ function findHint(){
       var toks=tokensFrom(nd.s,nd.w);
       for (var ti=0; ti<toks.length; ti++){
         var s2=cloneState(nd.s), c=applyToken(s2,nd.w,toks[ti]); if (c<0) continue;
-        var r=advance(s2,c); if (r.end==="caught" || r.end==="dawn" || r.end==="wet") continue;
+        var r=advance(s2,c); if (r.end==="caught" || r.end==="dawn" || r.end==="wet" || r.end==="kid") continue;
         var path=nd.path.concat([toks[ti]]);
         if (r.end==="win"){ found=path; break; }
         var key=stateKey(s2);
@@ -268,6 +268,7 @@ function lose(why){
   game.ended=why; vibrate(why==="caught"?[60,30,60]:40); Sound.play(why==="caught"?"howl":"dawn"); Sound.setDanger(false);
   var t = why==="caught"
     ? '<div class="bigicon">'+icon("wolf",44)+'</div><h2>Preso!</h2><p>Al sicuro solo in acqua profonda.</p>'
+    : why==="kid" ? '<div class="bigicon">'+icon("wolf",44)+'</div><h2>Un cucciolo è stato preso!</h2><p>Nell\'acqua bassa vicino al lupo i piccoli non sono al sicuro.</p>'
     : why==="wet" ? '<div class="bigicon">'+icon("water",44)+'</div><h2>Cucciolo bagnato!</h2><p>I cuccioli devono restare all\'asciutto.</p>'
     : '<div class="bigicon">'+icon("sun",44)+'</div><h2>È l\'alba</h2><p>Ore finite.</p>';
   openModal("end", t+'<div class="row"><button class="action" data-do="reset">'+icon("reset",18)+' Da capo</button></div>');
@@ -377,7 +378,7 @@ function load(n, opts){
   $("goal").textContent=game.L.goal; $("fact").textContent=game.L.fact;
   $("hoursOf").textContent="/ "+game.L.hours;
   $("par").textContent="★★★ ≥ "+(game.L.hours-star3());
-  $("btnTail").hidden=!game.st.wolves.length; $("btnWait").hidden=!game.st.wolves.length && !(game.st.inside && game.st.flood>0);
+  $("btnTail").hidden=!game.st.wolves.length; $("btnWait").hidden=!game.st.wolves.length && !(game.st.inside && game.st.flood>0) && !(game.st.kids && game.st.kids.length);
   document.body.dataset.season=game.L.season;
   game.hint=null; game.splash=0; prepareHint();
   showScreen("game"); resize(); updateUI(); if (opts.intro!==false) showIntro(); Sound.music(game.L.season);
@@ -651,6 +652,31 @@ function drawReeds(g,cx,cy,c,x,y,t){
     g.beginPath(); g.moveTo(cx,cy); g.lineTo(cx+Math.cos(a)*r+sw,cy+Math.sin(a)*r); g.stroke(); }
   g.fillStyle="#7a4a28"; for (var q=0;q<3;q++){ g.beginPath(); g.ellipse(cx+(q-1)*c*0.13,cy-c*0.06+(q%2)*c*0.1,c*0.05,c*0.09,0.4,0,7); g.fill(); }
 }
+function drawSchool(g,cx,cy,c,t){
+  g.fillStyle="rgba(0,0,0,0.25)"; g.beginPath(); g.ellipse(cx+c*0.05,cy+c*0.08,c*0.42,c*0.34,0,0,7); g.fill();
+  var rg=g.createRadialGradient(cx-c*0.1,cy-c*0.1,c*0.05,cx,cy,c*0.42); rg.addColorStop(0,"#9a6b3c"); rg.addColorStop(1,"#5e3f22");
+  g.fillStyle=rg; g.beginPath(); g.arc(cx,cy,c*0.38,0,7); g.fill();
+  g.strokeStyle="#3d2914"; g.lineWidth=1.5; for (var k=0;k<7;k++){ var a=k*0.9; g.beginPath(); g.moveTo(cx+Math.cos(a)*c*0.1,cy+Math.sin(a)*c*0.1); g.lineTo(cx+Math.cos(a)*c*0.36,cy+Math.sin(a)*c*0.36); g.stroke(); }
+  var wv=reduce?0:Math.sin(t/300)*c*0.03;
+  g.strokeStyle="#e9e2cc"; g.lineWidth=Math.max(1.5,c*0.04); g.beginPath(); g.moveTo(cx,cy); g.lineTo(cx,cy-c*0.62); g.stroke();
+  g.fillStyle="#f08a33"; g.beginPath(); g.moveTo(cx,cy-c*0.62); g.lineTo(cx+c*0.3,cy-c*0.52+wv); g.lineTo(cx,cy-c*0.42); g.closePath(); g.fill();
+}
+function drawKids(g,G,s,w,t){
+  var c=G.c, R=G.R, done=0, tot=s.kids.length, goal=s.kids[0].to;
+  s.kids.forEach(function(k,j){
+    if (k.done){ done++; return; }
+    var nx=kidNext(s,w,k), cx=CX(G,s,k.pos), cy=CY(G,s,k.pos)+(j%2?R*0.18:-R*0.18), wait=nx===k.pos;
+    if (!wait){ g.save(); g.setLineDash([4,3]); g.strokeStyle="rgba(255,230,150,0.9)"; g.lineWidth=2; g.beginPath(); g.arc(CX(G,s,nx),CY(G,s,nx),R*0.32,0,7); g.stroke(); g.restore(); }
+    var face=nx!==k.pos ? (dirBetween(s,k.pos,nx)||"e") : "e";
+    g.save(); g.translate(cx,cy); g.scale(0.62,0.62); g.translate(-cx,-cy);
+    drawBeaver(g,cx,cy,c,t+j*400,face,true,null,false,0); g.restore();
+    if (wait){ g.fillStyle="rgba(255,255,255,0.9)"; for (var q=0;q<3;q++){ var ph=reduce?1:(Math.sin(t/250-q)>0?1:0.4); g.globalAlpha=ph; g.beginPath(); g.arc(cx-R*0.2+q*R*0.2,cy-R*0.55,R*0.07,0,7); g.fill(); } g.globalAlpha=1; }
+  });
+  // bollino sulla meta: quanti sono arrivati
+  var bx=CX(G,s,goal)+R*0.6, by=CY(G,s,goal)-R*0.7, r=Math.max(10,R*0.36);
+  g.fillStyle=done===tot?"#2b8a4a":"#b8372a"; g.beginPath(); g.arc(bx,by,r,0,7); g.fill(); g.strokeStyle="#fff"; g.lineWidth=2; g.stroke();
+  g.fillStyle="#fff"; g.font="800 "+Math.round(r*0.8)+"px system-ui, sans-serif"; g.textAlign="center"; g.textBaseline="middle"; g.fillText(done+"/"+tot,bx,by+1);
+}
 function drawVeg(g,cx,cy,c){
   g.strokeStyle="#e08a3a"; g.lineWidth=Math.max(2,c*0.06); g.lineCap="round"; g.beginPath(); g.moveTo(cx,cy+c*0.25); g.lineTo(cx,cy-c*0.05); g.stroke();
   g.fillStyle="#5fbf4a"; for (var k=-1;k<=1;k++){ g.beginPath(); g.ellipse(cx+k*c*0.13,cy-c*0.12,c*0.08,c*0.2,k*0.5,0,7); g.fill(); }
@@ -784,6 +810,7 @@ function drawScene(view, s, w, d, t, dt, o){
     }
     if (ob==="tree") drawTree(g,ccx,ccy,c,ox2,oy2,P,season,t);
     if (ob==="plant" && !s.inside) drawReeds(g,ccx,ccy,c,ox2,oy2,t);
+    if (ob==="school") drawSchool(g,ccx,ccy,c,t);
     if (ob==="lodge"){
       var lg=s.lodges.filter(function(l){ return l.i===i; })[0], info=null;
       if (lg && lg.range){ var ls=lodgeStatus(s,w,lg); info={ ok:ls.ok }; }
@@ -832,6 +859,8 @@ function drawScene(view, s, w, d, t, dt, o){
       }
     }
   }
+  // cuccioli e ospiti: nuotano da soli; tratteggio sulla prossima casella, puntini se aspettano
+  if (s.kids && s.kids.length) drawKids(g,G,s,w,t);
   // casella davanti al castoro: lì va l'azione (tratteggio bianco + freccetta sul lato)
   var fi=facingIdx(s);
   if (fi>=0 && o.action!==undefined && !s.under){
@@ -1250,7 +1279,7 @@ document.addEventListener("keydown",function(e){
   else if (k==="f") act("drop");
   else if (k==="v") rotate();
   else if (k==="t") act("tail");
-  else if (k==="x"){ if (game.st.wolves.length || (game.st.inside && game.st.flood>0)) act("wait"); }
+  else if (k==="x"){ if (game.st.wolves.length || (game.st.inside && game.st.flood>0) || (game.st.kids && game.st.kids.length)) act("wait"); }
 
   else if (k==="r") load(game.lv,{ intro:false });
   else if (k==="n" && game.ended==="win" && game.lv<LEVELS.length-1) load(game.lv+1);
