@@ -7,8 +7,9 @@ l'acqua al livello giusto per la tana prima dell'alba, tenendo d'occhio il lupo.
 
 ## Livelli
 
-Quarantuno livelli in un'unica lista, all'aperto e dentro la tana mescolati: si scava già dal livello 4
-e si entra nella tana dal 5. La stagione cambia i colori della mappa e l'atmosfera (lucciole, foglie, neve).
+Cinquanta livelli in un'unica lista. I primi 10 insegnano un concetto alla volta (diga, fango, trasporto,
+scavo, tana, lupo, corrente, laghetti, ghiaccio, cuccioli); dopo, all'aperto e dentro la tana si mescolano
+e diventano via via più complessi. La stagione cambia i colori della mappa e l'atmosfera (lucciole, foglie, neve).
 
 | # | Dove | Nome | Novità |
 |---|------|------|--------|
@@ -17,42 +18,51 @@ e si entra nella tana dal 5. La stagione cambia i colori della mappa e l'atmosfe
 | 3 | Primavera | Il legno galleggia | Galleggiare |
 | 4 | Primavera | Il primo canale | Scavare |
 | 5 | Tana | La stanza bagnata | L'acqua scende |
-| 6 | Primavera | Due famiglie | Il livello giusto |
-| 7 | Estate | Il lupo | Il lupo |
-| 8 | Estate | A scuola! | I cuccioli |
-| 9 | Primavera | Gradini | Due dighe |
-| 10 | Primavera | Il fiume tortuoso | La corrente |
-| 11 | Tana | Piove nella tana | Il tappo |
-| 12 | Estate | Fango e zanne | Tutto insieme |
-| 13 | Inverno | Inverno | Il ghiaccio |
-| 14 | Estate | Laghetti | Le ninfee |
-| 15 | Autunno | Il canale | I canali |
-| 16 | Tana | Due pozzi | Vasi comunicanti |
+| 6 | Estate | Il lupo | Il lupo |
+| 7 | Primavera | La corrente | La corrente |
+| 8 | Estate | Laghetti | Le ninfee |
+| 9 | Inverno | Sotto il ghiaccio | Il ghiaccio |
+| 10 | Estate | A scuola! | I cuccioli |
+| 11 | Fuori e dentro | Entra nella tana | Dentro e fuori |
+| 12 | Primavera | Due famiglie | Il livello giusto |
+| 13 | Tana | Piove nella tana | Il tappo |
+| 14 | Primavera | Gradini | Due dighe |
+| 15 | Tana | Due pozzi | Vasi comunicanti |
+| 16 | Estate | Il lupo affamato | Il lupo libero |
 | 17 | Tana | La dispensa | Rami sott'acqua |
-| 18 | Estate | Sassi nel fiume | I massi |
-| 19 | Autunno | La pozza | Abbassare il lago |
-| 20 | Inverno | Lupi sul ghiaccio | Due lupi |
+| 18 | Estate | Fango e zanne | Tutto insieme |
+| 19 | Primavera | Il fiume tortuoso | La corrente |
+| 20 | Autunno | La pozza | Abbassare il lago |
 | 21 | Estate | Gli ospiti | Altri castori |
-| 22 | Estate | Il lupo affamato | Il lupo libero |
-| 23 | Estate | Due lupi | Due lupi |
+| 22 | Estate | L'ansa del lupo | Corrente e lupo |
+| 23 | Autunno | Tutti a casa | Diga e ospiti |
 | 24 | Tana | La piena | I cuccioli |
-| 25 | Autunno | La rete | Fermare il legno |
-| 26 | Autunno | Canale e lupo | Canali e lupo |
-| 27 | Inverno | La dispensa lontana | Lunghe nuotate |
-| 28 | Estate | Notte corta | Poche ore |
-| 29 | Estate | Il lago dell'esca | Attirare il lupo |
+| 25 | Estate | Sassi nel fiume | I massi |
+| 26 | Estate | La gita | Cuccioli e due lupi |
+| 27 | Estate | Il lago dell'esca | Attirare il lupo |
+| 28 | Inverno | Inverno | Il ghiaccio |
+| 29 | Autunno | Legno di recupero | Riciclare |
 | 30 | Tana | Rami e verdure | Due dispense |
-| 31 | Tana | Il nido | Tappa la galleria |
-| 32 | Autunno | Legno di recupero | Riciclare |
-| 33 | Estate | L'ansa del lupo | Corrente e lupo |
-| 34 | Inverno | Notte artica | Aspettare |
-| 35 | Autunno | Tre famiglie | Tre gradini |
-| 36 | Autunno | Il canale di fuga | Canale e lupo libero |
-| 37 | Primavera | Il disgelo | Gran finale |
-| 38 | Primavera | Il grande fiume | Gran finale |
-| 39 | Autunno | Due lupi, una valle | Due lupi liberi |
-| 40 | Primavera | La valle allagata | Gran finale |
-| 41 | Fuori e dentro | Dentro e fuori | Gran finale |
+| 31 | Autunno | Tre famiglie | Tre gradini |
+| 32 | Tana | Il nido | Tappa la galleria |
+| 33 | Estate | Notte corta | Poche ore |
+| 34 | Estate | Due lupi | Due lupi |
+| 35 | Autunno | Ospiti in pericolo | Ospiti e due lupi |
+| 36 | Tana | Lo scolo | Cuccioli e pozzo |
+| 37 | Inverno | Lupi sul ghiaccio | Due lupi |
+| 38 | Inverno | Notte artica | Aspettare |
+| 39 | Tana | Pioggia sulla dispensa | Tappo e dispensa |
+| 40 | Autunno | Il canale di fuga | Canale e lupo libero |
+| 41 | Autunno | Il canale | I canali |
+| 42 | Fuori e dentro | Prima la famiglia | Dentro e fuori |
+| 43 | Autunno | Due lupi, una valle | Due lupi liberi |
+| 44 | Inverno | La dispensa lontana | Lunghe nuotate |
+| 45 | Autunno | La rete | Fermare il legno |
+| 46 | Autunno | Canale e lupo | Canali e lupo |
+| 47 | Primavera | Il disgelo | Gran finale |
+| 48 | Primavera | La valle allagata | Gran finale |
+| 49 | Primavera | Il grande fiume | Gran finale |
+| 50 | Fuori e dentro | Dentro e fuori | Gran finale |
 
 ### Dentro la tana
 
