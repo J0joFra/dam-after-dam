@@ -93,6 +93,14 @@ fatica e si consegnano in tana come i tronchi (contano per le scorte), ma non se
   C (basso-destra); le frecce su/giù vanno in diagonale dal lato verso cui guardi.
   Spazio/Invio azione, F posa, V girati, T coda, X aspetta, R ricomincia, M musica, H suggerimento.
 
+## Tutorial e sblocco dei livelli
+
+- La prima volta che premi **Gioca** parte un breve tutorial a schede che spiega le azioni
+  (muoversi, il pulsante grande, girarsi, posare, coda, aspettare, acqua e dighe, aiuti e stelle).
+  Si rivede quando vuoi con il pulsante **?** della schermata iniziale.
+- Un livello si sblocca con **almeno 2 stelle nel livello precedente**, oppure con **almeno 5 stelle
+  in tutto negli ultimi 3 livelli**. I livelli bloccati hanno un lucchetto.
+
 ## Aiuti
 
 - **Fumetti passo passo:** compaiono solo quando premi la lampadina, insieme alle prossime mosse disegnate sulla mappa.

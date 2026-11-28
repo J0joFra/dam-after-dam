@@ -23,6 +23,14 @@ try {
 } catch (e) {}
 function saveProgress(){ try { localStorage.setItem(KEY, JSON.stringify(progress)); } catch (e) {} }
 function starsOf(i){ return progress.stars[LEVELS[i].id] || 0; }
+// Un livello si sblocca con almeno 2 stelle nel precedente, oppure almeno 5 stelle in tutto negli ultimi 3.
+function unlocked(i){
+  if (i<=0) return true;
+  if (starsOf(i-1)>=2) return true;
+  var sum=0; for (var k=Math.max(0,i-3);k<i;k++) sum+=starsOf(k);
+  return sum>=5;
+}
+var LOCK_MSG="Per sbloccarlo: 2 stelle nel livello prima, oppure 5 stelle negli ultimi 3.";
 
 // ---------- Tavolozze per stagione ----------
 var PAL = {
@@ -252,7 +260,8 @@ function win(){
       '<div class="stars" aria-label="'+s+' stelle su 3">'+"★".repeat(s)+'<span class="off">'+"★".repeat(3-s)+'</span></div>'+
       '<div class="stat">'+icon("moon",18)+used+' ore'+(s<3?' <span class="small">· ★★★ con '+star3()+'</span>':'')+'</div>'+
       '<div class="row"><button class="btn" data-do="reset" aria-label="Rigioca">'+icon("reset",18)+'</button><button class="btn" data-do="home" aria-label="Menu">'+icon("home",18)+'</button>'+
-      (next ? '<button class="action" data-do="next">Avanti '+icon("next",18)+'</button>' : '<button class="action" data-do="home">Fine! '+icon("home",18)+'</button>')+'</div>');
+      (next && unlocked(game.lv+1) ? '<button class="action" data-do="next">Avanti '+icon("next",18)+'</button>' : next ? '<button class="action" data-do="reset">'+icon("reset",18)+' Riprova</button>' : '<button class="action" data-do="home">Fine! '+icon("home",18)+'</button>')+'</div>'+
+      (next && !unlocked(game.lv+1) ? '<p class="small lockmsg">'+icon("lock",14)+' Il livello '+(game.lv+2)+' è bloccato. '+LOCK_MSG+'</p>' : ''));
   }, reduce ? 0 : 650);
 }
 function lose(why){
@@ -280,6 +289,41 @@ function actionFx(a){
   else if (a.kind==="pick") dust(x,y,"214,170,110",5);
 }
 
+// ---------- Tutorial iniziale: le azioni, una scheda alla volta ----------
+function hexArrows(){
+  var a='<svg viewBox="0 0 120 104" width="132" height="114" aria-hidden="true"><polygon points="60,22 82,35 82,61 60,74 38,61 38,35" fill="#7aa144" stroke="#fff" stroke-width="2"/>';
+  for (var k=0;k<6;k++){ var an=k*Math.PI/3, x=60+Math.cos(an)*44, y=48+Math.sin(an)*44, x0=60+Math.cos(an)*26, y0=48+Math.sin(an)*26;
+    a+='<line x1="'+x0.toFixed(1)+'" y1="'+y0.toFixed(1)+'" x2="'+x.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="#f08a33" stroke-width="4" stroke-linecap="round"/><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="5" fill="#f08a33"/>'; }
+  return a+'<circle cx="60" cy="48" r="9" fill="#8a5530"/></svg>';
+}
+function tutFb(name,ring,label){ return '<span class="tut-fb"><span class="tut-ring" style="--ring:'+ring+'">'+art(name,30)+'</span><b>'+label+'</b></span>'; }
+var TUTORIAL=[
+  { t:"Sei un castoro ingegnere", art:function(){ return '<div class="tut-big">'+icon("moon",56)+'</div>'; },
+    p:"Ogni livello è una notte. In alto a sinistra vedi le ore che restano: ogni mossa ne consuma. Finisci il lavoro prima dell'alba!" },
+  { t:"Muoversi", art:hexArrows,
+    p:"Le caselle sono esagoni: puoi andare in sei direzioni. Scorri il dito sulla mappa verso dove vuoi andare, oppure tocca una casella vicina. Un passo costa 1 ora; trascinare un tronco sulla terra ne costa 2, in acqua galleggia e costa 1." },
+  { t:"Il pulsante grande", art:function(){ return '<div class="tut-row">'+tutFb("gnaw","#46c46a","Rosicchia")+tutFb("pick","#46c46a","Prendi")+tutFb("build","#46c46a","Diga")+tutFb("mud","#46c46a","Fango")+tutFb("dig","#46c46a","Scava")+tutFb("deliver","#46c46a","In tana")+'</div>'; },
+    p:"Il pulsante verde in basso a destra agisce sulla casella davanti al castoro (quella col tratteggio bianco). Il disegno cambia secondo cosa puoi fare: rosicchiare un albero, prendere un tronco, costruire una diga, sigillarla col fango, scavare, portare cibo in tana." },
+  { t:"Girarsi e posare", art:function(){ return '<div class="tut-row">'+tutFb("rotate","#b48cff","Girati")+tutFb("drop","#d97b3a","Posa")+'</div>'; },
+    p:"La freccia viola gira il castoro di un lato, senza consumare ore: serve a scegliere dove costruire. Il tronco con la freccia posa quello che porti (gratis): in acqua che scorre, il tronco va con la corrente." },
+  { t:"Lupi e attese", art:function(){ return '<div class="tut-row">'+tutFb("tail","#3cc2d6","Coda")+tutFb("wait","#e8b43a","Aspetta")+'</div>'; },
+    p:"Quando ci sono i lupi compaiono altri due pulsanti. Battere la coda in acqua li fa scappare nella tana per qualche ora (costa 1 ora). La clessidra fa passare un'ora senza muoversi. In acqua profonda sei al sicuro." },
+  { t:"Acqua, dighe e tane", art:function(){ return '<div class="tut-big tut-drops"><svg viewBox="0 0 24 24" width="40" height="40"><path d="M12 3c3 4 6 7 6 10.5a6 6 0 0 1-12 0C6 10 9 7 12 3z" fill="#3a9ad6"/></svg><svg viewBox="0 0 24 24" width="40" height="40"><path d="M12 3c3 4 6 7 6 10.5a6 6 0 0 1-12 0C6 10 9 7 12 3z" fill="none" stroke="#3a9ad6" stroke-width="2" stroke-dasharray="3 2"/></svg></div>'; },
+    p:"Le gocce sopra una tana dicono quanta acqua le serve: l'ingresso sott'acqua, la camera all'asciutto. Una diga di tronchi alza l'acqua di 1, sigillata col fango di 2. In alcuni livelli entri anche nella tana, vista di lato: lì l'acqua cade e si livella." },
+  { t:"Aiuti e stelle", art:function(){ return '<div class="tut-row">'+'<span class="tut-fb"><span class="tut-ring" style="--ring:#f3c94a">'+icon("bulb",26)+'</span><b>Aiuto</b></span>'+'<span class="tut-fb"><span class="tut-ring" style="--ring:#cfd8de">'+icon("reset",26)+'</span><b>Da capo</b></span>'+'<span class="tut-fb"><span class="tut-ring" style="--ring:#cfd8de">'+icon("help",26)+'</span><b>Regole</b></span></div>'; },
+    p:"La lampadina mostra le prossime mosse e un consiglio. Non si torna indietro: se sbagli, ricomincia da capo. Fai 3 stelle usando al massimo 2 ore più del minimo. Per sbloccare un livello servono 2 stelle in quello prima, oppure 5 stelle negli ultimi 3." }
+];
+var tut={ k:0, done:null };
+function showTutorial(done){ tut.k=0; tut.done=done; renderTutorial(); }
+function renderTutorial(){
+  var T=TUTORIAL[tut.k], last=tut.k===TUTORIAL.length-1, dots="";
+  for (var i=0;i<TUTORIAL.length;i++) dots+='<i class="'+(i===tut.k?'on':'')+'"></i>';
+  openModal("tutorial", '<button class="dlg-x" data-do="tend" aria-label="Chiudi">×</button><div class="tut">'+
+    '<div class="tut-art">'+T.art()+'</div><div class="tut-body"><div class="eyebrow">Come si gioca · '+(tut.k+1)+'/'+TUTORIAL.length+'</div><h2>'+T.t+'</h2><p>'+T.p+'</p>'+
+    '<div class="tut-dots">'+dots+'</div><div class="row">'+(tut.k>0?'<button class="btn" data-do="tprev">'+icon("back",16)+' Indietro</button>':'')+
+    '<button class="action" data-do="'+(last?'tend':'tnext')+'">'+(last?(tut.done?'Gioca '+icon("play",16):'Ho capito'):'Avanti '+icon("next",16))+'</button></div></div></div>', "tutorial");
+}
+function endTutorial(){ progress.tutorial=true; saveProgress(); closeModal(); var d=tut.done; tut.done=null; if (d) d(); }
 // ---------- Finestre ----------
 function openModal(kind, html, cls){
   game.modal=kind; var d=$("dialog"); d.className="dialog"+(cls?" "+cls:"");
@@ -1142,15 +1186,18 @@ function homeResize(){
   hcv.width=Math.round(W*v.dpr); hcv.height=Math.round(H*v.dpr);
 }
 function renderGrid(){
-  var first=-1; for (var i=0;i<LEVELS.length;i++) if (!starsOf(i)){ first=i; break; }
+  var first=-1; for (var i=0;i<LEVELS.length;i++) if (!starsOf(i) && unlocked(i)){ first=i; break; }
+  if (first<0){ for (i=LEVELS.length-1;i>=0;i--) if (unlocked(i) && starsOf(i)<3){ first=i; break; } }
   var total=0; for (i=0;i<LEVELS.length;i++) total+=starsOf(i);
-  $("btnPlay").textContent = first<0 ? "Rigioca" : first>0 ? "Continua · livello "+(first+1) : "Gioca";
+  $("btnPlay").textContent = first<0 ? "Rigioca" : (first>0 || total>0) ? "Continua · livello "+(first+1) : "Gioca";
   $("starTotal").textContent = total+" / "+(LEVELS.length*3)+" ★";
   var html="", lastSeason=null;
   LEVELS.forEach(function(l,i){
     var G=GROUPS.filter(function(gr){ return i>=gr.from && i<=gr.to; })[0], grp=G?G.name:"";
     if (grp!==lastSeason){ if (lastSeason) html+='</div></div>'; html+='<div class="season" data-season="'+(G?G.season:"")+'">'+(grp?'<h3>'+grp+'</h3>':'')+'<div class="lv-grid">'; lastSeason=grp; }
     var s=starsOf(i);
+    var lk=!unlocked(i);
+    if (lk){ html+='<button class="lv-card locked" data-kind="'+(l.inside||l.lodgeIn?'tana':l.season)+'" data-locked="1" aria-label="Livello '+(i+1)+' bloccato" title="'+LOCK_MSG+'"><span class="n">'+(i+1)+'</span><span class="lock">'+icon("lock",22)+'</span><span class="tag">'+LOCK_MSG.replace("Per sbloccarlo: ","")+'</span></button>'; return; }
     html+='<button class="lv-card'+(i===first?' next':'')+'" data-kind="'+(l.inside||l.lodgeIn?'tana':l.season)+'" data-lv="'+i+'"><span class="n">'+(i+1)+'</span><span class="nm">'+l.name+'</span><span class="tag">'+l.tag+'</span><span class="st" aria-label="'+s+' stelle su 3">'+"★".repeat(s)+"☆".repeat(3-s)+'</span></button>';
   });
   html+='</div></div>';
@@ -1247,12 +1294,26 @@ $("btnHome").addEventListener("click",function(){ closeModal(); showScreen("home
 
 $("coachX").addEventListener("click",function(){ $("coach").classList.add("mini"); if (!isTouch){ game.coachOff=true; updateUI(); } });
 $("coachTag").addEventListener("click",function(){ if ($("coach").classList.contains("mini")) openCoach(isTouch ? 7000 : 0); else $("coach").classList.add("mini"); });
-$("btnPlay").addEventListener("click",function(){ goFullscreenLandscape(); var f=-1; for (var i=0;i<LEVELS.length;i++) if (!starsOf(i)){ f=i; break; } load(f<0?0:f); });
-$("lvGrid").addEventListener("click",function(e){ var b=e.target.closest("[data-lv]"); if (b){ goFullscreenLandscape(); load(+b.dataset.lv); } });
+$("btnPlay").addEventListener("click",function(){
+  goFullscreenLandscape(); var f=-1, i;
+  for (i=0;i<LEVELS.length;i++) if (!starsOf(i) && unlocked(i)){ f=i; break; }
+  if (f<0) for (i=LEVELS.length-1;i>=0;i--) if (unlocked(i)){ f=i; break; }
+  if (!progress.tutorial) showTutorial(function(){ load(Math.max(0,f)); }); else load(Math.max(0,f));
+});
+$("btnHow").addEventListener("click",function(){ showTutorial(null); });
+$("lvGrid").addEventListener("click",function(e){
+  var lk=e.target.closest("[data-locked]"); if (lk){ Sound.play("bump"); homeToast(LOCK_MSG); return; }
+  var b=e.target.closest("[data-lv]"); if (b){ goFullscreenLandscape(); load(+b.dataset.lv); }
+});
+function homeToast(t){ var el=$("homeToast"); el.textContent=t; el.classList.add("show"); clearTimeout(homeToast.tm); homeToast.tm=setTimeout(function(){ el.classList.remove("show"); },2600); }
 $("modal").addEventListener("click",function(e){
   if (e.target===$("modal") && game.modal==="intro"){ closeModal(); return; }
+  if (e.target===$("modal") && game.modal==="tutorial"){ endTutorial(); return; }
   var b=e.target.closest("[data-do]"); if (!b) return;
   var d=b.dataset.do;
+  if (d==="tnext"){ tut.k=Math.min(TUTORIAL.length-1,tut.k+1); renderTutorial(); return; }
+  if (d==="tprev"){ tut.k=Math.max(0,tut.k-1); renderTutorial(); return; }
+  if (d==="tend"){ endTutorial(); return; }
   if (d==="start"){ closeModal(); if (!game.started) Sound.play("start"); game.started=true; }
   else if (d==="next") load(game.lv+1);
   else if (d==="reset") load(game.lv,{ intro:false });
@@ -1290,7 +1351,7 @@ document.addEventListener("visibilitychange",function(){ lastT=0; });
 
 document.querySelectorAll("[data-ic]").forEach(function(el){ el.innerHTML=icon(el.dataset.ic, 20); });
 window.game=game;
-window.__api={ load:load, act:act }; window.__hint=planHint;
+window.__api={ load:load, act:act, unlocked:function(i){ return unlocked(i); }, stars:function(o){ if (o) progress.stars=o; return progress; } }; window.__hint=planHint;
 showScreen("home");
 requestAnimationFrame(loop);
 })();

@@ -346,3 +346,28 @@ kbd{font-family:ui-monospace,Menlo,monospace;font-size:11px;border:1px solid var
 .dialog{position:relative}
 .dlg-x{position:absolute;top:8px;right:8px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.08);color:inherit;font-size:24px;line-height:1;display:grid;place-items:center;z-index:2}
 .dlg-x:hover{background:rgba(0,0,0,.15)}
+
+/* livelli bloccati */
+.lv-card.locked{opacity:.5;cursor:not-allowed}
+.lv-card.locked:hover{transform:none;border-color:rgba(255,255,255,.18)}
+.lv-card.locked .lock{color:#cfd8de;line-height:0}
+.lv-card.locked .tag{font-size:10px;line-height:1.2;opacity:.85}
+.lockmsg{margin-top:8px;display:flex;gap:6px;align-items:center;justify-content:center;opacity:.85}
+.home-toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#1b2a22;color:#fff;border:1px solid #f08a33;border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px;transition:opacity .2s,transform .2s;z-index:30;max-width:92vw;text-align:center}
+.home-toast.show{opacity:1;transform:translate(-50%,0)}
+/* tutorial */
+.dialog.tutorial{max-width:min(720px,94vw)}
+.tut{display:flex;gap:18px;align-items:center}
+.tut-art{flex:0 0 auto;min-width:150px;display:grid;place-items:center;background:#1d2d24;border-radius:14px;padding:14px;align-self:stretch}
+.tut-body{flex:1;min-width:0}
+.tut-body h2{margin:2px 0 6px}
+.tut-body p{line-height:1.45}
+.tut-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:230px}
+.tut-fb{display:flex;flex-direction:column;align-items:center;gap:4px;color:#f3f7f1;font-size:11px}
+.tut-ring{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;border:3px solid var(--ring);background:radial-gradient(circle at 50% 35%, #4e524a, #181a16 70%);color:#fff}
+.tut-big{color:#f3e9b8;display:flex;gap:6px}
+.tut-dots{display:flex;gap:6px;margin:10px 0}
+.tut-dots i{width:8px;height:8px;border-radius:50%;background:rgba(0,0,0,.18)}
+.tut-dots i.on{background:#f08a33}
+@media (max-height:430px){ .tut-art{min-width:120px;padding:8px} .tut-body p{font-size:13px} .dialog.tutorial{padding-top:14px;padding-bottom:12px} }
+@media (max-width:560px){ .tut{flex-direction:column} .tut-art{align-self:auto} }
