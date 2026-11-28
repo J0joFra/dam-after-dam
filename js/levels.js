@@ -179,20 +179,6 @@ var LEVELS = [
     coach:[ { t:"Raccogli i giunchi, poi tuffati nello stagno, girati verso la tana e premi Azione per entrare.", at:function(s){ return [X(s,2,5),s.lodges[0].i]; }, done:function(s){ return false; } } ]
   },
   {
-    id:"due-famiglie", season:"spring", name:"Due famiglie", tag:"Il livello giusto", hours:24, par:18, face:"down",
-    intro:{ kind:"level", title:"Novità: il livello giusto", text:"Troppa acqua allaga la camera dove dormono i castori. Senza trasportare niente puoi togliere il fango da una diga, o smontarla per riprenderti il tronco." },
-    goal:"La tana a monte vuole acqua a livello 2 o 3. Quella a valle vuole esattamente livello 1. La vecchia diga sigillata tiene l'acqua troppo alta.",
-    fact:"La tana ha una camera asciutta sopra il pelo dell'acqua. I castori regolano il livello di continuo: alzano la diga quando l'acqua cala e aprono varchi quando sale troppo.",
-    h:["4444444444444","4333333333334","4331333330334","1111110000000","4333333333334","4333333333334","4333333333334","4444444444444"],
-    o:[".............",".......B.....","...L.....L...","S..........E.",".............","....T........",".............","............."],
-    ranges:[[2,3],[1,1]],
-    solution:"e e e sw se E w w w sw w w w SE SE NE",
-    coach:[
-      { t:"La camera della tana a valle è allagata. Senza trasportare niente, girati verso la vecchia diga e togli il fango.", at:function(s){ return X(s,11,3); }, done:function(s){ return s.dam[X(s,11,3)]<2; } },
-      { t:"Ora l'acqua della tana a monte è troppo bassa. Costruisci una diga tra le due tane.", at:function(s){ return s.obj[X(s,4,5)]==="tree"?X(s,4,5):findItem(s); }, done:function(){ return false; } }
-    ]
-  },
-  {
     id:"tappo", season:"lodge", name:"Piove nella tana", tag:"Il tappo", hours:9, par:4, face:"w", inside:true, inflow:1, flood:12,
     intro:{ kind:"plug", title:"Novità: la piena dall'ingresso", text:"Fuori piove: ogni ora entra acqua dall'ingresso in cima e cade nelle stanze. Il numero sull'ingresso dice quanta ne deve ancora arrivare. Un ramo messo nella galleria fa da tappo. Tappa prima l'ingresso, poi manda nel pozzo l'acqua già entrata: se apri il pozzo prima, la pioggia lo riempie." },
     goal:"Asciuga il letto. Tappa la galleria d'ingresso con il ramo, poi scava verso il pozzo.",
@@ -204,6 +190,16 @@ var LEVELS = [
       { t:"Prendi il ramo e tappa la galleria sopra di te, prima che entri altra pioggia.", at:function(s){ return [findItem(s),X(s,5,1)]; }, done:function(s){ return s.dam.some(function(d){ return d>0; }); } },
       { t:"Ora scava il pavimento: l'acqua già entrata scende nel pozzo.", at:function(s){ return [X(s,5,3),X(s,6,3)]; }, done:function(s){ return false; } }
     ]
+  },
+  {
+    id:"due-pozzi", season:"lodge", name:"Due pozzi", tag:"Vasi comunicanti", hours:10, par:6, face:"w", inside:true,
+    intro:{ kind:"vessels", title:"Sfida: due pozzi", text:"Il letto è allagato e sotto ci sono due pozzi. Il pavimento è di roccia: si scava solo nei due punti di terra. Ogni pozzo da solo è troppo piccolo per tutta l'acqua: contale." },
+    goal:"Asciuga il letto: l'acqua deve scendere nei pozzi sotto il pavimento.",
+    fact:"Le tane hanno spesso più ingressi e gallerie: se l'acqua sale, i castori scavano o tappano per tenere asciutta la stanza.",
+    o:["%%%%%S%%%%%","%%%%%.%%%%%","%ZZZ...B%%%","##%###%####","%%..%%..%%%","%%..%%..%%%","%%%%%%%%%%%"],
+    water:["","","~~~~~~~~","","","",""], solverDig:[[2,3],[6,3]],
+    solution:"w SE w w w SW",
+    coach:[ { t:"Ogni pozzo tiene 4 caselle d'acqua, ma nel letto ce ne sono 7: apri tutti e due i pozzi.", at:function(s){ return [X(s,2,3),X(s,6,3)]; }, done:function(s){ return false; } } ]
   },
   {
     id:"gradini", season:"spring", name:"Gradini", tag:"Due dighe", hours:19, par:14, face:"up",
@@ -220,14 +216,18 @@ var LEVELS = [
     ]
   },
   {
-    id:"due-pozzi", season:"lodge", name:"Due pozzi", tag:"Vasi comunicanti", hours:10, par:6, face:"w", inside:true,
-    intro:{ kind:"vessels", title:"Sfida: due pozzi", text:"Il letto è allagato e sotto ci sono due pozzi. Il pavimento è di roccia: si scava solo nei due punti di terra. Ogni pozzo da solo è troppo piccolo per tutta l'acqua: contale." },
-    goal:"Asciuga il letto: l'acqua deve scendere nei pozzi sotto il pavimento.",
-    fact:"Le tane hanno spesso più ingressi e gallerie: se l'acqua sale, i castori scavano o tappano per tenere asciutta la stanza.",
-    o:["%%%%%S%%%%%","%%%%%.%%%%%","%ZZZ...B%%%","##%###%####","%%..%%..%%%","%%..%%..%%%","%%%%%%%%%%%"],
-    water:["","","~~~~~~~~","","","",""], solverDig:[[2,3],[6,3]],
-    solution:"w SE w w w SW",
-    coach:[ { t:"Ogni pozzo tiene 4 caselle d'acqua, ma nel letto ce ne sono 7: apri tutti e due i pozzi.", at:function(s){ return [X(s,2,3),X(s,6,3)]; }, done:function(s){ return false; } } ]
+    id:"due-famiglie", season:"spring", name:"Due famiglie", tag:"Il livello giusto", hours:24, par:18, face:"down",
+    intro:{ kind:"level", title:"Novità: il livello giusto", text:"Troppa acqua allaga la camera dove dormono i castori. Senza trasportare niente puoi togliere il fango da una diga, o smontarla per riprenderti il tronco." },
+    goal:"La tana a monte vuole acqua a livello 2 o 3. Quella a valle vuole esattamente livello 1. La vecchia diga sigillata tiene l'acqua troppo alta.",
+    fact:"La tana ha una camera asciutta sopra il pelo dell'acqua. I castori regolano il livello di continuo: alzano la diga quando l'acqua cala e aprono varchi quando sale troppo.",
+    h:["4444444444444","4333333333334","4331333330334","1111110000000","4333333333334","4333333333334","4333333333334","4444444444444"],
+    o:[".............",".......B.....","...L.....L...","S..........E.",".............","....T........",".............","............."],
+    ranges:[[2,3],[1,1]],
+    solution:"e e e sw se E w w w sw w w w SE SE NE",
+    coach:[
+      { t:"La camera della tana a valle è allagata. Senza trasportare niente, girati verso la vecchia diga e togli il fango.", at:function(s){ return X(s,11,3); }, done:function(s){ return s.dam[X(s,11,3)]<2; } },
+      { t:"Ora l'acqua della tana a monte è troppo bassa. Costruisci una diga tra le due tane.", at:function(s){ return s.obj[X(s,4,5)]==="tree"?X(s,4,5):findItem(s); }, done:function(){ return false; } }
+    ]
   },
   {
     id:"affamato", season:"summer", name:"Il lupo affamato", tag:"Il lupo libero", hours:18, par:13, face:"up",
@@ -259,14 +259,48 @@ var LEVELS = [
     ]
   },
   {
+    id:"pozza", season:"autumn", name:"La pozza", tag:"Abbassare il lago", hours:18, par:13, face:"down", dig:true,
+    intro:{ kind:"lower", title:"Sfida: abbassare il lago", text:"Un lago sale fino al punto più basso del suo bordo, da cui l'acqua esce (la freccia bianca). Se scavi quel punto, tutto il lago scende con lui. Ma attenzione a non scavare troppo." },
+    goal:"La tana è in una conca asciutta e vuole acqua esattamente a livello 1. Il lago accanto è a livello 2. Collega la conca al lago e abbassalo di uno.",
+    fact:"Le zone umide create dai castori trattengono l'acqua come spugne: durante le siccità restano verdi e aiutano a fermare gli incendi.",
+    h:["444444444444","433333333334","400002333334","000002200034","400002333334","432333333334","440444444444"],
+    o:["............","...B........","............","S.......L...","............","............","............"],
+    ranges:[[1,1]],
+    solution:"sw se sw w SE e e ne E E e E E",
+    coach:[
+      { t:"Hai scavato troppo: lo sfioro è sceso a 0 e il lago si svuota. Premi Ricomincia (⟲) e riprova scavando una volta sola.", at:function(s){ return X(s,2,5); }, done:function(s){ return s.h[X(s,2,5)]>0; } },
+      { t:"La freccia bianca indica da dove esce l'acqua del lago: è il punto più basso del bordo, a quota 2. Nuota fin lì, sopra quella casella.", at:function(s){ return [X(s,2,4),X(s,2,5)]; }, done:function(s){ return (s.bx===2&&s.by===4)||s.h[X(s,2,5)]<2; } },
+      { t:"Girati verso il basso e scava UNA volta sola: lo sfioro passa da 2 a 1 e tutto il lago scende a livello 1.", at:function(s){ return X(s,2,5); }, done:function(s){ return s.h[X(s,2,5)]<2; } },
+      { t:"Ora il lago è a livello 1. Vai sulla casella a destra del lago e scava due volte la terra davanti a te (quota 2 → 0).", at:function(s){ return [X(s,4,3),X(s,5,3)]; }, done:function(s){ return s.h[X(s,5,3)]===0; } },
+      { t:"Entra nel canale e scava due volte anche la casella successiva: l'acqua arriverà nella conca della tana.", at:function(s){ return X(s,6,3); }, done:function(){ return false; } }
+    ]
+  },
+  {
+    id:"ansa", season:"summer", name:"L'ansa del lupo", tag:"Corrente e lupo", hours:14, par:10, face:"up", stock:2,
+    intro:{ kind:null, title:"Sfida: l'ansa", text:"Il fiume gira intorno a una penisola dove vive il lupo, e finisce in un laghetto. Lascia lavorare la corrente e muoviti dove costa meno." },
+    goal:"Porta in tana 2 tronchi o verdure nel laghetto. Gli alberi sono sulla penisola del lupo. Le verdure (giunchi) si raccolgono in 1 ora e non pesano.",
+    fact:"Nelle anse dei fiumi la corrente rallenta: è lì che i castori costruiscono più volentieri, perché la diga regge meglio.",
+    h:["5555555555555","5333333333335","2222222222335","5333333331335","5333333331335","5330000000335","1110000000335","5333333333335","5555555555555"],
+    o:[".............",".............","S............","......T......","..T..........","...PPPPPPP...","...PLPPPPP...",".......B...V.","............."],
+    ranges:[null],
+    wolves:[{ den:[8,4], at:[6,4] }],
+    solution:"ne e e e SE w w nw w w w w w SE nw W W se e se W",
+    coach:[
+      { t:"Il lupo vive sulla penisola. Batti la coda dal fiume, poi rosicchia l'albero vicino all'acqua.", at:function(s){ return X(s,6,3); }, done:function(s){ return s.obj[X(s,6,3)]!=="tree"; } },
+      { t:"Posa il tronco nel fiume: la corrente lo porta fino al laghetto.", at:function(s){ return X(s,9,4); }, done:function(s){ return s.stock>0; } },
+      { t:"Nel laghetto muoversi costa 0 ore: raccogli i tronchi e consegnali alla tana.", at:function(s){ return s.lodges[0].i; }, done:function(s){ return s.stock>=2; } }
+    ]
+  },
+  {
     id:"fango-zanne", season:"summer", name:"Fango e zanne", tag:"Tutto insieme", hours:28, par:21, face:"right",
     intro:{ kind:null, title:"Tutto insieme", text:"Nessuna regola nuova: diga, fango e lupo nello stesso livello. Se ti serve far passare il tempo senza muoverti, usa Aspetta." },
-    goal:"La tana vuole acqua a livello 2 o 3. Costruisci la diga, poi prendi il fango sulla riva del lupo. Scegli bene da dove battere la coda.",
+    goal:"La tana vuole acqua a livello 2 o 3. Costruisci la diga, poi prendi il fango sulla riva del lupo. Scegli bene da dove battere la coda. Fai entrare nella tana anche i due castori ospiti che arrivano nuotando.",
     fact:"Un castoro può restare sott'acqua fino a 15 minuti. Orecchie e narici si chiudono con delle valvole e una membrana trasparente gli protegge gli occhi.",
     h:["444444444444","433333333334","433313333334","000000000000","433333333334","433333333334","433333333334","444444444444"],
     o:["............","..B.....T...","....L.......","S...........","............","............","....M.......","............"],
     ranges:[[2,3]],
     wolves:[{ den:[1,6], at:[9,5] }],
+    kids:[{ at:[0,3], to:[4,2] },{ at:[1,3], to:[4,2] }],
     solution:"e e se se c e ne e NE NE sw w c w W sw sw SW ne NW",
     coach:[
       { t:"Prima la diga: rosicchia l'albero in alto e costruisci nel fiume, più a valle della tana.", at:function(s){ return X(s,8,1); }, done:function(s){ return damCount(s)>0; } },
@@ -290,23 +324,6 @@ var LEVELS = [
     ]
   },
   {
-    id:"pozza", season:"autumn", name:"La pozza", tag:"Abbassare il lago", hours:18, par:13, face:"down", dig:true,
-    intro:{ kind:"lower", title:"Sfida: abbassare il lago", text:"Un lago sale fino al punto più basso del suo bordo, da cui l'acqua esce (la freccia bianca). Se scavi quel punto, tutto il lago scende con lui. Ma attenzione a non scavare troppo." },
-    goal:"La tana è in una conca asciutta e vuole acqua esattamente a livello 1. Il lago accanto è a livello 2. Collega la conca al lago e abbassalo di uno.",
-    fact:"Le zone umide create dai castori trattengono l'acqua come spugne: durante le siccità restano verdi e aiutano a fermare gli incendi.",
-    h:["444444444444","433333333334","400002333334","000002200034","400002333334","432333333334","440444444444"],
-    o:["............","...B........","............","S.......L...","............","............","............"],
-    ranges:[[1,1]],
-    solution:"sw se sw w SE e e ne E E e E E",
-    coach:[
-      { t:"Hai scavato troppo: lo sfioro è sceso a 0 e il lago si svuota. Premi Ricomincia (⟲) e riprova scavando una volta sola.", at:function(s){ return X(s,2,5); }, done:function(s){ return s.h[X(s,2,5)]>0; } },
-      { t:"La freccia bianca indica da dove esce l'acqua del lago: è il punto più basso del bordo, a quota 2. Nuota fin lì, sopra quella casella.", at:function(s){ return [X(s,2,4),X(s,2,5)]; }, done:function(s){ return (s.bx===2&&s.by===4)||s.h[X(s,2,5)]<2; } },
-      { t:"Girati verso il basso e scava UNA volta sola: lo sfioro passa da 2 a 1 e tutto il lago scende a livello 1.", at:function(s){ return X(s,2,5); }, done:function(s){ return s.h[X(s,2,5)]<2; } },
-      { t:"Ora il lago è a livello 1. Vai sulla casella a destra del lago e scava due volte la terra davanti a te (quota 2 → 0).", at:function(s){ return [X(s,4,3),X(s,5,3)]; }, done:function(s){ return s.h[X(s,5,3)]===0; } },
-      { t:"Entra nel canale e scava due volte anche la casella successiva: l'acqua arriverà nella conca della tana.", at:function(s){ return X(s,6,3); }, done:function(){ return false; } }
-    ]
-  },
-  {
     id:"ospiti", season:"summer", name:"Gli ospiti", tag:"Altri castori", hours:27, par:17, face:"e", dig:true, solverDig:[[7,3],[8,3],[9,3]],
     intro:{ kind:"school", title:"Novità: castori ospiti", text:"Due castori arrivano dal fiume e vogliono entrare nella tua tana, ma lo stagno della tana è chiuso dalla riva. Scava un passaggio dal fiume allo stagno: gli ospiti nuotano da soli fino alla tana. Attento al lupo: nell'acqua bassa non gli passano vicino." },
     goal:"Fai entrare i due ospiti nella tana: scava un canale dal fiume allo stagno e tieni lontano il lupo.",
@@ -319,35 +336,6 @@ var LEVELS = [
     coach:[
       { t:"Scava la riva tra il fiume e lo stagno, due volte: la terra deve scendere sotto l'acqua.", at:function(s){ return X(s,8,3); }, done:function(s){ return s.h[X(s,8,3)]<=1; } }
     ]
-  },
-  {
-    id:"ansa", season:"summer", name:"L'ansa del lupo", tag:"Corrente e lupo", hours:14, par:10, face:"up", stock:2,
-    intro:{ kind:null, title:"Sfida: l'ansa", text:"Il fiume gira intorno a una penisola dove vive il lupo, e finisce in un laghetto. Lascia lavorare la corrente e muoviti dove costa meno." },
-    goal:"Porta in tana 2 tronchi o verdure nel laghetto. Gli alberi sono sulla penisola del lupo. Le verdure (giunchi) si raccolgono in 1 ora e non pesano.",
-    fact:"Nelle anse dei fiumi la corrente rallenta: è lì che i castori costruiscono più volentieri, perché la diga regge meglio.",
-    h:["5555555555555","5333333333335","2222222222335","5333333331335","5333333331335","5330000000335","1110000000335","5333333333335","5555555555555"],
-    o:[".............",".............","S............","......T......","..T..........","...PPPPPPP...","...PLPPPPP...",".......B...V.","............."],
-    ranges:[null],
-    wolves:[{ den:[8,4], at:[6,4] }],
-    solution:"ne e e e SE w w nw w w w w w SE nw W W se e se W",
-    coach:[
-      { t:"Il lupo vive sulla penisola. Batti la coda dal fiume, poi rosicchia l'albero vicino all'acqua.", at:function(s){ return X(s,6,3); }, done:function(s){ return s.obj[X(s,6,3)]!=="tree"; } },
-      { t:"Posa il tronco nel fiume: la corrente lo porta fino al laghetto.", at:function(s){ return X(s,9,4); }, done:function(s){ return s.stock>0; } },
-      { t:"Nel laghetto muoversi costa 0 ore: raccogli i tronchi e consegnali alla tana.", at:function(s){ return s.lodges[0].i; }, done:function(s){ return s.stock>=2; } }
-    ]
-  },
-  {
-    id:"tutti-a-casa", season:"autumn", name:"Tutti a casa", tag:"Diga e ospiti", hours:15, par:9, face:"w",
-    intro:{ kind:"school", title:"Sfida: tutti a casa", text:"La tana ha bisogno di acqua più alta e due castori devono raggiungerla risalendo il fiume. Con il fiume basso il lupo li blocca. Una diga sola risolve i due problemi insieme, se riesci a costruirla." },
-    goal:"Acqua giusta per la tana (due gocce) e i due ospiti dentro.",
-    fact:"Un'unica diga può creare uno stagno grande come un campo da calcio, dove vivono anche pesci, anatre e rane.",
-    h:["4444444444444","4333333333334","4333333333334","2222222222222","4333333333334","4333333333334","4444444444444"],
-    o:[".............","..T........T.","...........B.","S........L...",".............","...........T.","............."],
-    ranges:[[3,3]],
-    wolves:[{ den:[5,6], at:[6,4] }],
-    kids:[{ at:[1,3], to:[9,3] },{ at:[2,3], to:[9,3] }],
-    solution:"se c c ne NW NW z SE",
-    coach:[ { t:"Costruisci una diga a valle della tana: il fiume diventa profondo e gli ospiti passano anche vicino al lupo.", at:function(s){ return X(s,11,3); }, done:function(s){ return damCount(s)>0; } } ]
   },
   {
     id:"piena", season:"lodge", name:"La piena", tag:"I cuccioli", hours:20, par:12, face:"e", inside:true, inflow:1, flood:10, solverDig:[],
@@ -378,26 +366,29 @@ var LEVELS = [
     ]
   },
   {
-    id:"gita", season:"summer", name:"La gita", tag:"Cuccioli e due lupi", hours:15, par:9, face:"e",
-    intro:{ kind:"school", title:"Sfida: la gita", text:"Tre cuccioli devono raggiungere la scuola in fondo al fiume. Su ogni riva c'è un lupo. Il colpo di coda li fa scappare per poco: serve anche una diga per rendere il fiume profondo." },
-    goal:"Porta i tre cuccioli alla scuola senza che i lupi li prendano.",
-    fact:"I giovani castori imparano nuotando dietro ai genitori: a due mesi sanno già trasportare piccoli rami.",
-    h:["4444444444444","4333333333334","4113333333334","2112222222222","4113333333334","4333333333334","4444444444444"],
-    o:[".............","..T........T.","..L......Y.B.","S............",".............","............T","............."],
-    wolves:[{ den:[1,0], at:[4,1] },{ den:[1,6], at:[6,5] }],
-    kids:[{ at:[1,2], to:[9,2] },{ at:[1,4], to:[9,2] },{ at:[2,4], to:[9,2] }],
-    solution:"se c se SE SE q ne SW q z",
-    coach:[ { t:"Una diga a valle della scuola rende il fiume profondo: lì i cuccioli sono al sicuro.", at:function(s){ return X(s,10,3); }, done:function(s){ return damCount(s)>0; } } ]
+    id:"dentro-fuori", season:"spring", name:"Dentro e fuori", tag:"Gran finale", hours:43, par:33, face:"e", ranges:[],
+    intro:{ kind:"both", title:"Gran finale: dentro e fuori", text:"Fuori vedi il fiume dall'alto; quando entri nella tana (girati verso di lei dall'acqua e premi Azione) la vista passa di lato. Il livello dello stagno fuori decide l'acqua dentro: l'ingresso deve stare sott'acqua, ma se alzi troppo lo stagno si allaga il letto. Porta dentro un ramo per la dispensa sott'acqua e delle verdure per quella asciutta." },
+    goal:"Diga sul fiume (non troppo alta), poi porta nella tana un ramo (nel cerchio, sott'acqua) e le verdure (nel quadrato verde, all'asciutto).",
+    fact:"La tana dei castori è un cumulo di rami e fango in mezzo allo stagno: la stanza è sopra l'acqua, gli ingressi sotto. Per questo i castori costruiscono dighe: tengono l'acqua abbastanza alta da coprire gli ingressi.",
+    h:["4444444444444","4333333333334","4333333333334","2222222222222","4333333333334","4333333333334","4444444444444"],
+    o:[".............","..T..........","......B......","S....L.......","...V.....T...",".............","............."],
+    solverDig:[], lodgeIn:{ store:1, veg:1, o:["#########","#%%%%%%%#","#GZZ.%%%#","#%%%UK%%#"] },
+    solution:"e e se sw E E NE w w w w W ne E nw w w w q e e e se SE nw w NW NW se e E e q",
+    coach:[
+      { t:"L'ingresso della tana è all'asciutto: costruisci una diga semplice sul fiume, a valle della tana. Non sigillarla: con +2 si allaga il letto.", at:function(s){ return [X(s,5,3),X(s,8,3)]; }, done:function(s){ return damCount(s)>0; } },
+      { t:"Ora porta nella tana un ramo e le verdure: dall'acqua girati verso la tana e premi Azione per entrare.", at:function(s){ return s.lodges[0].i; }, done:function(s){ return false; } }
+    ]
   },
   {
     id:"esca", season:"summer", name:"Il lago dell'esca", tag:"Attirare il lupo", hours:28, par:20, face:"up", stock:2,
     intro:{ kind:null, title:"Sfida: l'esca", text:"Il lupo va sempre sulla riva più vicina a te. Fatti vedere da una parte del lago, poi attraversalo a nuoto: a lui toccherà fare tutto il giro." },
-    goal:"Porta in tana 2 tronchi o verdure in mezzo al lago. Gli alberi sono sulla riva nord; il lupo può arrivarci solo girando dal lato est. Le verdure (giunchi) si raccolgono in 1 ora e non pesano.",
+    goal:"Porta in tana 2 tronchi o verdure in mezzo al lago. Gli alberi sono sulla riva nord; il lupo può arrivarci solo girando dal lato est. Le verdure (giunchi) si raccolgono in 1 ora e non pesano. Fai entrare nella tana anche i due castori ospiti che arrivano nuotando.",
     fact:"I castori nuotano a circa 8 km/h e sott'acqua si orientano benissimo: per un predatore sulla riva è difficile prevedere dove riemergeranno.",
     h:["44444444444","43333333334","43333333334","00000000334","40000000334","10000000334","43333333334","44444444444"],
     o:["...........",".T....T....","...........","S..........","....L......","...........","..B......V.","..........."],
     ranges:[null],
     wolves:[{ den:[9,6], at:[5,6] }],
+    kids:[{ at:[0,3], to:[4,4] },{ at:[1,3], to:[4,4] }],
     solution:"nw nw ne ne NW NW se e c SE e e ne NE NE sw w SW",
     coach:[
       { t:"Il lago taglia la valle: il lupo può passare da sud a nord solo dal lato est. Entra nel lago e batti la coda: lo manderai nella sua tana, nell'angolo sud-est.", at:function(s){ return X(s,s.bx,s.by); }, done:function(s){ return s.flags.slapped; } },
@@ -423,20 +414,6 @@ var LEVELS = [
     ]
   },
   {
-    id:"recupero", season:"autumn", name:"Legno di recupero", tag:"Riciclare", hours:26, par:20, face:"up",
-    intro:{ kind:null, title:"Sfida: niente alberi", text:"Qui non ci sono alberi. Il legno si prende dalle vecchie dighe: smontandole ti riprendi il tronco." },
-    goal:"Tre tane su due gradini: vogliono acqua a livello 3, 2 e 1. Le due dighe sigillate servono: il legno per la terza va recuperato altrove.",
-    fact:"I castori mangiano la corteccia dei rami. Il legno scortecciato che resta non si butta: finisce nella diga o nelle pareti della tana.",
-    h:["4444444444444","4333333333334","4313333303304","1111100000000","4333333333334","4333333333334","4444444444444"],
-    o:[".............",".............","..L.....L..L.","SD..E....E...","..........B..",".............","............."],
-    ranges:[[3,3],[2,2],[1,1]],
-    solution:"w w w w w w w w ne W e e e e e e e e E",
-    coach:[
-      { t:"Le due dighe sigillate tengono le prime due tane al livello giusto: non toccarle. Il legno buono è nella vecchia diga sommersa in alto a sinistra: smontala.", at:function(s){ return X(s,1,3); }, done:function(s){ return s.carry==="log"||s.dam[X(s,1,3)]===0; } },
-      { t:"Porta il tronco fino alla tana a destra e costruisci la diga subito a valle di lei.", at:function(s){ return [X(s,10,3),X(s,11,3)]; }, done:function(s){ return false; } }
-    ]
-  },
-  {
     id:"verdure", season:"lodge", name:"Rami e verdure", tag:"Due dispense", hours:33, par:25, face:"e", inside:true, store:1, veg:2, solverDig:[[1,5],[2,5],[3,5],[4,5],[5,5]],
     intro:{ kind:"veg", title:"Novità: le verdure", text:"D'estate i castori mangiano anche piante tenere: radici di ninfea, giunchi, erba. Queste vanno tenute all'asciutto, nella dispensa in alto (i quadrati verdi). I rami invece vanno sott'acqua, nella dispensa in basso. Le verdure non galleggiano: posate in acqua vanno a fondo." },
     goal:"Due verdure nella dispensa asciutta in alto, un ramo nella dispensa allagata in basso, letto asciutto.",
@@ -450,13 +427,29 @@ var LEVELS = [
     ]
   },
   {
+    id:"recupero", season:"autumn", name:"Legno di recupero", tag:"Riciclare", hours:26, par:20, face:"up",
+    intro:{ kind:null, title:"Sfida: niente alberi", text:"Qui non ci sono alberi. Il legno si prende dalle vecchie dighe: smontandole ti riprendi il tronco." },
+    goal:"Tre tane su due gradini: vogliono acqua a livello 3, 2 e 1. Le due dighe sigillate servono: il legno per la terza va recuperato altrove. Fai entrare nella tana anche i due castori ospiti che arrivano nuotando.",
+    fact:"I castori mangiano la corteccia dei rami. Il legno scortecciato che resta non si butta: finisce nella diga o nelle pareti della tana.",
+    h:["4444444444444","4333333333334","4313333303304","1111100000000","4333333333334","4333333333334","4444444444444"],
+    o:[".............",".............","..L.....L..L.","SD..E....E...","..........B..",".............","............."],
+    ranges:[[3,3],[2,2],[1,1]],
+    kids:[{ at:[12,3], to:[2,2] },{ at:[11,3], to:[2,2] }],
+    solution:"w w w w w w w w ne W e e e e e e e e E",
+    coach:[
+      { t:"Le due dighe sigillate tengono le prime due tane al livello giusto: non toccarle. Il legno buono è nella vecchia diga sommersa in alto a sinistra: smontala.", at:function(s){ return X(s,1,3); }, done:function(s){ return s.carry==="log"||s.dam[X(s,1,3)]===0; } },
+      { t:"Porta il tronco fino alla tana a destra e costruisci la diga subito a valle di lei.", at:function(s){ return [X(s,10,3),X(s,11,3)]; }, done:function(s){ return false; } }
+    ]
+  },
+  {
     id:"tre-famiglie", season:"autumn", name:"Tre famiglie", tag:"Tre gradini", hours:30, par:23, face:"up",
     intro:{ kind:null, title:"Sfida: tre famiglie", text:"Tre tane su tre gradini. Ricorda: l'acqua di un gradino non può stare più in basso di quella del gradino sotto." },
-    goal:"Le due tane in alto vogliono acqua a livello 3, quella in basso a livello 1. Servono tre dighe, e una va sigillata.",
+    goal:"Le due tane in alto vogliono acqua a livello 3, quella in basso a livello 1. Servono tre dighe, e una va sigillata. Fai entrare nella tana anche i due castori ospiti che arrivano nuotando.",
     fact:"Una colonia di castori è una famiglia: due genitori e i piccoli degli ultimi due anni. A due anni i giovani se ne vanno a fondare una nuova colonia, spesso lungo lo stesso fiume.",
     h:["5555555555555","5444444444445","5244414444045","2222111100000","5444444444445","5444444444445","5555555555555"],
     o:[".............",".........M...",".L...L....L..","S............","........B....","..T...T....T.","............."],
     ranges:[[3,3],[3,3],[1,1]],
+    kids:[{ at:[12,3], to:[1,2] },{ at:[11,3], to:[1,2] }],
     solution:"w w SE SE ne E nw e e ne E sw se W e e e sw SE SE NE",
     coach:[
       { t:"Tre tane su tre gradini. Comincia dalla tana in alto: una diga sul gradino alto, più a valle di lei.", at:function(s){ return X(s,3,3); }, done:function(s){ return damCount(s)>0; } },
@@ -477,12 +470,13 @@ var LEVELS = [
   {
     id:"notte-corta", season:"summer", name:"Notte corta", tag:"Poche ore", hours:34, par:30, face:"right",
     intro:{ kind:null, title:"Sfida: la notte corta", text:"D'estate la notte dura poco. Nessuna regola nuova, ma le ore bastano appena: pensa all'ordine delle mosse prima di partire." },
-    goal:"La tana vuole acqua a livello 1 o 2. Il ruscello è largo due caselle: servono due tronchi, uno per riva. Il lupo vive sulla riva nord.",
+    goal:"La tana vuole acqua a livello 1 o 2. Il ruscello è largo due caselle: servono due tronchi, uno per riva. Il lupo vive sulla riva nord. Fai entrare nella tana anche i due castori ospiti che arrivano nuotando.",
     fact:"I castori sono attivi soprattutto di notte e al crepuscolo. D'estate, quando le notti sono brevi, lavorano anche nelle prime ore del giorno.",
     h:["4444444444444","4333333333334","4333033333334","0000000000000","4000000000000","4333333333334","4333333333334","4444444444444"],
     o:[".............","..........T..","....L........","S............","......B......",".............","..T..........","............."],
     ranges:[[1,2]],
     wolves:[{ den:[11,1], at:[9,2] }],
+    kids:[{ at:[12,3], to:[4,2] },{ at:[11,3], to:[4,2] }],
     solution:"ne c e e e c ne NE sw c ne NE sw w w w w W sw w c w sw SW SW e NE",
     coach:[
       { t:"Le ore sono poche. Comincia dall'albero sulla riva sud, dove non c'è il lupo.", at:function(s){ return X(s,2,6); }, done:function(s){ return s.obj[X(s,2,6)]!=="tree"; } },
@@ -491,9 +485,20 @@ var LEVELS = [
     ]
   },
   {
+    id:"prima-la-famiglia", season:"spring", name:"Prima la famiglia", tag:"Dentro e fuori", hours:44, par:34, face:"e", ranges:[], solverDig:[],
+    intro:{ kind:"both", title:"Sfida: prima la famiglia", text:"L'ingresso della tana è all'asciutto: serve una diga. Ma i cuccioli dormono nella stanza più bassa, che si allaga appena lo stagno sale. Entra prima, portali nel letto in alto, poi esci a costruire la diga. Il livello dentro si aggiorna quando rientri." },
+    goal:"Cuccioli nel letto asciutto e ingresso della tana sott'acqua.",
+    fact:"Nelle prime settimane i piccoli restano nella stanza della tana; se l'acqua sale, i genitori li spostano più in alto.",
+    h:["4444444444444","4333333333334","4333333333334","2222222222222","4333333333334","4333333333334","4444444444444"],
+    o:[".............",".............","......B......","S....L.......",".........T...",".............","............."],
+    lodgeIn:{ o:["#########","#ZZ..%%%#","#%%%.%%%#","#%%%.%%%#","#%kkU%%%#"] },
+    solution:"se W W ne nw nw w q e se se sw w W e ne nw nw w w q e e se se sw SE e e SE SE E w w W",
+    coach:[ { t:"Entra subito nella tana: i cuccioli sono nella stanza bassa. Dopo, la diga.", at:function(s){ return s.lodges[0].i; }, done:function(s){ return false; } } ]
+  },
+  {
     id:"due-lupi", season:"summer", name:"Due lupi", tag:"Due lupi", hours:41, par:32, face:"right",
     intro:{ kind:null, title:"Novità: due lupi", text:"Due lupi liberi, uno per riva. Il colpo di coda li spaventa entrambi, ma ognuno torna dalla sua tana: guarda dove sono le tane prima di uscire dall'acqua." },
-    goal:"La tana vuole acqua a livello 2 o 3. L'albero è sulla riva nord, il fango sulla riva sud. Ogni riva ha il suo lupo.",
+    goal:"La tana vuole acqua a livello 2 o 3. L'albero è sulla riva nord, il fango sulla riva sud. Ogni riva ha il suo lupo. Fai entrare nella tana anche i due castori ospiti che arrivano nuotando.",
     fact:"Nei parchi del Nord America i castori sono una preda importante per i lupi in estate, quando passano più tempo a terra a cercare cibo.",
     h:["444444444444","433333333334","433333333334","433313333334","000000000000","433333333334","433333333334","444444444444"],
     o:["............","........T...","............","....L.......","S.....B.....","............","..M.........","............"],
@@ -502,6 +507,7 @@ var LEVELS = [
       { den:[10,1], at:[7,2] },
       { den:[10,6], at:[4,5] }
     ],
+    kids:[{ at:[11,4], to:[4,3] },{ at:[10,4], to:[4,3] }],
     solution:"c e c ne ne NE w sw sw c e c ne ne NE q sw sw c ne NE sw w w w E w sw SW ne e E",
     coach:[
       { t:"L'esagono tratteggiato rosso è il prossimo passo di ogni lupo: appena esci dall'acqua ti vengono incontro. Batti la coda prima di uscire.", at:function(s){ return X(s,8,1); }, done:function(s){ return s.obj[X(s,8,1)]!=="tree"; } },
@@ -596,6 +602,18 @@ var LEVELS = [
     ]
   },
   {
+    id:"scorte-autunno", season:"autumn", name:"Le scorte d'autunno", tag:"Diga, fango e dispense", hours:70, par:59, face:"e", ranges:[], solverDig:[],
+    intro:{ kind:"both", title:"Sfida: le scorte d'autunno", text:"Prima dell'inverno la dispensa della tana deve essere piena e sott'acqua. Ma è più in alto dell'ingresso: una diga semplice non basta, serve sigillarla col fango (che è sulla riva del lupo). Porta dentro due rami e le verdure." },
+    goal:"Diga sigillata, due rami nella dispensa allagata, verdure in quella asciutta, letto asciutto.",
+    fact:"In autunno una famiglia di castori può accumulare fino a mille rami nella dispensa sott'acqua.",
+    h:["5555555555555","5444444444445","5444444444445","2222222222222","5444444444445","5444444444445","5555555555555"],
+    o:[".............","..T.T........","......B......","S....L.......","........T....",".M.V.........","............."],
+    wolves:[{ den:[0,6], at:[2,5] }],
+    lodgeIn:{ store:2, veg:1, o:["#########","#ZZ.G%%%#","#%%%%.%%#","#%KK.%%%#","#%%%U%%%#"] },
+    solution:"se c e SE SE E w nw w sw w w w c sw SE ne e e e ne e se e E w c nw w w NE NE se E nw q se SE c nw w NW NW se e E nw q se SE c sw SW ne E ne ne nw q",
+    coach:[ { t:"La dispensa è un gradino sopra l'ingresso: serve acqua a livello 2, cioè diga sigillata col fango.", at:function(s){ return s.lodges[0].i; }, done:function(s){ return damMax(s)>=2; } } ]
+  },
+  {
     id:"canale", season:"autumn", name:"Il canale", tag:"I canali", hours:64, par:59, face:"right", dig:true, stock:3,
     intro:{ kind:"canal", title:"Canali lunghi", text:"Senza trasportare niente, girati verso una casella di terra e scava: la quota scende di 1. Se finisce più in basso dell'acqua vicina, il canale si riempie e i tronchi ci galleggiano. Scavare costa 1 ora." },
     goal:"Porta 3 tronchi nella dispensa della tana. Gli alberi sono lontani dallo stagno. Scava un canale fino a loro e trasporta il legno a nuoto.",
@@ -611,25 +629,15 @@ var LEVELS = [
     ]
   },
   {
-    id:"prima-la-famiglia", season:"spring", name:"Prima la famiglia", tag:"Dentro e fuori", hours:44, par:34, face:"e", ranges:[], solverDig:[],
-    intro:{ kind:"both", title:"Sfida: prima la famiglia", text:"L'ingresso della tana è all'asciutto: serve una diga. Ma i cuccioli dormono nella stanza più bassa, che si allaga appena lo stagno sale. Entra prima, portali nel letto in alto, poi esci a costruire la diga. Il livello dentro si aggiorna quando rientri." },
-    goal:"Cuccioli nel letto asciutto e ingresso della tana sott'acqua.",
-    fact:"Nelle prime settimane i piccoli restano nella stanza della tana; se l'acqua sale, i genitori li spostano più in alto.",
-    h:["4444444444444","4333333333334","4333333333334","2222222222222","4333333333334","4333333333334","4444444444444"],
-    o:[".............",".............","......B......","S....L.......",".........T...",".............","............."],
-    lodgeIn:{ o:["#########","#ZZ..%%%#","#%%%.%%%#","#%%%.%%%#","#%kkU%%%#"] },
-    solution:"se W W ne nw nw w q e se se sw w W e ne nw nw w w q e e se se sw SE e e SE SE E w w W",
-    coach:[ { t:"Entra subito nella tana: i cuccioli sono nella stanza bassa. Dopo, la diga.", at:function(s){ return s.lodges[0].i; }, done:function(s){ return false; } } ]
-  },
-  {
     id:"valle", season:"autumn", name:"Due lupi, una valle", tag:"Due lupi liberi", hours:41, par:31, face:"up",
     intro:{ kind:null, title:"Sfida: due lupi liberi", text:"Due lupi, uno per riva, e un fiume che fa le curve. Il colpo di coda li manda entrambi nella loro tana." },
-    goal:"La tana vuole acqua a livello 2 o 3: serve una diga sigillata col fango. L'albero è a nord, il fango a sud.",
+    goal:"La tana vuole acqua a livello 2 o 3: serve una diga sigillata col fango. L'albero è a nord, il fango a sud. Fai entrare nella tana anche i due castori ospiti che arrivano nuotando.",
     fact:"Lupi e castori convivono da milioni di anni. Dove tornano i lupi, i castori costruiscono più vicino all'acqua e gli stagni diventano più grandi.",
     h:["4444444444444","4333333333334","0000033333334","4333031333334","4333000003334","4333333303334","4333333300000","4333333333334","4444444444444"],
     o:[".............",".........T...","S............","......L......","......B......",".............",".............","..M..........","............."],
     ranges:[[2,3]],
     wolves:[{ den:[1,1], at:[8,2] }, { den:[11,7], at:[4,7] }],
+    kids:[{ at:[0,2], to:[6,3] },{ at:[1,2], to:[6,3] }],
     solution:"c e e c ne ne NE NE q w sw sw c e ne NE sw w c w E w w sw sw SW ne ne e e E",
     coach:[
       { t:"Ogni lupo vive sulla sua riva, ma dove il fiume è basso lo può attraversare. Batti la coda: le loro tane sono lontane dall'albero e dal fango.", at:function(s){ return X(s,s.bx,s.by); }, done:function(s){ return s.flags.slapped; } },
@@ -656,11 +664,12 @@ var LEVELS = [
   {
     id:"rete", season:"autumn", name:"La rete", tag:"Fermare il legno", hours:63, par:53, face:"up", stock:2,
     intro:{ kind:null, title:"Sfida: fermare il legno", text:"Senza una diga, un tronco lasciato nel fiume scivola via oltre il bordo della mappa. Prima costruisci la diga: poi la corrente porterà il legno dritto fino a lei." },
-    goal:"La tana vuole acqua a livello 1 e 2 tronchi nella dispensa. Servono tre tronchi: uno per la diga, due per le scorte.",
+    goal:"La tana vuole acqua a livello 1 e 2 tronchi nella dispensa. Servono tre tronchi: uno per la diga, due per le scorte. Fai entrare nella tana anche i due castori ospiti che arrivano nuotando.",
     fact:"Una diga di castori funziona anche da rete: trattiene rami, foglie e sedimenti che la corrente porterebbe via, e intorno nasce uno stagno pieno di vita.",
     h:["5555555555555","5444444444445","5441111144445","5441444040445","5442444000000","5442444444445","2222444444445","5555555555555"],
     o:[".............","......T......",".............","....T....L...",".....B.......","..T..........","S............","............."],
     ranges:[[1,1]],
+    kids:[{ at:[0,6], to:[9,3] },{ at:[1,6], to:[9,3] }],
     solution:"ne W W nw e e se sw e e e E w w w ne nw w NE NE q w w w se sw se W W q nw ne nw e e e e E se sw e e NE w w ne NW sw e e NE",
     coach:[
       { t:"Prima la diga! Senza diga i tronchi lasciati nel fiume scivolano fuori dalla mappa. Usa l'albero qui vicino e costruisci a valle della tana.", at:function(s){ return [X(s,4,3),X(s,11,4)]; }, done:function(s){ return damCount(s)>0; } },
@@ -688,7 +697,7 @@ var LEVELS = [
   {
     id:"disgelo", season:"spring", name:"Il disgelo", tag:"Gran finale", hours:50, par:39, face:"right", stock:2,
     intro:{ kind:null, title:"Gran finale: il disgelo", text:"La neve si scioglie. Sigilla la vecchia diga e il prato si allagherà: il legno potrà galleggiare fino alla tana. Due lupi girano sul prato e sulla riva del fango." },
-    goal:"La tana vuole acqua a livello 2 e 2 tronchi nella dispensa. Il fango è sulla riva sud, gli alberi in fondo al prato.",
+    goal:"La tana vuole acqua a livello 2 e 2 tronchi nella dispensa. Il fango è sulla riva sud, gli alberi in fondo al prato. Fai entrare nella tana anche i due castori ospiti che arrivano nuotando.",
     fact:"In primavera lo scioglimento della neve riempie i fiumi. Le dighe dei castori rallentano la piena e trattengono l'acqua per l'estate.",
     h:["44444444444444","41111111111134","41111111111134","41111111111134","00000000000034","43333333333034","43333333333034","44444444444044"],
     o:["..............",".........T....","...L......T...","..............","S.....B.......","...........D..",".....M........",".............."],
@@ -697,6 +706,7 @@ var LEVELS = [
       { den:[11,1], at:[9,3] },
       { den:[1,6], at:[6,5] }
     ],
+    kids:[{ at:[11,7], to:[3,2] },{ at:[11,6], to:[3,2] }],
     solution:"c w se SW nw e e e e e e SE ne nw W W w w w w w w w W e e e e e NE NE w w w w w W",
     coach:[
       { t:"Prima la diga. Il fango è sulla riva sud: dall'acqua batti la coda, così il lupo di quella riva scappa.", at:function(s){ return X(s,5,6); }, done:function(s){ return s.carry==="mud"||damMax(s)>=2; } },
@@ -707,12 +717,13 @@ var LEVELS = [
   {
     id:"allagata", season:"spring", name:"La valle allagata", tag:"Gran finale", hours:77, par:62, face:"right", stock:2,
     intro:{ kind:null, title:"Gran finale: la valle allagata", text:"Sigilla la vecchia diga e il prato si allaga: i lupi non potranno più attraversarlo. Ma prima devi prendere il fango." },
-    goal:"La tana sul prato vuole acqua a livello 2 e 2 tronchi nella dispensa. Quella a valle della vecchia diga vuole livello 1: le serve una diga tutta sua.",
+    goal:"La tana sul prato vuole acqua a livello 2 e 2 tronchi nella dispensa. Quella a valle della vecchia diga vuole livello 1: le serve una diga tutta sua. Fai entrare nella tana anche i due castori ospiti che arrivano nuotando.",
     fact:"Una famiglia di castori può trasformare una valle in pochi anni: prati allagati, stagni, boschi di salici. Per questo li chiamano ingegneri degli ecosistemi.",
     h:["44444444444444","41111111111134","41111111111134","41111111111134","00000000000034","43333333333034","43333333333034","43333333330034","44444444444044"],
     o:["..............",".........T....","...L......T...","..............","S.....B.......","...........D..","........T.....",".....M....L...",".............."],
     ranges:[[2,2],[1,1]],
     wolves:[{ den:[12,1], at:[8,2] }, { den:[1,7], at:[6,6] }],
+    kids:[{ at:[11,5], to:[3,2] },{ at:[11,4], to:[3,2] }],
     solution:"c w se sw SE ne nw e e e e e e SE w w w c se SW SW nw e e e c se sw se SW nw c ne nw ne nw W W w w w w w w w W e e e e e NE NE w w w w w W",
     coach:[
       { t:"Prima il fango: sigilla la vecchia diga e il prato si allaga. Dopo, i lupi non potranno più attraversarlo.", at:function(s){ return [X(s,5,7),X(s,11,5)]; }, done:function(s){ return s.dam[X(s,11,5)]>=2; } },
@@ -738,17 +749,16 @@ var LEVELS = [
     ]
   },
   {
-    id:"dentro-fuori", season:"spring", name:"Dentro e fuori", tag:"Gran finale", hours:43, par:33, face:"e", ranges:[],
-    intro:{ kind:"both", title:"Gran finale: dentro e fuori", text:"Fuori vedi il fiume dall'alto; quando entri nella tana (girati verso di lei dall'acqua e premi Azione) la vista passa di lato. Il livello dello stagno fuori decide l'acqua dentro: l'ingresso deve stare sott'acqua, ma se alzi troppo lo stagno si allaga il letto. Porta dentro un ramo per la dispensa sott'acqua e delle verdure per quella asciutta." },
-    goal:"Diga sul fiume (non troppo alta), poi porta nella tana un ramo (nel cerchio, sott'acqua) e le verdure (nel quadrato verde, all'asciutto).",
-    fact:"La tana dei castori è un cumulo di rami e fango in mezzo allo stagno: la stanza è sopra l'acqua, gli ingressi sotto. Per questo i castori costruiscono dighe: tengono l'acqua abbastanza alta da coprire gli ingressi.",
-    h:["4444444444444","4333333333334","4333333333334","2222222222222","4333333333334","4333333333334","4444444444444"],
-    o:[".............","..T..........","......B......","S....L.......","...V.....T...",".............","............."],
-    solverDig:[], lodgeIn:{ store:1, veg:1, o:["#########","#%%%%%%%#","#GZZ.%%%#","#%%%UK%%#"] },
-    solution:"e e se sw E E NE w w w w W ne E nw w w w q e e e se SE nw w NW NW se e E e q",
-    coach:[
-      { t:"L'ingresso della tana è all'asciutto: costruisci una diga semplice sul fiume, a valle della tana. Non sigillarla: con +2 si allaga il letto.", at:function(s){ return [X(s,5,3),X(s,8,3)]; }, done:function(s){ return damCount(s)>0; } },
-      { t:"Ora porta nella tana un ramo e le verdure: dall'acqua girati verso la tana e premi Azione per entrare.", at:function(s){ return s.lodges[0].i; }, done:function(s){ return false; } }
-    ]
+    id:"notte-di-piena", season:"spring", name:"Notte di piena", tag:"Salva tutti", hours:72, par:61, face:"e", ranges:[], solverDig:[],
+    intro:{ kind:"both", title:"Sfida: notte di piena", text:"Tanto da fare in una notte sola. Dentro la tana i cuccioli dormono nella stanza bassa: portali nel letto prima di alzare lo stagno. Fuori serve una diga per coprire l'ingresso, e due castori ospiti aspettano di poter nuotare fino alla tana senza passare vicino al lupo. Infine riempi le dispense: un ramo sott'acqua, verdure all'asciutto." },
+    goal:"Cuccioli nel letto, ingresso sott'acqua, i due ospiti nella tana, un ramo nella dispensa allagata e verdure in quella asciutta.",
+    fact:"Durante le piene di primavera i castori lavorano senza sosta: riparano la diga, spostano i piccoli più in alto e mettono al sicuro le scorte.",
+    h:["4444444444444","4333333333334","4113333333334","2112222222222","4113333333334","4333333333334","4444444444444"],
+    o:[".............","..T..........","......B..V...","S....L.......",".......T.T...",".............","............."],
+    wolves:[{ den:[12,0], at:[11,5] }],
+    kids:[{ at:[1,2], to:[5,3] },{ at:[1,4], to:[5,3] }],
+    lodgeIn:{ store:1, veg:1, o:["#########","#ZZ.G%%%#","#%%%.%%%#","#%%%.%%%#","#KkkU%%%#"] },
+    solution:"se W W ne nw nw w q e se se sw w W e ne nw nw w w q e e se se sw SE c e se W W NW nw w c e se E E w nw W w w w q e e e SE c e ne E sw w W ne nw ne q",
+    coach:[ { t:"Prima entra nella tana e porta su i cuccioli: quando alzerai lo stagno la loro stanza si allaga.", at:function(s){ return s.lodges[0].i; }, done:function(s){ return false; } } ]
   }
 ];

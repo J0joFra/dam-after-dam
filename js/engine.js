@@ -346,6 +346,7 @@ function kidsHome(s){ return !s.kids || s.kids.every(function(k){ return k.done;
 function linkedWon(root){
   var sub=root.sub, wo=calcWaterOut(root);
   if (root.carry || sub.carry) return false;
+  if (!kidsHome(root)) return false;
   for (var k=0;k<root.lodges.length;k++) if (!lodgeStatus(root,wo,root.lodges[k]).ok) return false;
   if (sub.lin<0) return false; // nella tana non sei ancora entrato
   var gl=insideGoals(sub); return gl.ent && gl.beds && gl.store && gl.veg;
