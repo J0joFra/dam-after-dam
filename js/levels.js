@@ -273,7 +273,7 @@ var LEVELS = [
     ranges:[[1,1]],
     solution:"sw se sw w SE e e ne E E e E E",
     coach:[
-      { t:"Hai scavato troppo: lo sfioro è sceso a 0 e il lago si svuota. Premi Annulla (↶) per tornare indietro di una mossa.", at:function(s){ return X(s,2,5); }, done:function(s){ return s.h[X(s,2,5)]>0; } },
+      { t:"Hai scavato troppo: lo sfioro è sceso a 0 e il lago si svuota. Premi Ricomincia (⟲) e riprova scavando una volta sola.", at:function(s){ return X(s,2,5); }, done:function(s){ return s.h[X(s,2,5)]>0; } },
       { t:"La freccia bianca indica da dove esce l'acqua del lago: è il punto più basso del bordo, a quota 2. Nuota fin lì, sopra quella casella.", at:function(s){ return [X(s,2,4),X(s,2,5)]; }, done:function(s){ return (s.bx===2&&s.by===4)||s.h[X(s,2,5)]<2; } },
       { t:"Girati verso il basso e scava UNA volta sola: lo sfioro passa da 2 a 1 e tutto il lago scende a livello 1.", at:function(s){ return X(s,2,5); }, done:function(s){ return s.h[X(s,2,5)]<2; } },
       { t:"Ora il lago è a livello 1. Vai sulla casella a destra del lago e scava due volte la terra davanti a te (quota 2 → 0).", at:function(s){ return [X(s,4,3),X(s,5,3)]; }, done:function(s){ return s.h[X(s,5,3)]===0; } },

@@ -341,3 +341,8 @@ kbd{font-family:ui-monospace,Menlo,monospace;font-size:11px;border:1px solid var
 .lv-card{border-left:4px solid var(--kc,transparent)}
 .lv-card[data-kind="spring"]{--kc:#7fb04a}.lv-card[data-kind="summer"]{--kc:#d9b44a}.lv-card[data-kind="autumn"]{--kc:#d0702a}
 .lv-card[data-kind="winter"]{--kc:#cfe3ef}.lv-card[data-kind="tana"]{--kc:#b07a45}
+
+/* finestra delle regole: X per chiudere */
+.dialog{position:relative}
+.dlg-x{position:absolute;top:8px;right:8px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.08);color:inherit;font-size:24px;line-height:1;display:grid;place-items:center;z-index:2}
+.dlg-x:hover{background:rgba(0,0,0,.15)}

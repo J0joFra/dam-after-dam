@@ -56,6 +56,7 @@ function say(t,warn){
 
 function act(kind, dir){
   if (game.ended || game.modal) return;
+  if (game.coachHint){ game.coachHint=false; $("coach").hidden=true; game.coachAt=-1; }
   var s=game.st, w=game.w, cost, msg="", before={ bx:s.bx, by:s.by };
   if (kind==="move"){
     if (s.face!==dir){ s.face=dir; Sound.play("turn"); updateUI(); return; }
@@ -174,10 +175,11 @@ function planHint(){
 var DIR_WORD={ e:"a destra", w:"a sinistra", ne:"in alto a destra", nw:"in alto a sinistra", se:"in basso a destra", sw:"in basso a sinistra" };
 function showHint(){
   if (game.ended || game.modal) return;
+  game.coachHint=true; game.coachShown=""; updateUI();
   var plan=planHint(), path=plan.path;
   if (!path){
-    var btn=plan.undo ? $("btnUndo") : $("btnReset");
-    say(plan.undo ? "Ore insufficienti: annulla "+plan.undo+(plan.undo===1?" mossa ↶":" mosse ↶") : "Ore insufficienti: ricomincia ⟲", true);
+    var btn=$("btnReset");
+    say("Le ore non bastano più: ricomincia ⟲", true);
     Sound.play("bump"); btn.classList.add("flash"); setTimeout(function(){ btn.classList.remove("flash"); },1700);
     game.hintUndo=plan.undo||0; return;
   }
@@ -259,7 +261,7 @@ function lose(why){
     ? '<div class="bigicon">'+icon("wolf",44)+'</div><h2>Preso!</h2><p>Al sicuro solo in acqua profonda.</p>'
     : why==="wet" ? '<div class="bigicon">'+icon("water",44)+'</div><h2>Cucciolo bagnato!</h2><p>I cuccioli devono restare all\'asciutto.</p>'
     : '<div class="bigicon">'+icon("sun",44)+'</div><h2>È l\'alba</h2><p>Ore finite.</p>';
-  openModal("end", t+'<div class="row"><button class="btn" data-do="undo">'+icon("undo",18)+' Annulla</button><button class="action" data-do="reset">'+icon("reset",18)+' Da capo</button></div>');
+  openModal("end", t+'<div class="row"><button class="action" data-do="reset">'+icon("reset",18)+' Da capo</button></div>');
 }
 
 // ---------- Effetti ----------
@@ -280,7 +282,8 @@ function actionFx(a){
 
 // ---------- Finestre ----------
 function openModal(kind, html, cls){
-  game.modal=kind; var d=$("dialog"); d.className="dialog"+(cls?" "+cls:""); d.innerHTML=html; $("modal").hidden=false;
+  game.modal=kind; var d=$("dialog"); d.className="dialog"+(cls?" "+cls:"");
+  d.innerHTML=(kind==="intro"?'<button class="dlg-x" data-do="start" aria-label="Chiudi">×</button>':'')+html; $("modal").hidden=false;
   var b=d.querySelector(".action"); if (b) b.focus();
 }
 function closeModal(){ game.modal=null; $("modal").hidden=true; introStop(); }
@@ -300,7 +303,7 @@ function showIntro(){
     '<span class="new">'+(function(t){ t=t.replace(/^(Novità|Sfida|Gran finale): ?/,""); return t.charAt(0).toUpperCase()+t.slice(1); })(I.title)+'</span>'+
     '<div class="goalchips">'+goalChipsHTML(L,game.st)+'</div>'+
     '<details'+(isTouch?'':' open')+'><summary>Regole</summary><p>'+I.text+'</p><p>'+L.goal+'</p>'+(n===0?'<p>'+controls+'</p>':'')+'</details>'+
-    '<div class="row"><button class="action" data-do="start">'+icon("play",16)+' Gioca</button></div></div>', "intro"+(I.kind?"":" noanim"));
+    '<div class="row"><button class="action" data-do="start">'+icon("play",16)+(game.started?' Continua':' Gioca')+'</button></div></div>', "intro"+(I.kind?"":" noanim"));
   if (I.kind) introStart(I.kind);
 }
 var introRaf=0;
@@ -321,7 +324,7 @@ function makeDisp(s,w){
 }
 function load(n, opts){
   opts=opts||{};
-  game.lv=n; game.L=LEVELS[n]; game.st=null; setCur(newState(game.L),false); game.undo=[]; game.ended=null; game.coachOff=false; game.trans=null;
+  game.lv=n; game.L=LEVELS[n]; game.st=null; setCur(newState(game.L),false); game.undo=[]; game.ended=null; game.coachOff=false; game.trans=null; game.started=false; game.coachHint=false;
   game.w=calcWater(game.st); game.disp=makeDisp(game.st,game.w); game.fx=[]; game.parts=[]; game.amb=[]; game.bgKey=""; game.logAnim={}; game.lostLogs=[];
   closeModal(); say("");
   $("lvNum").textContent=String(n+1);
@@ -336,7 +339,7 @@ function load(n, opts){
   showScreen("game"); resize(); updateUI(); if (opts.intro!==false) showIntro(); Sound.music(game.L.season);
 }
 function coachStep(){
-  var c=game.L.coach; if (!c || game.coachOff || game.ended || game.st.linked) return null;
+  var c=game.L.coach; if (!c || !game.coachHint || game.ended || game.st.linked) return null;
   for (var k=0;k<c.length;k++) if (!c[k].done(game.st,game.w)) return { k:k, n:c.length, step:c[k] };
   return null;
 }
@@ -1189,7 +1192,7 @@ function loop(t){
 document.addEventListener("keydown",function(e){
   if ($("game").hidden) return;
   var k=e.key.toLowerCase();
-  if (game.modal==="intro"){ if (k===" "||k==="enter"||k==="escape"){ e.preventDefault(); closeModal(); Sound.play("start"); } return; }
+  if (game.modal==="intro"){ if (k===" "||k==="enter"||k==="escape"){ e.preventDefault(); closeModal(); if (!game.started) Sound.play("start"); game.started=true; } return; }
   if (k==="m"){ Sound.setMusic(!Sound.musicOn); syncAudioButtons(); return; }
   if (k==="h"){ showHint(); return; }
   // Esagoni: Q=nord-ovest E=nord-est A=ovest D=est Z=sud-ovest C=sud-est; frecce su/giù seguono il lato verso cui guardi
@@ -1201,7 +1204,7 @@ document.addEventListener("keydown",function(e){
   else if (k==="v") rotate();
   else if (k==="t") act("tail");
   else if (k==="x"){ if (game.st.wolves.length || (game.st.inside && game.st.flood>0)) act("wait"); }
-  else if (k==="u"||k==="backspace"){ e.preventDefault(); doUndo(); }
+
   else if (k==="r") load(game.lv,{ intro:false });
   else if (k==="n" && game.ended==="win" && game.lv<LEVELS.length-1) load(game.lv+1);
 });
@@ -1226,7 +1229,7 @@ function rotate(){ var s=game.st; if (!s || game.ended || game.modal) return; va
 $("btnRotate").addEventListener("click",rotate);
 $("btnTail").addEventListener("click",function(){ act("tail"); });
 $("btnWait").addEventListener("click",function(){ act("wait"); });
-$("btnUndo").addEventListener("click",doUndo);
+
 $("btnHint").addEventListener("click",showHint);
 // Audio: si sblocca al primo tocco o tasto; due interruttori (musica, suoni) in home e nel gioco
 ["pointerdown","keydown"].forEach(function(ev){ document.addEventListener(ev,function(){ Sound.unlock(); },true); });
@@ -1247,12 +1250,13 @@ $("coachTag").addEventListener("click",function(){ if ($("coach").classList.cont
 $("btnPlay").addEventListener("click",function(){ goFullscreenLandscape(); var f=-1; for (var i=0;i<LEVELS.length;i++) if (!starsOf(i)){ f=i; break; } load(f<0?0:f); });
 $("lvGrid").addEventListener("click",function(e){ var b=e.target.closest("[data-lv]"); if (b){ goFullscreenLandscape(); load(+b.dataset.lv); } });
 $("modal").addEventListener("click",function(e){
+  if (e.target===$("modal") && game.modal==="intro"){ closeModal(); return; }
   var b=e.target.closest("[data-do]"); if (!b) return;
   var d=b.dataset.do;
-  if (d==="start"){ closeModal(); Sound.play("start"); }
+  if (d==="start"){ closeModal(); if (!game.started) Sound.play("start"); game.started=true; }
   else if (d==="next") load(game.lv+1);
   else if (d==="reset") load(game.lv,{ intro:false });
-  else if (d==="undo") doUndo();
+
   else if (d==="home"){ closeModal(); showScreen("home"); }
 });
 function cellAt(e){ var r=cv.getBoundingClientRect(); return cellAtPx(view.geo, game.st, e.clientX-r.left, e.clientY-r.top); }

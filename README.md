@@ -91,14 +91,14 @@ fatica e si consegnano in tana come i tronchi (contano per le scorte), ma non se
   di blu quando l'acqua ci arriva, diventano rosse se è troppa.
 - **Tastiera:** Q (alto-sinistra), E (alto-destra), A (sinistra), D (destra), Z (basso-sinistra),
   C (basso-destra); le frecce su/giù vanno in diagonale dal lato verso cui guardi.
-  Spazio/Invio azione, F posa, V girati, T coda, X aspetta, U annulla, R ricomincia, M musica, H suggerimento.
+  Spazio/Invio azione, F posa, V girati, T coda, X aspetta, R ricomincia, M musica, H suggerimento.
 
 ## Aiuti
 
-- **Fumetti passo passo** in tutti i livelli: spiegano l'idea chiave e cerchiano le caselle giuste.
+- **Fumetti passo passo:** compaiono solo quando premi la lampadina, insieme alle prossime mosse disegnate sulla mappa.
 - **Suggerimento** (lampadina o tasto H): disegna sulla mappa le prossime 4 mosse numerate.
   Segue la soluzione scritta del livello; se hai fatto mosse diverse cerca come ricollegarti.
-  Se le ore rimaste non bastano più, dice quante mosse annullare.
+  Se le ore rimaste non bastano più, suggerisce di ricominciare. Non si può annullare una mossa: si ricomincia da capo.
 - **Freccia bianca** sul punto da cui l'acqua esce da ogni lago.
 - **Anteprima dello scavo**: quota prima e dopo, e come cambia il lago.
 
