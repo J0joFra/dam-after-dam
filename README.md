@@ -168,6 +168,10 @@ musica in pausa quando l'app va in secondo piano.
 - **AAB per Google Play:** crea una chiave (`keytool -genkeypair -v -keystore app.keystore -alias diga -keyalg RSA -keysize 2048 -validity 10000`)
   e aggiungi in Settings → Secrets and variables → Actions i segreti `APP_KEYSTORE_BASE64` (`base64 -w0 app.keystore`),
   `APP_KEYSTORE_PASSWORD`, `APP_KEY_ALIAS`, `APP_KEY_PASSWORD`. Dalla build successiva c'è anche `diga-release-aab`.
+- **Privacy:** `privacy.html` (italiano e inglese, collegata dalla schermata iniziale). Prima di pubblicare completa nome ed email evidenziati in giallo.
+  Su Google Play usa `https://j0jofra.github.io/dam-after-dam/privacy.html` come URL dell'informativa.
+- **Sicurezza dei dati (Play Console):** «La tua app raccoglie o condivide dati utente?» → **No**. Nessun annuncio, nessun acquisto in-app.
+  Pubblico: tutte le età va bene (nessun dato raccolto); se scegli anche fasce sotto i 13 anni, Google applica le norme Famiglie, già rispettate perché non ci sono annunci né SDK di terze parti.
 - In locale: Node 24, JDK 21, Android Studio → `npm ci && npm run sync && npx cap open android`.
 
 ## File

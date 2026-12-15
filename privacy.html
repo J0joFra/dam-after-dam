@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10201a">
+<meta name="description" content="Informativa sulla privacy di Diga dopo Diga: il gioco non raccoglie dati personali.">
+<title>Privacy · Diga dopo Diga</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{
+  --bg:#e9eee6; --surface:#f8faf5; --fg:#1c2a21; --muted:#56685b; --line:#cdd8cc;
+  --accent:#d8701a; --water:#2f7fae; --ok:#2b8a4a; --soft:#dfe8dc; --todo:#ffe08a;
+  --font-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body:"Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#101814; --surface:#18231d; --fg:#e4ede6; --muted:#98ab9e; --line:#2a3a31;
+  --accent:#f08a33; --water:#62b2de; --ok:#5cc27a; --soft:#1f2e26; --todo:#6b5a1e}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 var(--font-body);
+  padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+a{color:var(--water);text-underline-offset:2px}
+h1,h2,h3{font-family:var(--font-display);margin:0;line-height:1.1;text-wrap:balance}
+
+/* testata: notte sul fiume, come la schermata iniziale del gioco */
+.top{position:relative;overflow:hidden;color:#f3f7f1;background:linear-gradient(180deg,#0d1a14 0%,#1b2e22 84%,#2f7fae 84%,#2a6f98 100%)}
+.top::before{content:"";position:absolute;left:0;right:0;top:84%;height:4px;background:#9fd0ea;opacity:.7}
+.top .moon{position:absolute;right:max(16px,8%);top:14px;width:40px;height:40px;border-radius:50%;box-shadow:-10px 6px 0 0 #f4e3a1;transform:rotate(-20deg)}
+.top .stars{position:absolute;inset:0 0 40% 0;background-image:radial-gradient(1.5px 1.5px at 12% 30%,#fff9,transparent),radial-gradient(1.5px 1.5px at 32% 18%,#fff7,transparent),radial-gradient(1px 1px at 48% 40%,#fff8,transparent),radial-gradient(1.5px 1.5px at 66% 22%,#fff6,transparent),radial-gradient(1px 1px at 78% 48%,#fff8,transparent),radial-gradient(1px 1px at 90% 12%,#fff7,transparent)}
+.top .in{position:relative;max-width:820px;margin:0 auto;padding:22px 20px 34px;display:flex;gap:18px;align-items:flex-end}
+.top img{width:84px;height:84px;border-radius:20px;box-shadow:0 8px 24px #0006;border:2px solid #ffffff38;flex:none}
+.kicker{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:#f2b36c;font-weight:700}
+.top h1{font-size:clamp(30px,6vw,50px);font-weight:800;letter-spacing:-.03em;margin:4px 0 2px}
+.top h1 span{color:#f08a33}
+.top .sub{color:#d5e2d7;font-size:14px}
+.nav{max-width:820px;margin:0 auto;padding:12px 20px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.back{display:inline-flex;align-items:center;gap:6px;font-weight:700;text-decoration:none;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:7px 12px}
+.lang{margin-left:auto;display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.lang button{font:700 14px var(--font-body);border:0;background:none;color:var(--muted);padding:7px 12px;cursor:pointer}
+.lang button[aria-pressed="true"]{background:var(--accent);color:#fff}
+
+main{max-width:820px;margin:0 auto;padding:16px 20px 56px}
+.tldr{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--ok);border-radius:14px;padding:16px 18px;margin:8px 0 6px}
+.tldr h2{font-size:20px;margin-bottom:6px}
+.tldr ul{margin:6px 0 0;padding-left:20px}
+.tldr li{margin:2px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700;background:var(--soft);border-radius:999px;padding:5px 12px}
+.chip b{color:var(--ok)}
+section{margin-top:28px}
+section h2{font-size:21px;margin-bottom:8px;display:flex;align-items:center;gap:10px}
+section h2 i{font-style:normal;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--soft);font-size:16px;flex:none}
+p{margin:8px 0}
+ul{margin:8px 0;padding-left:22px}
+li{margin:4px 0}
+.muted{color:var(--muted)}
+.tbl{width:100%;border-collapse:separate;border-spacing:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:15px;margin:10px 0}
+.tbl th,.tbl td{text-align:left;vertical-align:top;padding:10px 12px;border-top:1px solid var(--line)}
+.tbl tr:first-child th,.tbl tr:first-child td{border-top:0}
+.tbl th{font-family:var(--font-display);font-weight:600;background:var(--soft);white-space:nowrap}
+code{font:13px ui-monospace,Menlo,monospace;background:var(--soft);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.todo{background:var(--todo);border-radius:5px;padding:0 5px}
+footer{max-width:820px;margin:0 auto;padding:0 20px 40px;color:var(--muted);font-size:13.5px}
+@media (max-width:560px){ .tbl th{white-space:normal} .top img{width:64px;height:64px;border-radius:16px} .top .moon{top:8px;width:26px;height:26px;box-shadow:-6px 4px 0 0 #f4e3a1} .top .in{padding-top:34px} }
+@media print{ .nav,.lang{display:none} .top{background:none;color:#000} .top .moon,.top .stars,.top::before{display:none} }
+[lang-block]{display:none}
+html[data-l="it"] [lang-block="it"], html[data-l="en"] [lang-block="en"]{display:block}
+</style>
+<script>
+  // lingua: ?lang=en o quella del telefono; si cambia con i pulsanti in alto
+  (function(){ var q=new URLSearchParams(location.search).get("lang"); var l=q||((navigator.language||"it").slice(0,2)==="it"?"it":"en");
+    document.documentElement.dataset.l=l==="en"?"en":"it"; document.documentElement.lang=document.documentElement.dataset.l; })();
+</script>
+</head>
+<body>
+
+<header class="top">
+  <div class="stars" aria-hidden="true"></div><div class="moon" aria-hidden="true"></div>
+  <div class="in">
+    <img src="icon.svg" alt="">
+    <div>
+      <div class="kicker" lang-block="it">Informativa sulla privacy</div>
+      <div class="kicker" lang-block="en">Privacy policy</div>
+      <h1>Diga <span>dopo</span> Diga</h1>
+      <div class="sub" lang-block="it">Ultimo aggiornamento: 15 dicembre 2026 · vale per l'app Android e per il sito</div>
+      <div class="sub" lang-block="en">Last updated: 15 December 2026 · applies to the Android app and the website</div>
+    </div>
+  </div>
+</header>
+
+<div class="nav">
+  <a class="back" href="./"><span aria-hidden="true">←</span> <span>Torna al gioco</span></a>
+  <div class="lang" role="group" aria-label="Lingua / Language">
+    <button type="button" data-set="it">Italiano</button><button type="button" data-set="en">English</button>
+  </div>
+</div>
+
+<!-- =========================== ITALIANO =========================== -->
+<main lang-block="it">
+  <div class="tldr">
+    <h2>In breve</h2>
+    <p>Diga dopo Diga <b>non raccoglie, non invia e non condivide dati personali</b>. Non ci sono account, pubblicità,
+      statistiche d'uso, cookie di tracciamento o servizi di terze parti dentro il gioco. I tuoi progressi restano solo sul tuo dispositivo.</p>
+    <div class="chips">
+      <span class="chip"><b>✓</b> Nessun account</span><span class="chip"><b>✓</b> Nessuna pubblicità</span>
+      <span class="chip"><b>✓</b> Nessun tracciamento</span><span class="chip"><b>✓</b> Funziona offline</span><span class="chip"><b>✓</b> Adatto a tutte le età</span>
+    </div>
+  </div>
+
+  <section>
+    <h2><i>👤</i>Chi è il titolare</h2>
+    <p>Diga dopo Diga è sviluppato da <span class="todo">[NOME E COGNOME]</span> («lo sviluppatore»).
+      Per qualsiasi domanda su questa informativa scrivi a <span class="todo">[EMAIL DI CONTATTO]</span>
+      oppure apri una segnalazione su <a href="https://github.com/J0joFra/dam-after-dam/issues">GitHub</a>.</p>
+  </section>
+
+  <section>
+    <h2><i>💾</i>Cosa resta sul tuo dispositivo</h2>
+    <p>Per ricordare i progressi il gioco salva due piccole informazioni nella memoria locale del dispositivo
+      (<code>localStorage</code> dell'app o del browser). Non lasciano mai il dispositivo e lo sviluppatore non può vederle.</p>
+    <table class="tbl">
+      <tr><th>Cosa</th><th>Perché</th><th>Dove</th></tr>
+      <tr><td>Stelle ottenute in ogni livello e se hai già visto il tutorial (<code>diga-dopo-diga-v1</code>)</td><td>Sbloccare i livelli e non ripetere il tutorial</td><td>Solo sul dispositivo</td></tr>
+      <tr><td>Musica ed effetti sonori accesi o spenti (<code>diga-dopo-diga-audio</code>)</td><td>Ricordare la tua scelta</td><td>Solo sul dispositivo</td></tr>
+    </table>
+    <p class="muted">Non contengono nome, posizione, identificativi del dispositivo o altri dati personali.</p>
+  </section>
+
+  <section>
+    <h2><i>🚫</i>Cosa non facciamo</h2>
+    <ul>
+      <li>Non chiediamo e non raccogliamo nome, email, numero di telefono, foto, contatti o posizione.</li>
+      <li>Non usiamo identificativi pubblicitari, strumenti di analisi (analytics), segnalazione degli arresti anomali di terze parti o cookie di profilazione.</li>
+      <li>Non ci sono acquisti in-app, pubblicità, chat o funzioni social.</li>
+      <li>Non vendiamo né condividiamo dati con nessuno: non abbiamo dati da condividere.</li>
+      <li>Musica, suoni, caratteri e grafica sono inclusi nel gioco o generati dal dispositivo: durante il gioco non vengono scaricati contenuti da altri servizi.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><i>📱</i>App Android: permessi</h2>
+    <table class="tbl">
+      <tr><th>Permesso</th><th>A cosa serve</th></tr>
+      <tr><td>Vibrazione</td><td>Una breve vibrazione quando urti un ostacolo, vinci o il lupo ti prende.</td></tr>
+      <tr><td>Accesso a internet</td><td>Permesso standard incluso nelle app costruite con la WebView di Android. Il gioco funziona senza connessione e non lo usa per inviare dati.</td></tr>
+    </table>
+    <p>L'app viene distribuita tramite <b>Google Play</b>. Google, come gestore dello store e del sistema Android, può trattare alcuni dati
+      (per esempio per gestire download, aggiornamenti e statistiche tecniche aggregate sugli arresti anomali) secondo la propria
+      <a href="https://policies.google.com/privacy?hl=it">informativa sulla privacy</a>. Lo sviluppatore riceve da Google Play solo statistiche aggregate e anonime
+      (numero di installazioni, versioni di Android, arresti anomali) che non permettono di identificarti.</p>
+  </section>
+
+  <section>
+    <h2><i>🌐</i>Versione web</h2>
+    <p>Il sito è ospitato da <b>GitHub Pages</b> (GitHub, Inc.). Come qualsiasi server web, GitHub può registrare l'indirizzo IP e
+      i dati tecnici della richiesta per sicurezza e funzionamento del servizio, secondo la
+      <a href="https://docs.github.com/it/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a>.
+      Lo sviluppatore non ha accesso a questi registri. Il sito non usa cookie.</p>
+    <p>Se aggiungi il gioco alla schermata Home dal browser, valgono le stesse regole: i progressi restano nel browser.</p>
+  </section>
+
+  <section>
+    <h2><i>🗑️</i>Cancellare i tuoi dati</h2>
+    <ul>
+      <li><b>App:</b> disinstallala, oppure vai in <i>Impostazioni → App → Diga dopo Diga → Spazio di archiviazione → Cancella dati</i>.</li>
+      <li><b>Sito:</b> cancella i dati del sito dalle impostazioni del browser (cronologia / dati dei siti).</li>
+    </ul>
+    <p>In entrambi i casi si cancellano stelle e preferenze audio; non c'è nulla da cancellare sui server dello sviluppatore.</p>
+  </section>
+
+  <section>
+    <h2><i>🧒</i>Bambini</h2>
+    <p>Il gioco è adatto a tutte le età. Poiché non raccoglie dati personali di nessun utente, non raccoglie neppure dati di minori
+      (in linea con il GDPR, il Codice privacy italiano e la normativa statunitense COPPA). Non ci sono link a pagamenti, pubblicità o social.
+      Gli unici link esterni sono quelli di questa pagina.</p>
+  </section>
+
+  <section>
+    <h2><i>⚖️</i>I tuoi diritti</h2>
+    <p>Lo sviluppatore non tratta dati personali, quindi non ha dati da mostrarti, correggere o cancellare. Restano comunque i tuoi diritti
+      previsti dal Regolamento (UE) 2016/679 (GDPR): puoi scrivere all'indirizzo indicato sopra per qualsiasi chiarimento e puoi presentare
+      reclamo al <a href="https://www.garanteprivacy.it">Garante per la protezione dei dati personali</a>.</p>
+  </section>
+
+  <section>
+    <h2><i>📝</i>Modifiche</h2>
+    <p>Se in futuro il gioco aggiungesse funzioni che usano dati (per esempio classifiche online), questa pagina verrà aggiornata
+      <b>prima</b> dell'aggiornamento dell'app, con la nuova data in alto e, se necessario, la richiesta del tuo consenso.</p>
+  </section>
+</main>
+
+<!-- =========================== ENGLISH =========================== -->
+<main lang-block="en">
+  <div class="tldr">
+    <h2>In short</h2>
+    <p>Diga dopo Diga (<i>Dam after Dam</i>) <b>does not collect, send or share any personal data</b>. There are no accounts, ads,
+      usage analytics, tracking cookies or third-party services in the game. Your progress stays on your device only.</p>
+    <div class="chips">
+      <span class="chip"><b>✓</b> No account</span><span class="chip"><b>✓</b> No ads</span>
+      <span class="chip"><b>✓</b> No tracking</span><span class="chip"><b>✓</b> Works offline</span><span class="chip"><b>✓</b> Suitable for all ages</span>
+    </div>
+  </div>
+
+  <section>
+    <h2><i>👤</i>Who we are</h2>
+    <p>Diga dopo Diga is developed by <span class="todo">[FULL NAME]</span> ("the developer").
+      For any question about this policy write to <span class="todo">[CONTACT EMAIL]</span>
+      or open an issue on <a href="https://github.com/J0joFra/dam-after-dam/issues">GitHub</a>.</p>
+  </section>
+
+  <section>
+    <h2><i>💾</i>What stays on your device</h2>
+    <p>To remember your progress the game stores two small items in the device's local storage
+      (<code>localStorage</code> of the app or browser). They never leave the device and the developer cannot see them.</p>
+    <table class="tbl">
+      <tr><th>What</th><th>Why</th><th>Where</th></tr>
+      <tr><td>Stars earned in each level and whether you have seen the tutorial (<code>diga-dopo-diga-v1</code>)</td><td>Unlock levels and skip the tutorial</td><td>Device only</td></tr>
+      <tr><td>Music and sound effects on or off (<code>diga-dopo-diga-audio</code>)</td><td>Remember your choice</td><td>Device only</td></tr>
+    </table>
+    <p class="muted">They contain no name, location, device identifiers or other personal data.</p>
+  </section>
+
+  <section>
+    <h2><i>🚫</i>What we don't do</h2>
+    <ul>
+      <li>We do not ask for or collect your name, email, phone number, photos, contacts or location.</li>
+      <li>We do not use advertising IDs, analytics, third-party crash reporting or profiling cookies.</li>
+      <li>There are no in-app purchases, ads, chat or social features.</li>
+      <li>We do not sell or share data with anyone: we have no data to share.</li>
+      <li>Music, sounds, fonts and graphics are bundled with the game or generated on the device: nothing is downloaded from other services while you play.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><i>📱</i>Android app: permissions</h2>
+    <table class="tbl">
+      <tr><th>Permission</th><th>What it is for</th></tr>
+      <tr><td>Vibration</td><td>A short vibration when you bump into something, win, or get caught by the wolf.</td></tr>
+      <tr><td>Internet access</td><td>Standard permission included in apps built on the Android WebView. The game works offline and does not use it to send data.</td></tr>
+    </table>
+    <p>The app is distributed through <b>Google Play</b>. As the operator of the store and of Android, Google may process some data
+      (for example to handle downloads, updates and aggregated technical crash statistics) under its own
+      <a href="https://policies.google.com/privacy?hl=en">privacy policy</a>. The developer only receives aggregated, anonymous statistics from Google Play
+      (number of installs, Android versions, crashes) that cannot identify you.</p>
+  </section>
+
+  <section>
+    <h2><i>🌐</i>Web version</h2>
+    <p>The website is hosted on <b>GitHub Pages</b> (GitHub, Inc.). Like any web server, GitHub may log your IP address and technical
+      request data for security and operation of the service, under the
+      <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a>.
+      The developer has no access to these logs. The website uses no cookies.</p>
+    <p>If you add the game to your home screen from the browser, the same applies: progress stays in the browser.</p>
+  </section>
+
+  <section>
+    <h2><i>🗑️</i>Deleting your data</h2>
+    <ul>
+      <li><b>App:</b> uninstall it, or go to <i>Settings → Apps → Diga dopo Diga → Storage → Clear data</i>.</li>
+      <li><b>Website:</b> clear the site data in your browser settings (history / site data).</li>
+    </ul>
+    <p>Either way your stars and audio preferences are deleted; there is nothing to delete on the developer's servers.</p>
+  </section>
+
+  <section>
+    <h2><i>🧒</i>Children</h2>
+    <p>The game is suitable for all ages. Since it collects no personal data from anyone, it collects none from children either
+      (consistent with the GDPR and the US COPPA). There are no links to payments, ads or social networks; the only external links are on this page.</p>
+  </section>
+
+  <section>
+    <h2><i>⚖️</i>Your rights</h2>
+    <p>The developer does not process personal data, so there is no data to show, correct or delete. Your rights under Regulation (EU) 2016/679 (GDPR)
+      still apply: you can write to the address above for any clarification and lodge a complaint with your data protection authority
+      (in Italy, the <a href="https://www.garanteprivacy.it">Garante per la protezione dei dati personali</a>).</p>
+  </section>
+
+  <section>
+    <h2><i>📝</i>Changes</h2>
+    <p>If the game ever adds features that use data (for example online leaderboards), this page will be updated <b>before</b>
+      the app update, with the new date at the top and, where required, a request for your consent.</p>
+  </section>
+</main>
+
+<footer>
+  <span lang-block="it">© Diga dopo Diga · Caratteri: Bricolage Grotesque e Atkinson Hyperlegible (SIL Open Font License).</span>
+  <span lang-block="en">© Diga dopo Diga · Fonts: Bricolage Grotesque and Atkinson Hyperlegible (SIL Open Font License).</span>
+</footer>
+
+<script>
+  var B=document.querySelectorAll(".lang button");
+  function setL(l){ document.documentElement.dataset.l=l; document.documentElement.lang=l; B.forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.set===l); });
+    document.title = l==="en" ? "Privacy · Diga dopo Diga" : "Privacy · Diga dopo Diga";
+    document.querySelector(".back span:last-child").textContent = l==="en" ? "Back to the game" : "Torna al gioco"; }
+  B.forEach(function(b){ b.onclick=function(){ setL(b.dataset.set); }; });
+  setL(document.documentElement.dataset.l);
+</script>
+</body>
+</html>

@@ -6,7 +6,7 @@ name: App Android
 on:
   push:
     branches: [main]
-    paths: ["index.html", "style.css", "js/**", "fonts/**", "icon.svg", "android/**", "capacitor.config.json", "package.json", ".github/workflows/android.yml"]
+    paths: ["index.html", "privacy.html", "style.css", "js/**", "fonts/**", "icon.svg", "android/**", "capacitor.config.json", "package.json", ".github/workflows/android.yml"]
   workflow_dispatch:
 
 jobs:
