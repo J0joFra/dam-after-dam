@@ -157,6 +157,19 @@ Il gioco sarà su `https://<utente>.github.io/dam-after-dam/`.
 Sul telefono, "Aggiungi a schermata Home" lo installa come app a schermo intero,
 bloccata in orizzontale (vedi `manifest.webmanifest`).
 
+## App Android
+
+Il gioco è anche un'app Android (Capacitor, cartella `android/`, package `app.digadopodiga.gioco`), in orizzontale
+e a schermo intero, con tutti i file dentro: funziona senza internet (anche i caratteri sono inclusi, in `fonts/`).
+Nell'app: tasto indietro (chiude la finestra, poi torna ai livelli, poi riduce l'app), vibrazione nativa,
+musica in pausa quando l'app va in secondo piano.
+
+- **APK di prova:** GitHub → Actions → *App Android* → ultima esecuzione → Artifacts → `diga-debug-apk`.
+- **AAB per Google Play:** crea una chiave (`keytool -genkeypair -v -keystore app.keystore -alias diga -keyalg RSA -keysize 2048 -validity 10000`)
+  e aggiungi in Settings → Secrets and variables → Actions i segreti `APP_KEYSTORE_BASE64` (`base64 -w0 app.keystore`),
+  `APP_KEYSTORE_PASSWORD`, `APP_KEY_ALIAS`, `APP_KEY_PASSWORD`. Dalla build successiva c'è anche `diga-release-aab`.
+- In locale: Node 24, JDK 21, Android Studio → `npm ci && npm run sync && npx cap open android`.
+
 ## File
 
 - `index.html`, `style.css`: pagina e stile.
@@ -168,6 +181,8 @@ bloccata in orizzontale (vedi `manifest.webmanifest`).
 - `tools/solve.js`: controlla i livelli (vedi sotto).
 - `tools/viz.js`: mostra un livello in testo, mossa per mossa.
 - `manifest.webmanifest`, `icon.svg`: installazione come app.
+- `js/native.js`: funzioni dell'app Android (nel browser non fa nulla).
+- `fonts/`: caratteri inclusi (Bricolage Grotesque, Atkinson Hyperlegible, licenza SIL OFL).
 
 ## Aggiungere o modificare livelli
 

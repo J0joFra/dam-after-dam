@@ -193,6 +193,9 @@ var Sound = (function(){
   function tap(){ if (!ctx) return null; var a=ctx.createAnalyser(); a.fftSize=2048; master.connect(a); var buf=new Float32Array(a.fftSize);
     return function(){ a.getFloatTimeDomainData(buf); var s=0; for (var i=0;i<buf.length;i++) s+=buf[i]*buf[i]; return Math.sqrt(s/buf.length); }; }
 
-  return { tap:tap, unlock:unlock, play:play, music:startMusic, stopMusic:stopMusic, setMusic:setMusic, setSfx:setSfx, setDanger:setDanger,
+  // l'app Android mette in pausa l'audio quando va in secondo piano
+  function pauseAll(){ if (ctx && ctx.state==="running") ctx.suspend(); }
+  function resumeAll(){ if (ctx && unlocked) ctx.resume(); }
+  return { pause:pauseAll, resume:resumeAll, tap:tap, unlock:unlock, play:play, music:startMusic, stopMusic:stopMusic, setMusic:setMusic, setSfx:setSfx, setDanger:setDanger,
     get musicOn(){ return prefs.music; }, get sfxOn(){ return prefs.sfx; }, get ready(){ return unlocked; } };
 })();

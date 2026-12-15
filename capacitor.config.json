@@ -1,0 +1,9 @@
+{
+  "appId": "app.digadopodiga.gioco",
+  "appName": "Diga dopo Diga",
+  "webDir": "www",
+  "android": { "backgroundColor": "#10201a" },
+  "plugins": {
+    "SystemBars": { "insetsHandling": "native", "initialViewportFitValueHint": "cover", "hidden": true }
+  }
+}

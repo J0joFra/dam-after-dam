@@ -47,7 +47,7 @@ var game = { lv:0, L:null, st:null, w:null, undo:[], ended:null, modal:null, coa
 
 function rnd(a,b){ return a+Math.random()*(b-a); }
 function hash(x,y,k){ var h=(x*374761393+y*668265263+k*2147483647)|0; h=Math.imul(h^(h>>>13),1274126177); return ((h^(h>>>16))>>>0)/4294967295; }
-function vibrate(ms){ try { if (navigator.vibrate) navigator.vibrate(ms); } catch(e){} }
+function vibrate(ms){ if (window.nativeVibrate) return window.nativeVibrate(ms); try { if (navigator.vibrate) navigator.vibrate(ms); } catch(e){} }
 
 // Aiuto: aperto per qualche secondo, poi resta solo l'etichetta (su telefono)
 var coachTimer=0;
@@ -1234,7 +1234,7 @@ function renderGrid(){
 }
 function homeEnter(){ renderGrid(); homeResize(); document.body.dataset.season="spring"; Sound.setDanger(false); Sound.music("home"); }
 function goFullscreenLandscape(){
-  if (!isTouch) return;
+  if (!isTouch || document.documentElement.classList.contains("native")) return;   // nell'app è già a schermo intero e in orizzontale
   try {
     var el=document.documentElement, p=el.requestFullscreen && el.requestFullscreen({ navigationUI:"hide" });
     if (p && p.then) p.then(function(){ try { var q=screen.orientation&&screen.orientation.lock&&screen.orientation.lock("landscape"); if (q&&q.catch) q.catch(function(){}); } catch(e){} }).catch(function(){});
@@ -1381,6 +1381,18 @@ document.addEventListener("visibilitychange",function(){ lastT=0; });
 document.querySelectorAll("[data-ic]").forEach(function(el){ el.innerHTML=icon(el.dataset.ic, 20); });
 window.game=game;
 window.__api={ load:load, act:act, unlocked:function(i){ return unlocked(i); }, stars:function(o){ if (o) progress.stars=o; return progress; } }; window.__hint=planHint;
+// Agganci per l'app Android (js/native.js): tasto indietro e ritorno dall'app in secondo piano
+window.DigaApp = {
+  back: function(){   // true se ha fatto qualcosa, false se si è già sulla schermata iniziale
+    if (!$("modal").hidden) {
+      if (game.modal === "intro") { closeModal(); if (!game.started) Sound.play("start"); game.started = true; return true; }
+      closeModal(); if (game.ended && !$("game").hidden) showScreen("home"); return true;
+    }
+    if (!$("game").hidden) { showScreen("home"); return true; }
+    return false;
+  },
+  resume: function(){ resize(); homeResize(); }
+};
 showScreen("home");
 requestAnimationFrame(loop);
 })();
