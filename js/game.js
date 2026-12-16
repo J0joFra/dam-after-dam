@@ -64,7 +64,7 @@ function say(t,warn){
 
 function act(kind, dir){
   if (game.ended || game.modal) return;
-  if (game.coachHint){ game.coachHint=false; $("coach").hidden=true; game.coachAt=-1; }
+  if (game.coachHint && !game.coachAuto){ game.coachHint=false; $("coach").hidden=true; game.coachAt=-1; }
   var s=game.st, w=game.w, cost, msg="", before={ bx:s.bx, by:s.by };
   if (kind==="move"){
     if (s.face!==dir){ s.face=dir; Sound.play("turn"); updateUI(); return; }
@@ -314,13 +314,24 @@ var TUTORIAL=[
   { t:"Aiuti e stelle", art:function(){ return '<div class="tut-row">'+'<span class="tut-fb"><span class="tut-ring" style="--ring:#f3c94a">'+icon("bulb",26)+'</span><b>Aiuto</b></span>'+'<span class="tut-fb"><span class="tut-ring" style="--ring:#cfd8de">'+icon("reset",26)+'</span><b>Da capo</b></span>'+'<span class="tut-fb"><span class="tut-ring" style="--ring:#cfd8de">'+icon("help",26)+'</span><b>Regole</b></span></div>'; },
     p:"La lampadina mostra le prossime mosse e un consiglio. Non si torna indietro: se sbagli, ricomincia da capo. Fai 3 stelle usando al massimo 2 ore più del minimo. Per sbloccare un livello servono 2 stelle in quello prima, oppure 5 stelle negli ultimi 3." }
 ];
-var tut={ k:0, done:null };
-function showTutorial(done){ tut.k=0; tut.done=done; renderTutorial(); }
+var TUTORIAL_FIRST=[
+  { t:"Sei un castoro ingegnere", art:function(){ return '<div class="tut-big">'+icon("moon",56)+'</div>'; },
+    p:"Ogni livello è una notte: porta l'acqua al livello giusto per la tana prima dell'alba. Ogni mossa costa ore, le vedi in alto a sinistra." },
+  { t:"Ti guido io", art:function(){ return '<div class="tut-row">'+tutFb("gnaw","#46c46a","Azione")+'</div>'+hexArrows(); },
+    p:"" }
+];
+var tut={ k:0, done:null, list:TUTORIAL };
+function showTutorial(done, short){
+  tut.k=0; tut.done=done; tut.list=short ? TUTORIAL_FIRST : TUTORIAL;
+  TUTORIAL_FIRST[1].p = isTouch ? "Scorri il dito sulla mappa per muoverti. Il pulsante grande in basso a destra fa il resto: rosicchia, prende, costruisce. Nei primi livelli ti mostro io, passo passo, cosa toccare."
+    : "Muoviti coi tasti Q E A D Z C o cliccando una casella vicina. Il pulsante grande (o la barra spaziatrice) fa il resto: rosicchia, prende, costruisce. Nei primi livelli ti mostro io, passo passo, cosa fare.";
+  renderTutorial();
+}
 function renderTutorial(){
-  var T=TUTORIAL[tut.k], last=tut.k===TUTORIAL.length-1, dots="";
-  for (var i=0;i<TUTORIAL.length;i++) dots+='<i class="'+(i===tut.k?'on':'')+'"></i>';
+  var T=tut.list[tut.k], last=tut.k===tut.list.length-1, dots="";
+  for (var i=0;i<tut.list.length;i++) dots+='<i class="'+(i===tut.k?'on':'')+'"></i>';
   openModal("tutorial", '<button class="dlg-x" data-do="tend" aria-label="Chiudi">×</button><div class="tut">'+
-    '<div class="tut-art">'+T.art()+'</div><div class="tut-body"><div class="eyebrow">Come si gioca · '+(tut.k+1)+'/'+TUTORIAL.length+'</div><h2>'+T.t+'</h2><p>'+T.p+'</p>'+
+    '<div class="tut-art">'+T.art()+'</div><div class="tut-body"><div class="eyebrow">Come si gioca · '+(tut.k+1)+'/'+tut.list.length+'</div><h2>'+T.t+'</h2><p>'+T.p+'</p>'+
     '<div class="tut-dots">'+dots+'</div><div class="row">'+(tut.k>0?'<button class="btn" data-do="tprev">'+icon("back",16)+' Indietro</button>':'')+
     '<button class="action" data-do="'+(last?'tend':'tnext')+'">'+(last?(tut.done?'Gioca '+icon("play",16):'Ho capito'):'Avanti '+icon("next",16))+'</button></div></div></div>', "tutorial");
 }
@@ -369,7 +380,7 @@ function makeDisp(s,w){
 }
 function load(n, opts){
   opts=opts||{};
-  game.lv=n; game.L=LEVELS[n]; game.st=null; setCur(newState(game.L),false); game.undo=[]; game.ended=null; game.coachOff=false; game.trans=null; game.started=false; game.coachHint=false;
+  game.lv=n; game.L=LEVELS[n]; game.st=null; setCur(newState(game.L),false); game.undo=[]; game.ended=null; game.coachOff=false; game.trans=null; game.started=false; game.coachAuto=!!(n<GUIDED && LEVELS[n].coach && !starsOf(n)); game.coachHint=game.coachAuto; game.guide=null; guideCache.key=null;
   game.w=calcWater(game.st); game.disp=makeDisp(game.st,game.w); game.fx=[]; game.parts=[]; game.amb=[]; game.bgKey=""; game.logAnim={}; game.lostLogs=[];
   closeModal(); say("");
   $("lvNum").textContent=String(n+1);
@@ -382,6 +393,31 @@ function load(n, opts){
   document.body.dataset.season=game.L.season;
   game.hint=null; game.splash=0; prepareHint();
   showScreen("game"); resize(); updateUI(); if (opts.intro!==false) showIntro(); Sound.music(game.L.season);
+}
+function coachText(t){
+  if (isTouch) return t.replace(/\s*\(sul computer:[^)]*\)/g,"");
+  return t.replace(/Scorri il dito in una delle sei direzioni, o tocca una casella vicina \(sul computer: ([^)]*)\)/,"Muoviti coi tasti $1 o clicca una casella vicina")
+          .replace(/premi il pulsante grande in basso a destra/,"premi il pulsante grande in basso a destra (o la barra spaziatrice)");
+}
+// Guida dei primi livelli: dalla prossima mossa della soluzione, cosa indicare (un gesto sulla mappa o un pulsante)
+var guideCache={ key:null, tok:null }, GUIDED=10; // i primi 10 livelli insegnano un concetto alla volta: lì la guida parte da sola
+function guideNext(){
+  var s=game.st; if (game.ended || game.modal) return null;
+  var key=stateKey(s);
+  if (guideCache.key!==key){ var path=findHint(); guideCache.key=key; guideCache.tok=(path && path.length && pathWins(s,game.w,path)) ? path[0] : null; }
+  var t=guideCache.tok; if (!t) return null;
+  if (t==="c") return { btn:"btnTail" };
+  if (t==="z") return { btn:"btnWait" };
+  if (t==="q") return { btn:"btnDrop" };
+  var dir=TOKEN_DIR[t], cur=s.sub && s.view==="in" ? s.sub : s;
+  if (t===t.toLowerCase()) return { swipe:dir };
+  if (cur.face===dir) return { btn:"btnAction" };
+  // girarsi: col gesto se lì non si può camminare (si gira e basta), altrimenti col pulsante viola
+  return moveFor(cur,game.w,dir).ok ? { btn:"btnRotate" } : { swipe:dir };
+}
+function setGuide(gd){
+  game.guide=gd;
+  ["btnAction","btnTail","btnWait","btnDrop","btnRotate"].forEach(function(id){ $(id).classList.toggle("guide", !!(gd && gd.btn===id)); });
 }
 function coachStep(){
   var c=game.L.coach; if (!c || !game.coachHint || game.ended || game.st.linked) return null;
@@ -419,11 +455,12 @@ function updateUI(){
   Sound.setDanger(near);
   var cs=coachStep(), co=$("coach");
   if (cs){
-    co.hidden=false; $("coachStep").textContent=(cs.k+1)+"/"+cs.n; $("coachText").textContent=cs.step.t;
-    if (game.coachShown!==cs.k+"/"+game.lv){ game.coachShown=cs.k+"/"+game.lv; openCoach(isTouch ? 5000 : 0); }
+    co.hidden=false; $("coachStep").textContent=(cs.k+1)+"/"+cs.n; $("coachText").textContent=coachText(cs.step.t);
+    if (game.coachShown!==cs.k+"/"+game.lv){ game.coachShown=cs.k+"/"+game.lv; openCoach(isTouch && !game.coachAuto ? 5000 : 0); }
     var at=cs.step.at(s,w), at0=Array.isArray(at)?at[0]:at, top = at0>=0 && ((at0/s.W)|0) >= s.H/2;
     co.classList.toggle("top",top); co.classList.toggle("bottom",!top); game.coachAt=at;
   } else { co.hidden=true; game.coachAt=-1; }
+  setGuide(cs && game.coachAuto ? guideNext() : null);
   if (game.hover>=0) showCell(game.hover);
 }
 function showCell(i){
@@ -843,6 +880,17 @@ function drawScene(view, s, w, d, t, dt, o){
     g.strokeStyle="#ffd28a"; g.lineWidth=3; g.globalAlpha=0.5+0.5*pl;
     g.beginPath(); g.arc(kx,ky,R*(1.0+0.15*pl),0,7); g.stroke(); g.restore();
   });
+  if (o.guide && o.guide.swipe && !s.under){
+    var gang=DIR_ANGLE[o.guide.swipe], bx0=G.ox+d.ux*R, by0=G.oy+d.uy*R, gp=reduce?0.6:((t%1500)/1500);
+    var gm=Math.min(1,gp/0.7), ge=1-Math.pow(1-gm,3), glen=R*1.55, gx=bx0+Math.cos(gang)*(R*0.35+ge*glen), gy=by0+Math.sin(gang)*(R*0.35+ge*glen);
+    var gal=gp<0.08?gp/0.08:gp>0.8?Math.max(0,1-(gp-0.8)/0.2):1;
+    g.save(); g.globalAlpha=gal;
+    g.strokeStyle="rgba(255,255,255,0.75)"; g.lineWidth=Math.max(4,R*0.16); g.lineCap="round";
+    g.beginPath(); g.moveTo(bx0+Math.cos(gang)*R*0.35, by0+Math.sin(gang)*R*0.35); g.lineTo(gx,gy); g.stroke();
+    g.fillStyle="rgba(255,255,255,0.95)"; g.beginPath(); g.arc(gx,gy,Math.max(8,R*0.24),0,7); g.fill();
+    g.strokeStyle="rgba(240,138,51,0.95)"; g.lineWidth=Math.max(2,R*0.07); g.beginPath(); g.arc(gx,gy,Math.max(8,R*0.24)+R*0.12*(1-gal*0.5),0,7); g.stroke();
+    g.restore();
+  }
   if (o.action!=null){
     var ax=CX(G,s,o.action), ay=CY(G,s,o.action);
     g.save(); g.strokeStyle="#ffb35c"; g.lineWidth=2.5; g.setLineDash([6,4]); g.lineDashOffset=reduce?0:-t/60; hexPath(g,ax,ay,R*0.86); g.stroke(); g.restore();
@@ -1249,7 +1297,7 @@ function loop(t){
     if (!$("game").hidden && game.st){
       var a=(game.ended||game.modal)?null:actionFor(game.st,game.w,game.st.face);
       drawScene(view, game.st, game.w, game.disp, t, dt, {
-        season:game.st.inside?"lodge":game.L.season, quote:game.quote, coachAt:game.modal?-1:game.coachAt, action:a?a.target:null, actionKind:a?a.kind:null, hover:game.hover,
+        season:game.st.inside?"lodge":game.L.season, quote:game.quote, coachAt:game.modal?-1:game.coachAt, guide:game.modal?null:game.guide, action:a?a.target:null, actionKind:a?a.kind:null, hover:game.hover,
         splash:game.splash, fx:game.fx, amb:game.amb, logAnim:game.logAnim, lostLogs:game.lostLogs, hint:(game.modal||game.ended)?null:game.hint, night:1-Math.max(0,game.st.hours)/game.L.hours
       });
       drawTrans(t);
@@ -1327,7 +1375,7 @@ $("btnPlay").addEventListener("click",function(){
   goFullscreenLandscape(); var f=-1, i;
   for (i=0;i<LEVELS.length;i++) if (!starsOf(i) && unlocked(i)){ f=i; break; }
   if (f<0) for (i=LEVELS.length-1;i>=0;i--) if (unlocked(i)){ f=i; break; }
-  if (!progress.tutorial) showTutorial(function(){ load(Math.max(0,f)); }); else load(Math.max(0,f));
+  if (!progress.tutorial) showTutorial(function(){ load(Math.max(0,f)); }, true); else load(Math.max(0,f));
 });
 $("btnHow").addEventListener("click",function(){ showTutorial(null); });
 $("lvGrid").addEventListener("click",function(e){
@@ -1340,7 +1388,7 @@ $("modal").addEventListener("click",function(e){
   if (e.target===$("modal") && game.modal==="tutorial"){ endTutorial(); return; }
   var b=e.target.closest("[data-do]"); if (!b) return;
   var d=b.dataset.do;
-  if (d==="tnext"){ tut.k=Math.min(TUTORIAL.length-1,tut.k+1); renderTutorial(); return; }
+  if (d==="tnext"){ tut.k=Math.min(tut.list.length-1,tut.k+1); renderTutorial(); return; }
   if (d==="tprev"){ tut.k=Math.max(0,tut.k-1); renderTutorial(); return; }
   if (d==="tend"){ endTutorial(); return; }
   if (d==="start"){ closeModal(); if (!game.started) Sound.play("start"); game.started=true; }
@@ -1351,7 +1399,11 @@ $("modal").addEventListener("click",function(e){
 });
 function cellAt(e){ var r=cv.getBoundingClientRect(); return cellAtPx(view.geo, game.st, e.clientX-r.left, e.clientY-r.top); }
 // Un passo nella direzione indicata (gira e muove insieme)
-function go(dir){ if (game.ended || game.modal) return; if (game.st.face!==dir) act("move",dir); act("move",dir); }
+function go(dir){
+  if (game.ended || game.modal) return;
+  if (game.st.face!==dir){ act("move",dir); var cs=game.st.sub && game.st.view==="in" ? game.st.sub : game.st; if (!moveFor(cs,game.w,dir).ok && actionFor(cs,game.w,dir)) return; }
+  act("move",dir);
+}
 function dirFromAngle(a){ var best="e", bd=9; DIR_NAMES.forEach(function(dn){ var d=Math.abs(Math.atan2(Math.sin(a-DIR_ANGLE[dn]),Math.cos(a-DIR_ANGLE[dn]))); if (d<bd){ bd=d; best=dn; } }); return best; }
 cv.addEventListener("pointermove",function(e){ if (e.pointerType!=="mouse") return; game.hover=cellAt(e); if (game.hover>=0) showCell(game.hover); });
 cv.addEventListener("pointerleave",function(){ game.hover=-1; });
@@ -1380,7 +1432,7 @@ document.addEventListener("visibilitychange",function(){ lastT=0; });
 
 document.querySelectorAll("[data-ic]").forEach(function(el){ el.innerHTML=icon(el.dataset.ic, 20); });
 window.game=game;
-window.__api={ load:load, act:act, unlocked:function(i){ return unlocked(i); }, stars:function(o){ if (o) progress.stars=o; return progress; } }; window.__hint=planHint;
+window.__api={ load:load, act:act, go:go, unlocked:function(i){ return unlocked(i); }, stars:function(o){ if (o) progress.stars=o; return progress; } }; window.__hint=planHint;
 // Agganci per l'app Android (js/native.js): tasto indietro e ritorno dall'app in secondo piano
 window.DigaApp = {
   back: function(){   // true se ha fatto qualcosa, false se si è già sulla schermata iniziale
