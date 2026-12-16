@@ -387,3 +387,8 @@ kbd{font-family:ui-monospace,Menlo,monospace;font-size:11px;border:1px solid var
 /* pulsante grande senza azione: un suggerimento breve al posto del cerchio vuoto */
 .fb.main .nohint{font:700 11px/1.2 system-ui,sans-serif;color:rgba(255,255,255,.9);text-align:center;padding:0 10px}
 .fb.main:disabled:has(.nohint){opacity:.75}
+/* Piede della schermata iniziale: privacy e lingua */
+.hero .home-foot{display:flex;align-items:center;gap:12px;margin-top:12px}
+.hero .home-foot .privacy-link{margin-top:0}
+.lang-btn{font:800 11.5px/1 system-ui,sans-serif;letter-spacing:.06em;color:#dfe9e1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:5px 10px;cursor:pointer}
+.lang-btn:active{transform:scale(.94)}

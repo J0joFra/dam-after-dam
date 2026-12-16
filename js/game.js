@@ -360,7 +360,7 @@ function showIntro(){
   var controls = isTouch ? "Scorri il dito sulla mappa per muoverti. Le azioni sono i pulsanti tondi in basso a destra." : "Q E A D Z C (o le frecce) per muoverti, Spazio per l'azione (o i pulsanti tondi in basso a destra).";
   openModal("intro", (I.kind?'<canvas class="intro-cv" id="introCv" width="320" height="160" aria-hidden="true"></canvas>':'')+
     '<div><div class="eyebrow">'+(n+1)+' · '+SEASONS[L.season].name+'</div><h2 class="intro-name">'+L.name+'</h2>'+
-    '<span class="new">'+(function(t){ t=t.replace(/^(Novità|Sfida|Gran finale): ?/,""); return t.charAt(0).toUpperCase()+t.slice(1); })(I.title)+'</span>'+
+    '<span class="new">'+(function(t){ t=t.replace(/^(Novità|Sfida|Gran finale|New|Challenge|Grand finale): ?/,""); return t.charAt(0).toUpperCase()+t.slice(1); })(I.title)+'</span>'+
     '<div class="goalchips">'+goalChipsHTML(L,game.st)+'</div>'+
     '<details'+(!isTouch || !starsOf(n) ? ' open' : '')+'><summary>Regole</summary><p>'+I.text+'</p><p>'+L.goal+'</p>'+(n===0?'<p>'+controls+'</p>':'')+'</details>'+
     '<div class="row"><button class="action" data-do="start">'+icon("play",16)+(game.started?' Continua':' Gioca')+'</button></div></div>', "intro"+(I.kind?"":" noanim"));
@@ -409,10 +409,13 @@ function shortHint(s,w){
   if (c.inside) return "Girati verso<br>la terra";
   return c.dig ? "Girati verso<br>albero o terra" : "Girati verso<br>un albero";
 }
-function coachText(t){
-  if (isTouch) return t.replace(/\s*\(sul computer:[^)]*\)/g,"");
+function coachText(t){ var r=coachText0(t); if (typeof EN_VALUES!=="undefined") EN_VALUES.add(r); return r; }
+function coachText0(t){
+  if (isTouch) return t.replace(/\s*\((sul computer|on a computer):[^)]*\)/g,"");
   return t.replace(/Scorri il dito in una delle sei direzioni, o tocca una casella vicina \(sul computer: ([^)]*)\)/,"Muoviti coi tasti $1 o clicca una casella vicina")
-          .replace(/premi il pulsante grande in basso a destra/,"premi il pulsante grande in basso a destra (o la barra spaziatrice)");
+          .replace(/premi il pulsante grande in basso a destra/,"premi il pulsante grande in basso a destra (o la barra spaziatrice)")
+          .replace(/Swipe in one of the six directions, or tap a neighbouring cell \(on a computer: ([^)]*)\)/,"Move with the $1 keys or click a neighbouring cell")
+          .replace(/press the big button at the bottom right/,"press the big button at the bottom right (or the space bar)");
 }
 // Guida dei primi livelli: dalla prossima mossa della soluzione, cosa indicare (un gesto sulla mappa o un pulsante)
 var guideCache={ key:null, tok:null }, GUIDED=10; // i primi 10 livelli insegnano un concetto alla volta: lì la guida parte da sola
@@ -1002,7 +1005,9 @@ function trailPos(G,s,an,t,lost){
   var n=an.cells.length-1; if (n<=0) return null;
   var p=(t-an.t0)/1000*5; if (p>=n) return null;
   var k=Math.floor(p), f=p-k, a=an.cells[k], b=an.cells[k+1];
+  if (a==null || b==null) return null;
   var ax=CX(G,s,a), ay=CY(G,s,a), bx=CX(G,s,b), by=CY(G,s,b);
+  if (!isFinite(ax+ay+bx+by)) return null;
   return { x:ax+(bx-ax)*f, y:ay+(by-ay)*f, a:Math.atan2(by-ay,bx-ax)*0.25, fade: lost && k===n-1 ? 1-f : 1 };
 }
 // Anteprima di uno scavo: come cambia il lago dove si trova il castoro e se le tane migliorano o peggiorano.
@@ -1498,6 +1503,11 @@ $("btnPlay").addEventListener("click",function(){
   if (!progress.tutorial) showTutorial(function(){ load(Math.max(0,f)); }, true); else load(Math.max(0,f));
 });
 $("btnHow").addEventListener("click",function(){ showTutorial(null); });
+// Lingua: il pulsante mostra l'altra lingua; la scelta resta salvata
+(function(){ var b=$("btnLang"), other=LANG==="en"?"it":"en";
+  b.textContent=other.toUpperCase(); b.setAttribute("aria-label", other==="en"?"Language: English":"Lingua: italiano"); b.title=other==="en"?"English":"Italiano";
+  b.addEventListener("click",function(){ setLang(other); });
+  $("privLink").href="privacy.html?lang="+LANG; })();
 $("lvGrid").addEventListener("click",function(e){
   var lk=e.target.closest("[data-locked]"); if (lk){ Sound.play("bump"); homeToast(LOCK_MSG); return; }
   var b=e.target.closest("[data-lv]"); if (b){ goFullscreenLandscape(); load(+b.dataset.lv); }
