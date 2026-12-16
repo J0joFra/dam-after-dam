@@ -313,6 +313,8 @@ var TUTORIAL=[
     p:"Quando ci sono i lupi compaiono altri due pulsanti. Battere la coda in acqua li fa scappare nella tana per qualche ora (costa 1 ora). La clessidra fa passare un'ora senza muoversi. In acqua profonda sei al sicuro." },
   { t:"Acqua, dighe e tane", art:function(){ return '<div class="tut-big tut-drops"><svg viewBox="0 0 24 24" width="40" height="40"><path d="M12 3c3 4 6 7 6 10.5a6 6 0 0 1-12 0C6 10 9 7 12 3z" fill="#3a9ad6"/></svg><svg viewBox="0 0 24 24" width="40" height="40"><path d="M12 3c3 4 6 7 6 10.5a6 6 0 0 1-12 0C6 10 9 7 12 3z" fill="none" stroke="#3a9ad6" stroke-width="2" stroke-dasharray="3 2"/></svg></div>'; },
     p:"Le gocce sopra una tana dicono quanta acqua le serve: l'ingresso sott'acqua, la camera all'asciutto. Una diga di tronchi alza l'acqua di 1, sigillata col fango di 2. In alcuni livelli entri anche nella tana, vista di lato: lì l'acqua cade e si livella." },
+  { t:"Dentro la tana", art:function(){ return '<div class="tut-row">'+tutFb("dig","#46c46a","Scava")+tutFb("pickkit","#46c46a","Cucciolo")+tutFb("build","#46c46a","Tappo")+'</div>'; },
+    p:"In alcuni livelli vedi la tana tagliata a metà. Ti muovi solo dove hai qualcosa sotto le zampe, oppure nuotando. La terra marrone si scava e l'acqua scende sempre dove è più basso; la roccia grigia no. Un ramo in una galleria fa da tappo. I cuccioli non devono bagnarsi: con un cucciolo in bocca non puoi nuotare." },
   { t:"Aiuti e stelle", art:function(){ return '<div class="tut-row">'+'<span class="tut-fb"><span class="tut-ring" style="--ring:#f3c94a">'+icon("bulb",26)+'</span><b>Aiuto</b></span>'+'<span class="tut-fb"><span class="tut-ring" style="--ring:#cfd8de">'+icon("reset",26)+'</span><b>Da capo</b></span>'+'<span class="tut-fb"><span class="tut-ring" style="--ring:#cfd8de">'+icon("help",26)+'</span><b>Regole</b></span></div>'; },
     p:"La lampadina mostra le prossime mosse e un consiglio. Non si torna indietro: se sbagli, ricomincia da capo. Fai 3 stelle usando al massimo 2 ore più del minimo. Per sbloccare un livello servono 2 stelle in quello prima, oppure 5 stelle negli ultimi 3." }
 ];
@@ -601,17 +603,25 @@ function drawInsideGoals(g,G,s,w,t){
   if (firstK>=0 && s.storeNeed>0) badge(firstK, storeCount(s)>=s.storeNeed, storeCount(s)+"/"+s.storeNeed);
   if (firstG>=0 && s.vegNeed>0) badge(firstG, vegCount(s)>=s.vegNeed, vegCount(s)+"/"+s.vegNeed);
   if (s.src>=0 && s.flood>0 && s.inflow>0){
-    var bx=CX(G,s,s.src)+R*0.9, by=CY(G,s,s.src)-R*0.9, r=Math.max(11,R*0.4), blocked=!rainReachesBeds(s);
-    g.fillStyle=blocked?"#2b8a4a":"#2c5f8a"; g.beginPath(); g.arc(bx,by,r,0,7); g.fill(); g.strokeStyle="#fff"; g.lineWidth=2; g.stroke();
-    g.fillStyle="#bfe6ff"; g.beginPath(); g.moveTo(bx-r*0.45,by-r*0.55); g.quadraticCurveTo(bx-r*0.1,by-r*0.1,bx-r*0.45,by+r*0.05); g.quadraticCurveTo(bx-r*0.8,by-r*0.1,bx-r*0.45,by-r*0.55); g.fill();
-    g.fillStyle="#fff"; g.font="800 "+Math.round(r*0.85)+"px system-ui, sans-serif"; g.textAlign="center"; g.textBaseline="middle"; g.fillText(s.flood,bx+r*0.2,by+1);
+    var bx=CX(G,s,s.src)+R*1.25, by=CY(G,s,s.src)-R*0.85, r=Math.max(16,R*0.62), blocked=!rainReachesBeds(s);
+    g.fillStyle=blocked?"#e8f2f8":"#d6e4ee"; g.strokeStyle=blocked?"#2b8a4a":"#2c5f8a"; g.lineWidth=2.5;
+    g.beginPath(); g.arc(bx-r*0.55,by,r*0.55,Math.PI*0.5,Math.PI*1.5); g.arc(bx-r*0.1,by-r*0.35,r*0.6,Math.PI,Math.PI*1.95); g.arc(bx+r*0.55,by,r*0.5,Math.PI*1.5,Math.PI*0.5); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle="#1f4f78"; g.font="800 "+Math.round(r*0.85)+"px system-ui, sans-serif"; g.textAlign="center"; g.textBaseline="middle"; g.fillText(blocked?"✓":s.flood,bx,by+1);
+    if (!reduce && !blocked){ g.fillStyle="#5fb4ea"; for (var dq=0;dq<3;dq++){ var dp=((t/700)+dq/3)%1; g.globalAlpha=1-dp; g.beginPath(); g.ellipse(bx-r*0.5+dq*r*0.5, by+r*0.6+dp*r*0.8, r*0.08, r*0.15,0,0,7); g.fill(); } g.globalAlpha=1; }
   }
 }
 // ---------- Tana in sezione ----------
 function earthCell(g,cx,cy,R,x,y,rock){
-  hexPath(g,cx,cy,R+0.6); g.fillStyle=rock?mix("#6a645d","#4f4a44",hash(x,y,5)):mix("#7b5434","#6a4529",hash(x,y,5)); g.fill();
-  for (var q=0;q<4;q++){ g.fillStyle=rock?"rgba(255,255,255,0.08)":"rgba(40,22,10,0.35)"; g.beginPath(); g.arc(cx+(hash(x,y,q+20)-0.5)*R*1.2, cy+(hash(x,y,q+30)-0.5)*R*1.2, R*(0.06+0.06*hash(x,y,q+40)),0,7); g.fill(); }
-  if (!rock && hash(x,y,50)<0.35){ g.strokeStyle="rgba(205,170,120,0.45)"; g.lineWidth=Math.max(1,R*0.05); g.beginPath(); var rx=cx+(hash(x,y,51)-0.5)*R, ry=cy-R*0.6; g.moveTo(rx,ry); g.quadraticCurveTo(rx+R*0.3,ry+R*0.4,rx-R*0.1,ry+R*1.1); g.stroke(); }
+  hexPath(g,cx,cy,R+0.6); g.fillStyle=rock?mix("#77736d","#5e5a55",hash(x,y,5)):mix("#7b5434","#6a4529",hash(x,y,5)); g.fill();
+  if (rock){
+    g.save(); hexPath(g,cx,cy,R+0.6); g.clip();
+    for (var q=0;q<3;q++){ var sx=cx+(q-1)*R*0.62+(hash(x,y,q+70)-0.5)*R*0.2, sy=cy+((q%2)?R*0.28:-R*0.22), sr=R*(0.42+0.1*hash(x,y,q+80));
+      var sg=g.createRadialGradient(sx-sr*0.3,sy-sr*0.4,sr*0.1,sx,sy,sr); sg.addColorStop(0,"#a8a49c"); sg.addColorStop(1,"#6a665f");
+      g.fillStyle=sg; g.beginPath(); g.ellipse(sx,sy,sr,sr*0.72,hash(x,y,q+90),0,7); g.fill(); g.strokeStyle="rgba(30,28,25,0.55)"; g.lineWidth=Math.max(1,R*0.04); g.stroke(); }
+    g.restore(); return;
+  }
+  for (var q2=0;q2<4;q2++){ g.fillStyle="rgba(40,22,10,0.35)"; g.beginPath(); g.arc(cx+(hash(x,y,q2+20)-0.5)*R*1.2, cy+(hash(x,y,q2+30)-0.5)*R*1.2, R*(0.06+0.06*hash(x,y,q2+40)),0,7); g.fill(); }
+  if (hash(x,y,50)<0.35){ g.strokeStyle="rgba(205,170,120,0.45)"; g.lineWidth=Math.max(1,R*0.05); g.beginPath(); var rx=cx+(hash(x,y,51)-0.5)*R, ry=cy-R*0.6; g.moveTo(rx,ry); g.quadraticCurveTo(rx+R*0.3,ry+R*0.4,rx-R*0.1,ry+R*1.1); g.stroke(); }
 }
 function buildBgInside(g,G,s){
   var R=G.R, W=s.W, H=s.H, x, y, i;
@@ -725,18 +735,27 @@ function drawVeg(g,cx,cy,c){
   g.fillStyle="#3f9a35"; g.beginPath(); g.ellipse(cx,cy-c*0.18,c*0.07,c*0.2,0,0,7); g.fill();
 }
 function drawKit(g,cx,cy,c,t){
-  var br=reduce?0:Math.sin(t/500)*c*0.01;
-  g.fillStyle="#3a2414"; g.beginPath(); g.ellipse(cx-c*0.2,cy+c*0.1,c*0.12,c*0.05,0.3,0,7); g.fill();
-  g.fillStyle="#9a6438"; g.beginPath(); g.ellipse(cx,cy+c*0.05,c*0.2,c*0.14+br,0,0,7); g.fill();
-  g.fillStyle="#a86f40"; g.beginPath(); g.arc(cx+c*0.17,cy-c*0.02,c*0.11,0,7); g.fill();
-  g.fillStyle="#7a4a28"; g.beginPath(); g.arc(cx+c*0.14,cy-c*0.12,c*0.035,0,7); g.fill();
-  g.strokeStyle="#2a1a0e"; g.lineWidth=1.2; g.beginPath(); g.arc(cx+c*0.2,cy-c*0.03,c*0.025,0.2,2.9); g.stroke();
+  var br=reduce?0:Math.sin(t/500)*c*0.012, k=1.3;
+  var hg=g.createRadialGradient(cx,cy,c*0.05,cx,cy,c*0.42); hg.addColorStop(0,"rgba(255,220,150,0.35)"); hg.addColorStop(1,"rgba(255,220,150,0)");
+  g.fillStyle=hg; g.beginPath(); g.arc(cx,cy,c*0.42,0,7); g.fill();
+  g.save(); g.translate(cx,cy); g.scale(k,k);
+  g.fillStyle="#3a2414"; g.beginPath(); g.ellipse(-c*0.2,c*0.1,c*0.12,c*0.05,0.3,0,7); g.fill();
+  var kg=g.createRadialGradient(-c*0.03,-c*0.02,c*0.02,0,c*0.05,c*0.22); kg.addColorStop(0,"#b77a48"); kg.addColorStop(1,"#8a5530");
+  g.fillStyle=kg; g.beginPath(); g.ellipse(0,c*0.05,c*0.2,c*0.14+br,0,0,7); g.fill();
+  g.fillStyle="#a86f40"; g.beginPath(); g.arc(c*0.17,-c*0.02,c*0.11,0,7); g.fill();
+  g.fillStyle="#6b4022"; g.beginPath(); g.arc(c*0.12,-c*0.12,c*0.04,0,7); g.fill();
+  g.fillStyle="#c79a6a"; g.beginPath(); g.ellipse(c*0.26,c*0.01,c*0.05,c*0.04,0,0,7); g.fill();
+  g.fillStyle="#1d130b"; g.beginPath(); g.arc(c*0.3,-c*0.005,c*0.018,0,7); g.fill();
+  g.strokeStyle="#2a1a0e"; g.lineWidth=1.2; g.beginPath(); g.arc(c*0.19,-c*0.04,c*0.025,0.2,2.9); g.stroke();
+  g.restore();
+  if (!reduce){ var zp=(t/1800)%1; g.globalAlpha=Math.sin(zp*Math.PI)*0.85; g.fillStyle="#fff"; g.font="800 "+Math.max(9,Math.round(c*0.17))+"px system-ui, sans-serif"; g.textAlign="center"; g.textBaseline="middle";
+    g.fillText("z", cx+c*0.12+zp*c*0.12, cy-c*0.25-zp*c*0.2); g.globalAlpha=1; }
 }
 function drawBeaverSide(g,cx,cy,c,face,swim,carry,t,moving){
   var dir=/w/.test(face)?-1:1, tilt=/n/.test(face)?-0.35:/s/.test(face)?0.35:0, bob=swim&&!reduce?Math.sin(t/300)*c*0.03:0;
   g.save(); g.translate(cx,cy+c*0.1+bob); g.rotate(tilt*dir);
   if (swim){ g.fillStyle="rgba(255,255,255,0.25)"; g.beginPath(); g.ellipse(0,c*0.12,c*0.45,c*0.06,0,0,7); g.fill(); }
-  sideBeaver(g,0,0,c*0.27,dir,carry==="log");
+  sideBeaver(g,0,0,c*0.34,dir,carry==="log");
   if (carry==="kit"){ g.save(); g.scale(0.7,0.7); drawKit(g,dir*c*0.62,-c*0.2,c,t); g.restore(); }
   if (carry==="veg"){ drawVeg(g,dir*c*0.4,-c*0.18,c*0.8); }
   if (carry==="mud"){ g.fillStyle="#4a3524"; g.beginPath(); g.arc(dir*c*0.4,-c*0.05,c*0.1,0,7); g.fill(); }

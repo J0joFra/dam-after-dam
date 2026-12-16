@@ -89,13 +89,14 @@ var LEVELS = [
   },
   {
     id:"stanza-bagnata", season:"lodge", name:"La stanza bagnata", tag:"L'acqua scende", hours:7, par:3, face:"w", inside:true,
-    intro:{ kind:"vessels", title:"Novità: dentro la tana", text:"Ora vedi la tana tagliata a metà: in alto l'ingresso, sotto terra le stanze. La piena ha allagato il letto. L'acqua cade sempre verso il basso e, se due stanze sono collegate, sale allo stesso livello. Scava il pavimento sopra una stanza vuota abbastanza grande da prendere tutta l'acqua." },
+    intro:{ kind:"vessels", title:"Novità: dentro la tana", text:"Ora vedi la tana tagliata a metà: in alto l'ingresso, sotto terra le stanze. La piena ha allagato il letto. L'acqua cade sempre verso il basso e, se due stanze sono collegate, sale allo stesso livello. Scava il pavimento sopra una stanza vuota abbastanza grande da prendere tutta l'acqua. Qui ti muovi solo dove hai qualcosa sotto le zampe (terra, roccia o un tappo) oppure nuotando. La terra marrone si scava, la roccia grigia no." },
     goal:"Asciuga il letto (la paglia chiara): scava il pavimento verso una stanza vuota più grande.",
     fact:"Dentro la tana i castori dormono su un ripiano sopra il livello dell'acqua, coperto di trucioli di legno che asciugano il pelo.",
     o:["%%%%%S%%%%%","%%%%%.%%%%%","%BZZ...%%%%","%%%%%%%%%%%","%..%.....%%","%%%%......%","%%%%%%%%%%%"],
     water:["","","~~~~~~~","","","",""],
     solution:"e e SE",
     coach:[
+      { t:"Qui vedi la tana di lato: ti muovi solo dove hai qualcosa sotto le zampe, oppure nuotando. La terra marrone si scava, la roccia grigia no.", at:function(){ return -1; }, done:function(s){ return s.hours<7; } },
       { t:"La buca a sinistra è piccola: tiene solo due caselle d'acqua. Scava il pavimento sopra la stanza grande.", at:function(s){ return [X(s,3,3),X(s,4,3)]; }, done:function(s){ return s.obj[X(s,3,3)]!=="earth" || s.obj[X(s,4,3)]!=="earth"; } }
     ]
   },
