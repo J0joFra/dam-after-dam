@@ -392,3 +392,5 @@ kbd{font-family:ui-monospace,Menlo,monospace;font-size:11px;border:1px solid var
 .hero .home-foot .privacy-link{margin-top:0}
 .lang-btn{font:800 11.5px/1 system-ui,sans-serif;letter-spacing:.06em;color:#dfe9e1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:5px 10px;cursor:pointer}
 .lang-btn:active{transform:scale(.94)}
+@media (max-height:520px){.hero .row{flex-wrap:nowrap;gap:6px}.hero .action{white-space:nowrap;padding:8px 12px;font-size:15px}.hero .btn.snd{padding:6px 8px}}
+@media (max-height:520px) and (max-width:800px){.hero .action{padding:7px 9px;font-size:14px}.hero .row{gap:5px}}

@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden}
+body{background:radial-gradient(120% 90% at 50% 0%,#2c5a3a 0%,#17321f 45%,#0d1c14 100%);font-family:"Atkinson Hyperlegible",system-ui,sans-serif;color:#fff;display:flex;flex-direction:column;align-items:center}
+.cap{height:250px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+h1{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:84px;letter-spacing:-.025em;margin:0;line-height:1}
+h1 b{color:#f08a33}
+p{font-size:34px;color:#d5e2d7;margin:16px 0 0}
+.dev{flex:1;display:flex;align-items:flex-start;justify-content:center;padding-bottom:70px;box-sizing:border-box;width:100%;min-height:0}
+.frame{background:#0a0f0c;border-radius:46px;padding:22px;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 3px #2b3a31 inset;height:100%;box-sizing:border-box;display:flex}
+.frame img{height:100%;border-radius:26px;display:block}
+</style></head><body>
+<div class="cap"><h1 id="t"></h1><p id="s"></p></div>
+<div class="dev"><div class="frame"><img id="i"></div></div>
+<script>var q=new URLSearchParams(location.search);document.getElementById("t").innerHTML=q.get("t");document.getElementById("s").textContent=q.get("s");document.getElementById("i").src="raw/"+q.get("i")+".png";</script>
+</body></html>
