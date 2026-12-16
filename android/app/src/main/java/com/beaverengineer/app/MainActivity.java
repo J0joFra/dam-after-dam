@@ -1,4 +1,4 @@
-package app.digadopodiga.gioco;
+package com.beaverengineer.app;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

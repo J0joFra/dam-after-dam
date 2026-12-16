@@ -159,7 +159,7 @@ bloccata in orizzontale (vedi `manifest.webmanifest`).
 
 ## App Android
 
-Il gioco è anche un'app Android (Capacitor, cartella `android/`, package `app.digadopodiga.gioco`), in orizzontale
+Il gioco è anche un'app Android (Capacitor, cartella `android/`, package `com.beaverengineer.app`), in orizzontale
 e a schermo intero, con tutti i file dentro: funziona senza internet (anche i caratteri sono inclusi, in `fonts/`).
 Nell'app: tasto indietro (chiude la finestra, poi torna ai livelli, poi riduce l'app), vibrazione nativa,
 musica in pausa quando l'app va in secondo piano.

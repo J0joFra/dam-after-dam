@@ -1,5 +1,5 @@
 {
-  "appId": "app.digadopodiga.gioco",
+  "appId": "com.beaverengineer.app",
   "appName": "Diga dopo Diga",
   "webDir": "www",
   "android": { "backgroundColor": "#10201a" },
