@@ -382,3 +382,8 @@ kbd{font-family:ui-monospace,Menlo,monospace;font-size:11px;border:1px solid var
 @keyframes guideRing{0%{transform:scale(.92);opacity:1}100%{transform:scale(1.25);opacity:0}}
 @keyframes guideTap{0%,100%{translate:0 0}50%{translate:7px 7px}}
 @media (prefers-reduced-motion:reduce){.fb.guide::before,.fb.guide::after{animation:none}}
+/* Regole aperte la prima volta: il testo scorre da solo, il pulsante Gioca resta visibile */
+.dialog.intro details[open]{max-height:44vh;overflow-y:auto;padding-right:4px}
+/* pulsante grande senza azione: un suggerimento breve al posto del cerchio vuoto */
+.fb.main .nohint{font:700 11px/1.2 system-ui,sans-serif;color:rgba(255,255,255,.9);text-align:center;padding:0 10px}
+.fb.main:disabled:has(.nohint){opacity:.75}

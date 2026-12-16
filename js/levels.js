@@ -460,7 +460,7 @@ var LEVELS = [
   },
   {
     id:"nido", season:"lodge", name:"Il nido", tag:"Tappa la galleria", hours:24, par:15, face:"e", inside:true, inflow:1, flood:16, solverDig:[],
-    intro:{ kind:"kits", title:"Sfida: piove sul nido", text:"Questa volta la pioggia è tanta: non fai in tempo a portare su i cuccioli prima che l'acqua arrivi. Usa il ramo per tappare la galleria da cui l'acqua trabocca verso il nido, poi porta i cuccioli nel letto." },
+    intro:{ kind:"nest", title:"Sfida: piove sul nido", text:"Questa volta la pioggia è tanta: non fai in tempo a portare su i cuccioli prima che l'acqua arrivi. Usa il ramo per tappare la galleria da cui l'acqua trabocca verso il nido, poi porta i cuccioli nel letto." },
     goal:"Tappa la galleria con il ramo, poi porta i due cuccioli nel letto in alto, all'asciutto.",
     fact:"I castori ristrutturano la tana ogni anno: aggiungono rami e fango in autunno, e in primavera riparano i danni delle piene.",
     o:["%%%%%%%S%%%%","%%%%%%%.%%%%","%ZZ.%%%.%%%%","%%%.%%%.%%%%","%%%l%%....%%","%%%Bkk%...%%","%%%%%%%...%%","%%%%%%%...%%","%%%%%%%%%%%%"],
@@ -530,7 +530,7 @@ var LEVELS = [
   },
   {
     id:"scolo", season:"lodge", name:"Lo scolo", tag:"Cuccioli e pozzo", hours:22, par:16, face:"e", inside:true, inflow:1, flood:16, solverDig:[[7,7],[8,7],[9,7]],
-    intro:{ kind:"kits", title:"Sfida: lo scolo", text:"Piove tanto e non c'è nessun ramo per tappare. Sotto la stanza della pioggia c'è un pozzo vuoto: se scavi il pavimento, l'acqua scende lì e i cuccioli guadagnano tempo." },
+    intro:{ kind:"drain", title:"Sfida: lo scolo", text:"Piove tanto e non c'è nessun ramo per tappare. Sotto la stanza della pioggia c'è un pozzo vuoto: se scavi il pavimento, l'acqua scende lì e i cuccioli guadagnano tempo." },
     goal:"Porta i due cuccioli nel letto in alto, all'asciutto, e resisti fino alla fine della pioggia.",
     fact:"Le tane hanno canali di scolo: se l'acqua sale troppo i castori ne scavano di nuovi per farla defluire.",
     o:["%%%%%%%S%%%%","%%%%%%%.%%%%","%ZZ.%%%.%%%%","%%%.%%%.%%%%","%%%.%%....%%","%%%Bkk%...%%","%%%%%%%...%%","%%%%%%%%%%%%","%%%%%%.....%","%%%%%%.....%","%%%%%%%%%%%%"],

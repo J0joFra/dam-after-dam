@@ -65,7 +65,7 @@ function drawIntro(g,kind,ms){
   const sky=g.createLinearGradient(0,0,0,H); sky.addColorStop(0,"#1f3350"); sky.addColorStop(1,"#3c5a6b"); g.fillStyle=sky; g.fillRect(0,0,W,H);
   g.fillStyle="#f3eccb"; g.beginPath(); g.arc(286,22,9,0,7); g.fill();
   const base=146;
-  if (kind==="vessels" || kind==="plug" || kind==="store" || kind==="kits" || kind==="veg" || kind==="both"){ drawInside(g,kind,ms,W,H); return; }
+  if (kind==="vessels" || kind==="plug" || kind==="store" || kind==="kits" || kind==="nest" || kind==="drain" || kind==="veg" || kind==="both"){ drawInside(g,kind,ms,W,H); return; }
   if (kind==="school"){
     const p=(ms%7000)/7000, deep=ramp(p,0.2,0.32), kx=40+ramp(p,0.35,0.9)*210;
     g.fillStyle="#6d8b3d"; g.fillRect(0,96,W,H-96);
@@ -300,6 +300,38 @@ function drawInside(g,kind,ms,W,H){
     sideBeaver(g, p<0.2?110:p<0.35?72:80, p<0.2?132:p<0.35?84:48, 9, -1, false);
     label(g, up ? "Cuccioli all'asciutto, in alto" : "Arriva la piena…", 8, H-50, up ? true : undefined);
     label(g, "Portali su uno alla volta: non devono bagnarsi", 8, H-26);
+    return;
+  }
+  if (kind==="nest"){
+    // come la piena, ma un ramo nella galleria ferma l'acqua prima del nido
+    const plug=p>0.3, fill=ramp(p,0.05,0.8), up=p>0.62;
+    g.fillStyle="#6f9a45"; g.fillRect(0,0,W,6);
+    sideRoomI(g,226,262,0,60); sideRoomI(g,200,300,60,150); sideRoomI(g,40,150,112,140); sideRoomI(g,150,206,100,112); sideRoomI(g,40,110,30,56); sideRoomI(g,60,84,56,112);
+    g.strokeStyle="rgba(170,215,240,0.8)"; g.lineWidth=1.5; for (let q=0;q<5;q++){ const yy=((ms/6+q*30)%60); g.beginPath(); g.moveTo(236+q*5,yy); g.lineTo(236+q*5,yy+8); g.stroke(); }
+    const lv=150-fill*(plug?80:48); sideWaterI(g,200,300,Math.max(lv,70),150);
+    if (!plug && lv<104){ sideWaterI(g,150,206,lv,112); }
+    if (plug){ g.fillStyle="#7a5230"; for (let x=176;x<202;x+=9){ g.beginPath(); g.roundRect(x,101,8,11,3); g.fill(); } }
+    bedding(g,44,106,56);
+    const kx= up ? 52 : 100; g.fillStyle="#9a6438"; g.beginPath(); g.ellipse(kx,up?50:134,7,5,0,0,7); g.fill(); g.beginPath(); g.ellipse(up?66:118,up?50:134,7,5,0,0,7); g.fill();
+    sideBeaver(g, p<0.3?120+ramp(p,0.05,0.3)*45:p<0.45?110:p<0.62?72:80, p<0.3?108:p<0.45?132:p<0.62?84:48, 9, p<0.3?1:-1, p<0.3);
+    label(g, !plug ? "La pioggia trabocca verso il nido…" : up ? "Nido all'asciutto, cuccioli nel letto" : "Ramo nella galleria: l'acqua resta di là", 8, H-50, up ? true : !plug ? false : undefined);
+    label(g, "Prima tappa la galleria, poi porta su i cuccioli", 8, H-26);
+    return;
+  }
+  if (kind==="drain"){
+    // sotto la stanza della pioggia c'è un pozzo vuoto: scavando il pavimento l'acqua scende lì
+    const dug=p>0.25, fill=ramp(p,0.05,0.85), up=p>0.6;
+    g.fillStyle="#6f9a45"; g.fillRect(0,0,W,6);
+    sideRoomI(g,226,262,0,50); sideRoomI(g,200,300,50,92); sideRoomI(g,206,296,108,156); sideRoomI(g,40,150,96,122); sideRoomI(g,150,206,82,92); sideRoomI(g,40,110,24,50); sideRoomI(g,60,84,50,96);
+    g.strokeStyle="rgba(170,215,240,0.8)"; g.lineWidth=1.5; for (let q=0;q<5;q++){ const yy=((ms/6+q*30)%50); g.beginPath(); g.moveTo(236+q*5,yy); g.lineTo(236+q*5,yy+8); g.stroke(); }
+    if (dug){ g.fillStyle="#2a1b10"; g.fillRect(238,90,24,20); const well=156-ramp(p,0.28,0.85)*44; sideWaterI(g,206,296,well,156); sideWaterI(g,238,262,Math.min(well,108),110); sideWaterI(g,200,300,Math.max(86,150-fill*60),92); }
+    else { const lv=92-fill*30; sideWaterI(g,200,300,lv,92); if (lv<86) sideWaterI(g,150,206,lv,92); }
+    if (p>0.18 && p<0.26 && Math.floor(ms/120)%2){ g.fillStyle="#6b4a2b"; g.beginPath(); g.arc(250,96,5,0,7); g.fill(); }
+    bedding(g,44,100,50);
+    const kx= up ? 52 : 100; g.fillStyle="#9a6438"; g.beginPath(); g.ellipse(kx,up?44:116,7,5,0,0,7); g.fill(); g.beginPath(); g.ellipse(up?66:118,up?44:116,7,5,0,0,7); g.fill();
+    sideBeaver(g, p<0.26?250:p<0.42?110:p<0.6?72:80, p<0.26?84:p<0.42?114:p<0.6?70:42, 9, p<0.26?1:-1, false);
+    label(g, !dug ? "Nessun ramo per tappare…" : up ? "Cuccioli all'asciutto, in alto" : "Scavato: la pioggia scende nel pozzo", 8, H-50, up ? true : undefined);
+    label(g, "Scava lo scolo, poi porta su i cuccioli", 8, H-26);
     return;
   }
   if (kind==="veg"){

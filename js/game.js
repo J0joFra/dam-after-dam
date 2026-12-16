@@ -362,7 +362,7 @@ function showIntro(){
     '<div><div class="eyebrow">'+(n+1)+' · '+SEASONS[L.season].name+'</div><h2 class="intro-name">'+L.name+'</h2>'+
     '<span class="new">'+(function(t){ t=t.replace(/^(Novità|Sfida|Gran finale): ?/,""); return t.charAt(0).toUpperCase()+t.slice(1); })(I.title)+'</span>'+
     '<div class="goalchips">'+goalChipsHTML(L,game.st)+'</div>'+
-    '<details'+(isTouch?'':' open')+'><summary>Regole</summary><p>'+I.text+'</p><p>'+L.goal+'</p>'+(n===0?'<p>'+controls+'</p>':'')+'</details>'+
+    '<details'+(!isTouch || !starsOf(n) ? ' open' : '')+'><summary>Regole</summary><p>'+I.text+'</p><p>'+L.goal+'</p>'+(n===0?'<p>'+controls+'</p>':'')+'</details>'+
     '<div class="row"><button class="action" data-do="start">'+icon("play",16)+(game.started?' Continua':' Gioca')+'</button></div></div>', "intro"+(I.kind?"":" noanim"));
   if (I.kind) introStart(I.kind);
 }
@@ -397,6 +397,17 @@ function load(n, opts){
   document.body.dataset.season=game.L.season;
   game.hint=null; game.splash=0; prepareHint();
   showScreen("game"); resize(); updateUI(); if (opts.intro!==false) showIntro(); Sound.music(game.L.season);
+}
+// Il pulsante grande quando non c'è niente da fare: due parole su cosa cercare
+function shortHint(s,w){
+  var c=s.sub && s.view==="in" ? s.sub : s;
+  if (c.under) return "Nuota fino<br>a un buco";
+  if (c.carry==="kit") return "Portalo<br>sul letto";
+  if (c.carry==="veg") return c.inside ? "Posalo<br>in alto" : "Portale<br>in tana";
+  if (c.carry==="mud") return "Girati verso<br>la diga";
+  if (c.carry==="log") return c.inside ? "Girati verso<br>la galleria" : c.need>0 ? "Portalo<br>in tana" : "Girati verso<br>un posto libero";
+  if (c.inside) return "Girati verso<br>la terra";
+  return c.dig ? "Girati verso<br>albero o terra" : "Girati verso<br>un albero";
 }
 function coachText(t){
   if (isTouch) return t.replace(/\s*\(sul computer:[^)]*\)/g,"");
@@ -434,7 +445,7 @@ function updateUI(){
   $("hoursBar").style.width=(100*Math.max(0,s.hours)/game.L.hours)+"%";
   var a=actionFor(s,w,s.face), btn=$("btnAction");
   if (a){ btn.disabled=false; btn.innerHTML=art(a.kind,56)+'<span class="cost">'+a.cost+'h</span>'; btn.setAttribute("aria-label",a.label+", "+a.cost+" ore"); }
-  else { btn.disabled=true; btn.innerHTML=art("none",56); btn.setAttribute("aria-label","Nessuna azione: "+hintFor(s,w)); }
+  else { btn.disabled=true; btn.innerHTML='<span class="nohint">'+shortHint(s,w)+'</span>'; btn.setAttribute("aria-label","Nessuna azione: "+hintFor(s,w)); }
   btn.title = a ? a.label : hintFor(s,w);
   var pa=$("padAct"); pa.innerHTML=icon(a?a.kind:"none",26); pa.classList.toggle("off",!a); pa.setAttribute("aria-label", a?a.label:"Nessuna azione");
   $("btnDrop").disabled=!dropFor(s,w).ok;
